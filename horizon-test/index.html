@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>NEWTON — HORIZON VIEW TEST</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#000; overflow:hidden; }
+  #map { position:absolute; inset:0; }
+  .hud {
+    position:absolute; left:0; right:0; top:0; z-index:5; pointer-events:none;
+    font-family: ui-monospace, Menlo, Consolas, monospace; color:#4dff6a;
+    text-shadow:0 0 6px rgba(0,255,80,.55);
+  }
+  .hud .title {
+    text-align:center; padding:10px 12px 2px; font-size:15px; letter-spacing:3px; font-weight:700;
+  }
+  .hud .sub {
+    text-align:center; padding:0 16px 8px; font-size:11px; letter-spacing:1px; line-height:1.5; color:#9dffb0;
+  }
+  .panel {
+    position:absolute; left:0; right:0; bottom:0; z-index:5;
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
+    padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,0));
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+  }
+  .panel button {
+    pointer-events:auto; cursor:pointer;
+    background:#021a07; color:#4dff6a; border:1px solid #4dff6a; border-radius:4px;
+    font:inherit; font-size:13px; letter-spacing:2px; padding:12px 16px; min-height:48px;
+    text-shadow:0 0 6px rgba(0,255,80,.55);
+  }
+  .panel button.active { background:#4dff6a; color:#021a07; text-shadow:none; font-weight:700; }
+  .panel .readout { width:100%; text-align:center; color:#9dffb0; font-size:11px; letter-spacing:1px; }
+  .car-marker {
+    width:26px; height:26px; border-radius:50%;
+    background:#4dff6a; border:3px solid #021a07;
+    box-shadow:0 0 0 2px #4dff6a, 0 0 18px rgba(0,255,80,.8);
+  }
+  .car-marker::after {
+    content:""; position:absolute; left:50%; top:-14px; transform:translateX(-50%);
+    border-left:7px solid transparent; border-right:7px solid transparent;
+    border-bottom:12px solid #4dff6a;
+  }
+  .dest-marker {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    background:#021a07; color:#ffe14d; border:1px solid #ffe14d; border-radius:4px;
+    font-size:10px; letter-spacing:1px; padding:4px 6px; white-space:nowrap;
+    text-shadow:0 0 6px rgba(255,225,77,.6);
+  }
+  #nogl {
+    position:absolute; inset:0; display:none; z-index:9; background:#000; color:#4dff6a;
+    font-family: ui-monospace, Menlo, Consolas, monospace; padding:40px 24px; font-size:14px; line-height:1.6;
+  }
+  .maplibregl-ctrl-attrib { font-size:9px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="hud">
+  <div class="title">HORIZON VIEW — TEST</div>
+  <div class="sub">VIEW TEST ONLY — the route line is hand-drawn along main roads to judge the 3D horizon view, its speed and feel. It is NOT navigation and NOT the live board.<br>Leicester → Kirby Muxloe Castle · drag to look · pinch to zoom / twist to rotate</div>
+</div>
+
+<div class="panel">
+  <button id="btnHorizon" class="active">HORIZON</button>
+  <button id="btnFlat">TOP-DOWN</button>
+  <button id="btnDrive">▶ DRIVE ROUTE</button>
+  <div class="readout" id="readout">PITCH 65° · 3D BUILDINGS ON</div>
+</div>
+
+<div id="nogl">This test needs WebGL for the 3D view.<br><br>If you are seeing this, the browser on this device could not start WebGL — tell Mrs Peel exactly that; it is a real finding about the device, not a fault in your phone use.</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function () {
+  if (!window.maplibregl || !maplibregl.supported || !maplibregl.supported()) {
+    document.getElementById('nogl').style.display = 'block';
+    return;
+  }
+
+  var START = [-1.098131, 52.613955];          // Leicester (approx, as briefed)
+  var CASTLE = [-1.227459, 52.636601];         // Kirby Muxloe Castle (OSM)
+  // Illustrative line, hand-built to follow the A47 / Hinckley Road corridor west, then into Kirby Muxloe.
+  var ROUTE = [
+    [-1.098131, 52.613955],
+    [-1.104500, 52.617500],
+    [-1.114000, 52.621500],
+    [-1.126000, 52.625500],
+    [-1.139000, 52.629500],
+    [-1.153000, 52.633000],
+    [-1.168000, 52.635500],
+    [-1.184000, 52.636200],
+    [-1.199000, 52.636600],
+    [-1.212000, 52.635200],
+    [-1.220000, 52.635200],
+    [-1.227459, 52.636601]
+  ];
+
+  var HORIZON = { pitch: 65, zoom: 16.6 };
+  var FLAT = { pitch: 0, zoom: 13.4 };
+
+  var map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://tiles.openfreemap.org/styles/liberty',
+    center: START,
+    zoom: HORIZON.zoom,
+    pitch: HORIZON.pitch,
+    bearing: -78,               // looking WNW, along the route out of Leicester
+    maxPitch: 70,
+    antialias: true,
+    attributionControl: { compact: true }
+  });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  map.touchZoomRotate.enableRotation();
+  map.touchPitch.enable();
+
+  var readout = document.getElementById('readout');
+  var btnH = document.getElementById('btnHorizon');
+  var btnF = document.getElementById('btnFlat');
+  function showReadout() {
+    readout.textContent = 'PITCH ' + Math.round(map.getPitch()) + '° · ZOOM ' + map.getZoom().toFixed(1) + ' · 3D BUILDINGS ON';
+  }
+  map.on('move', showReadout);
+
+  function setMode(horizon) {
+    btnH.classList.toggle('active', horizon);
+    btnF.classList.toggle('active', !horizon);
+    if (horizon) {
+      map.easeTo({ pitch: HORIZON.pitch, zoom: HORIZON.zoom, bearing: -78, center: START, duration: 1200 });
+    } else {
+      map.easeTo({ pitch: FLAT.pitch, zoom: FLAT.zoom, bearing: 0, center: [-1.163, 52.626], duration: 1200 });
+    }
+  }
+  btnH.addEventListener('click', function () { setMode(true); });
+  btnF.addEventListener('click', function () { setMode(false); });
+
+  map.on('load', function () {
+    // Atmosphere so the pitched view has a horizon, not a hard edge.
+    if (map.setFog) {
+      map.setFog({ color: '#0a1a0e', 'horizon-blend': 0.12, 'high-color': '#061206', 'space-color': '#000000' });
+    }
+    // OpenFreeMap Liberty already ships a building-3d fill-extrusion layer
+    // (source-layer "building", render_height). Make sure it is visible and Ministry-tinted.
+    if (map.getLayer('building-3d')) {
+      map.setPaintProperty('building-3d', 'fill-extrusion-color', '#7fae8c');
+      map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 0.9);
+    }
+
+    map.addSource('route', {
+      type: 'geojson',
+      data: { type: 'Feature', geometry: { type: 'LineString', coordinates: ROUTE } }
+    });
+    map.addLayer({
+      id: 'route-casing', type: 'line', source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#021a07', 'line-width': 11, 'line-opacity': 0.85 }
+    });
+    map.addLayer({
+      id: 'route-line', type: 'line', source: 'route',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#4dff6a', 'line-width': 6 }
+    });
+
+    var carEl = document.createElement('div');
+    carEl.className = 'car-marker';
+    new maplibregl.Marker({ element: carEl }).setLngLat(START).addTo(map);
+
+    var destEl = document.createElement('div');
+    destEl.className = 'dest-marker';
+    destEl.textContent = 'KIRBY MUXLOE CASTLE';
+    new maplibregl.Marker({ element: destEl }).setLngLat(CASTLE).addTo(map);
+
+    showReadout();
+  });
+
+  // Drive-along: glide the camera down the route at horizon pitch.
+  var driving = false, driveTimer = null;
+  document.getElementById('btnDrive').addEventListener('click', function () {
+    if (driving) { driving = false; this.textContent = '▶ DRIVE ROUTE'; return; }
+    driving = true; this.textContent = '■ STOP';
+    btnH.classList.add('active'); btnF.classList.remove('active');
+    var i = 0, t = 0, segLen = ROUTE.length - 1, self = this;
+    function bearingBetween(a, b) {
+      var dLon = (b[0] - a[0]) * Math.PI / 180;
+      var y = Math.sin(dLon) * Math.cos(b[1] * Math.PI / 180);
+      var x = Math.cos(a[1] * Math.PI / 180) * Math.sin(b[1] * Math.PI / 180) -
+              Math.sin(a[1] * Math.PI / 180) * Math.cos(b[1] * Math.PI / 180) * Math.cos(dLon);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+    driveTimer = setInterval(function () {
+      if (!driving) { clearInterval(driveTimer); self.textContent = '▶ DRIVE ROUTE'; return; }
+      t += 0.006;
+      if (t >= 1) { t = 0; i++; }
+      if (i >= segLen) { driving = false; clearInterval(driveTimer); self.textContent = '▶ DRIVE ROUTE'; return; }
+      var a = ROUTE[i], b = ROUTE[i + 1];
+      var lng = a[0] + (b[0] - a[0]) * t, lat = a[1] + (b[1] - a[1]) * t;
+      map.jumpTo({ center: [lng, lat], pitch: 65, zoom: 16.8, bearing: bearingBetween(a, b) });
+    }, 50);
+  });
+})();
+</script>
+</body>
+</html>
