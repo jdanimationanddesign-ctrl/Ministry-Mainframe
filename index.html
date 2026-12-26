@@ -15665,5 +15665,266 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 else spInit();
 })();
 </script>
+<script>
+/* ===== CONTACTS OVER THE ENCRYPTED FEED (newton-contacts-feed) =====
+   The book is NEVER a file on this host. When the feed is unlocked
+   (passphrase held on this device), this module asks the same Nostr
+   relays the board state uses for the contacts manifest and its
+   ciphertext chunks — kind-30078 events under the feed author's key,
+   d-tags newton-contacts-manifest / newton-contacts-book-<i> /
+   newton-contacts-photos-<i>. Each part was encrypted ONCE ashore
+   with the feed's own scheme (AES-256-GCM, PBKDF2 passphrase key);
+   the chunks are fragments of that one ciphertext, useless apart.
+   The board joins them and opens them with the board's own
+   decryptSnapshot — the passphrase never leaves the device, and the
+   relays see only ciphertext and the subscription filter.
+   The joined ciphertext is cached in this device's IndexedDB so the
+   book survives a relay outage and a reload; the cache holds
+   ciphertext only — locked board, unreadable book.
+   Until the book is on the glass, the pane keeps its honest
+   wording: CONTACTS — NOT HELD ON THIS TERMINAL. */
+(function(){
+  "use strict";
+  var RELAYS=["wss://relay.damus.io","wss://nos.lol","wss://relay.snort.social"];
+  var AUTHOR="c8e91cf934c7f9960c1af78e23678ff69cd646c2db7f2ac189fe134893fe9ea3";
+  var ROOT="newton-contacts";
+  var DB_NAME="newton-contacts-cache", DB_STORE="kv";
+  var state={
+    started:false, sockets:[], manifest:null, manifestVersion:"",
+    cachedVersion:"", parts:{}, applied:{book:false,photos:false},
+    wasUnlocked:false, searchText:""
+  };
+  function clog(msg){
+    try{ if(typeof log==="function")log(msg); }catch(e){}
+  }
+  function setCountNote(txt){
+    var cnt=document.getElementById("ctCount");
+    if(!cnt)return;
+    var n=(window.NEWTON_CONTACTS||[]).length;
+    cnt.textContent=(n?(" — "+n+" FILED"):"")+(txt?(" · "+txt):"");
+  }
+  /* ---------- IndexedDB ciphertext cache ---------- */
+  function dbOpen(){
+    return new Promise(function(res,rej){
+      if(!window.indexedDB)return rej(new Error("no indexeddb"));
+      var rq=indexedDB.open(DB_NAME,1);
+      rq.onupgradeneeded=function(){ rq.result.createObjectStore(DB_STORE); };
+      rq.onsuccess=function(){ res(rq.result); };
+      rq.onerror=function(){ rej(rq.error); };
+    });
+  }
+  function dbGet(key){
+    return dbOpen().then(function(db){
+      return new Promise(function(res){
+        var rq=db.transaction(DB_STORE,"readonly").objectStore(DB_STORE).get(key);
+        rq.onsuccess=function(){ res(rq.result||null); };
+        rq.onerror=function(){ res(null); };
+      });
+    }).catch(function(){ return null; });
+  }
+  function dbSet(key,val){
+    return dbOpen().then(function(db){
+      return new Promise(function(res){
+        var rq=db.transaction(DB_STORE,"readwrite").objectStore(DB_STORE).put(val,key);
+        rq.onsuccess=function(){ res(true); };
+        rq.onerror=function(){ res(false); };
+      });
+    }).catch(function(){ return false; });
+  }
+  /* ---------- applying payloads ---------- */
+  function applyBook(payload){
+    if(!payload||!Array.isArray(payload.contacts))return false;
+    window.NEWTON_CONTACTS=payload.contacts;
+    window.NEWTON_CONTACT_DOSSIERS=payload.dossiers||{};
+    state.applied.book=true;
+    if(typeof ctLoad==="function")ctLoad();
+    setCountNote(state.applied.photos?"":"PHOTOGRAPHS FOLLOWING");
+    clog("CONTACTS — THE BOOK IS ON THE GLASS ("+payload.contacts.length+" FILED)");
+    return true;
+  }
+  function applyPhotos(payload){
+    if(!payload)return false;
+    var photos=payload.photos||{}, galleries=payload.galleries||{};
+    var byKey={};
+    (window.NEWTON_CONTACTS||[]).forEach(function(c){ byKey[c.key]=c; });
+    Object.keys(photos).forEach(function(k){
+      var c=byKey[k];
+      if(c&&photos[k]&&photos[k].src)c.photo={src:photos[k].src,source:photos[k].source||null};
+    });
+    Object.keys(galleries).forEach(function(k){
+      var d=(window.NEWTON_CONTACT_DOSSIERS||{})[k];
+      if(!d||!Array.isArray(d.gallery))return;
+      var g=galleries[k]||[];
+      d.gallery.forEach(function(img,i){ if(g[i]&&g[i].src)img.src=g[i].src; });
+    });
+    state.applied.photos=true;
+    if(typeof ctLoad==="function")ctLoad();
+    setCountNote("");
+    clog("CONTACTS — PHOTOGRAPHS FILED");
+    return true;
+  }
+  /* ---------- chunk assembly ---------- */
+  function wantPart(part){
+    var info=state.manifest.parts[part];
+    if(!info)return;
+    state.parts[part]={n:info.chunks,got:{},count:0,done:false};
+    var tags=[];
+    for(var i=0;i<info.chunks;i++)tags.push(ROOT+"-"+part+"-"+i);
+    sendReq("nct-"+part,{kinds:[30078],authors:[AUTHOR],"#d":tags});
+  }
+  function onChunk(ev){
+    var dTag=null,part=null,idx=null,ver=null;
+    (ev.tags||[]).forEach(function(t){
+      if(t[0]==="d")dTag=t[1];
+      else if(t[0]==="part")part=t[1];
+      else if(t[0]==="i")idx=parseInt(t[1],10);
+      else if(t[0]==="v")ver=t[1];
+    });
+    if(!part||idx===null||!state.parts[part])return;
+    if(ver!==state.manifestVersion)return; /* stale version — not this book */
+    var P=state.parts[part];
+    if(P.done||P.got[idx])return;
+    P.got[idx]=ev.content; P.count++;
+    if(part==="book")setCountNote("FETCHING THE BOOK — "+P.count+"/"+P.n);
+    if(P.count>=P.n){
+      P.done=true;
+      var joined="";
+      for(var i=0;i<P.n;i++)joined+=P.got[i];
+      dbSet(part+"Ct",joined);
+      dbSet("meta",{version:state.manifestVersion,at:Date.now()});
+      decryptSnapshot(joined).then(function(payload){
+        if(part==="book"){ if(applyBook(payload))wantPart("photos"); }
+        else applyPhotos(payload);
+      }).catch(function(){
+        clog("CONTACTS — "+part.toUpperCase()+" WOULD NOT OPEN; HOLDING");
+      });
+    }
+  }
+  function onManifest(ev){
+    decryptSnapshot(ev.content).then(function(m){
+      if(!m||m.type!=="newton-contacts-manifest")return;
+      if(state.manifestVersion===m.version)return;
+      state.manifest=m; state.manifestVersion=m.version;
+      if(m.version===state.cachedVersion&&state.applied.book){
+        clog("CONTACTS — BOOK ON THE GLASS IS THE LATEST ("+m.version+")");
+        return;
+      }
+      clog("CONTACTS — BOOK "+m.version+" ON THE WIRE; FETCHING");
+      wantPart("book");
+    }).catch(function(){ /* not ours / wrong key — the state feed owns the error */ });
+  }
+  /* ---------- sockets ---------- */
+  function sendReq(id,filter){
+    state.sockets.forEach(function(s){
+      if(s&&s.readyState===1){
+        try{s.send(JSON.stringify(["REQ",id,filter]));}catch(e){}
+      }
+    });
+  }
+  function connectOne(url,delay){
+    var ws;
+    try{ ws=new WebSocket(url); }catch(e){ return; }
+    state.sockets.push(ws);
+    ws.onopen=function(){
+      try{ws.send(JSON.stringify(["REQ","nct-manifest",
+        {kinds:[30078],authors:[AUTHOR],"#d":[ROOT+"-manifest"]}]));}catch(e){}
+      if(state.manifestVersion&&!state.applied.book)wantPart("book");
+    };
+    ws.onmessage=function(msg){
+      var data; try{data=JSON.parse(msg.data);}catch(e){return;}
+      if(!Array.isArray(data)||data[0]!=="EVENT"||!data[2])return;
+      var ev=data[2];
+      if(ev.kind!==30078||ev.pubkey!==AUTHOR)return;
+      var dTag=null;
+      (ev.tags||[]).forEach(function(t){ if(t[0]==="d")dTag=t[1]; });
+      if(dTag===ROOT+"-manifest")onManifest(ev);
+      else if(dTag&&dTag.indexOf(ROOT+"-")===0)onChunk(ev);
+    };
+    ws.onclose=function(){
+      var i=state.sockets.indexOf(ws); if(i>=0)state.sockets.splice(i,1);
+      if(state.started)setTimeout(function(){ connectOne(url,0); },Math.min((delay||1000)*2,30000));
+    };
+    ws.onerror=function(){ try{ws.close();}catch(e){} };
+  }
+  /* ---------- cache-first load ---------- */
+  function loadCache(){
+    return dbGet("meta").then(function(meta){
+      if(meta&&meta.version)state.cachedVersion=meta.version;
+      return dbGet("bookCt");
+    }).then(function(bookCt){
+      if(!bookCt)return;
+      return decryptSnapshot(bookCt).then(function(payload){
+        if(applyBook(payload)){
+          clog("CONTACTS — BOOK FROM THIS TERMINAL'S OWN KEEPING ("+state.cachedVersion+")");
+          return dbGet("photosCt").then(function(phCt){
+            if(phCt)return decryptSnapshot(phCt).then(applyPhotos).catch(function(){});
+          });
+        }
+      }).catch(function(){ /* stale key — the wire will replace it */ });
+    });
+  }
+  /* ---------- search (the pane had none for text) ---------- */
+  function applySearch(){
+    var q=state.searchText.trim().toLowerCase();
+    var rows=document.querySelectorAll("#ctList .ctRow");
+    rows.forEach(function(r){
+      if(!q){ r.style.display=""; return; }
+      var c=(typeof ctData!=="undefined")?ctData[+r.getAttribute("data-ct")]:null;
+      var hay=c?((c.name||"")+" "+(c.descriptor||"")+" "+(c.org||"")).toLowerCase():"";
+      r.style.display=hay.indexOf(q)>=0?"":"none";
+    });
+  }
+  function injectSearch(){
+    if(document.getElementById("ctFeedSearch"))return;
+    var head=document.querySelector("#st-contacts .ctHead");
+    if(!head)return;
+    var inp=document.createElement("input");
+    inp.id="ctFeedSearch"; inp.type="search"; inp.placeholder="SEARCH THE BOOK";
+    inp.setAttribute("aria-label","Search the contacts book");
+    inp.style.cssText="background:rgba(61,255,142,.06);border:1px solid rgba(61,255,142,.45);color:#d8ffe9;letter-spacing:.12em;font:inherit;font-size:.78rem;padding:.28rem .5rem;min-width:11rem;text-transform:uppercase";
+    inp.addEventListener("input",function(){
+      state.searchText=inp.value; applySearch();
+    });
+    head.appendChild(inp);
+    if(typeof ctLoad==="function"&&!ctLoad.__nctWrapped){
+      var orig=ctLoad;
+      var wrapped=function(){ orig(); applySearch(); };
+      wrapped.__nctWrapped=true;
+      window.ctLoad=wrapped;
+    }
+  }
+  /* ---------- lifecycle ---------- */
+  function unlocked(){
+    return typeof feedPass!=="undefined"&&!!feedPass&&
+           typeof decryptSnapshot==="function";
+  }
+  function tick(){
+    var u=unlocked();
+    if(u&&!state.wasUnlocked){
+      state.wasUnlocked=true;
+      injectSearch();
+      if(!state.started){
+        state.started=true;
+        loadCache().then(function(){
+          RELAYS.forEach(function(url){ connectOne(url,1000); });
+        });
+      }else{
+        sendReq("nct-manifest",{kinds:[30078],authors:[AUTHOR],"#d":[ROOT+"-manifest"]});
+      }
+    }else if(!u&&state.wasUnlocked){
+      /* passphrase cleared — the book leaves the glass; the ciphertext
+         cache stays on the device, unreadable without the key */
+      state.wasUnlocked=false;
+      state.applied={book:false,photos:false};
+      window.NEWTON_CONTACTS=[]; window.NEWTON_CONTACT_DOSSIERS={};
+      if(typeof ctLoad==="function")ctLoad();
+      clog("CONTACTS — BOOK CLOSED WITH THE FEED");
+    }
+  }
+  setInterval(tick,1500);
+  setTimeout(tick,800);
+})();
+
+</script>
 </body>
 </html>
