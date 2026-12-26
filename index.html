@@ -12813,10 +12813,10 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      as a tap. */
   var airZoomF=1, airPanLon=0, airPanLat=0, airSuppressClick=0;
   var AIR_NOTE_STD="THE KEYS SET THE PICTURE'S REACH \u2014 LOCAL OVER NEWTON, REGION AROUND HER, BRITAIN WHOLE, INTERNATIONAL THE WORLD. PINCH THE ATLAS TO ZOOM, DRAG TO PAN, DOUBLE-TAP TO GO BACK. TAP A CONTACT \u2014 ON THE ATLAS OR IN THE LIST \u2014 TO FOLLOW IT; TAP IT AGAIN TO LET GO. FLIGHT DATA: ADS-B.LOL, OPEN DATA UNDER THE ODbL.";
-  var AIR_INTL_WHY="AIR FEED: INTERNATIONAL UNAVAILABLE — THE LIVE WORLD "+
-    "FEED CANNOT BE READ FROM THIS BROWSER (ADS-B.LOL SENDS NO CORS "+
-    "HEADER TODAY, SO MOST GLASS CANNOT READ IT DIRECTLY), AND THE "+
-    "ASHORE SNAPSHOT COVERS ONLY THE HOME SKIES · NOTHING IS DRAWN "+
+  var AIR_INTL_WHY="AIR FEED: INTERNATIONAL UNAVAILABLE — THE ASHORE "+
+    "WORLD SNAPSHOT (WORLD-DATA.JSON, PUBLISHED BESIDE THIS PAGE AS "+
+    "AIR-DATA.JSON IS FOR THE HOME SKIES) CANNOT BE READ FROM THIS "+
+    "GLASS, OR HAS GONE OVER TEN MINUTES OLD · NOTHING IS DRAWN "+
     "RATHER THAN INVENTED";
   var AIR_NOTE_DOWN="HOW THIS BOARD WORKS \u2014 THERE IS NOTHING TO START: THE FEED IS READ AFRESH, OF ITSELF, WHILE THE BOARD STANDS OPEN. THE KEYS SET THE PICTURE'S REACH \u2014 LOCAL OVER NEWTON, REGION AROUND HER, BRITAIN WHOLE, INTERNATIONAL THE WORLD. WHEN THE FEED ANSWERS, CONTACTS STAND ON THE ATLAS AND IN THE LIST BELOW; TAP ONE TO FOLLOW IT, TAP IT AGAIN TO LET GO.";
   var AIR_DIRS=["north","north-east","east","south-east",
@@ -12925,7 +12925,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         " · FIX "+airAgeText()+" OLD — POSITIONS ADVANCED BY DEAD "+
         "RECKONING · "+n+" CONTACT"+(n===1?"":"S")+" LIVE";
     else if(airMode==="snapshot"){
-      el.textContent="AIR FEED: ADS-B.LOL VIA THE ASHORE SNAPSHOT OF "+
+      el.textContent="AIR FEED: VIA THE ASHORE SNAPSHOT OF "+
         airClock(airFetchedAt)+" · SNAPSHOT "+airAgeText()+" OLD — "+
         "POSITIONS ADVANCED BY DEAD RECKONING · "+n+" CONTACT"+
         (n===1?"":"S");
@@ -12999,14 +12999,14 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     if(!keepFollow&&airFollowHex&&!airFind(airFollowHex))airFollowHex=null;
     airBuildRows(); airSyncFollowBar(); airUpdateLine(); airDraw();
   }
-  function airFetchSnapshot(){
+  function airFetchSnapshot(file){
     if(!window.fetch)return Promise.resolve(false);
     /* the snapshot rides airFetch's promise chain: a stall
        here wedges REFRESH exactly as a stalled live feed
        would, so it carries the same 8-second abort */
     var sctl=("AbortController" in window)?new AbortController():null;
     var sto=sctl?setTimeout(function(){ try{ sctl.abort(); }catch(e){} },8000):null;
-    return fetch("air-data.json?nwt="+Date.now(),{cache:"no-store",signal:sctl?sctl.signal:undefined})
+    return fetch((file||"air-data.json")+"?nwt="+Date.now(),{cache:"no-store",signal:sctl?sctl.signal:undefined})
       .then(function(r){
         if(!r.ok)throw new Error("http "+r.status);
         return r.json();
@@ -13028,7 +13028,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   function airFetch(){
     if(airFetchBusy&&airFetchPromise)return airFetchPromise;
     if(!window.fetch)return Promise.resolve(false);
-    if(airLevel==="INTL")return airFetchIntl();
+    if(airLevel==="INTL")return airFetchWorld();
     airFetchBusy=true;
     var jobs=airFetchCircles().map(function(c){
       var url="https://api.adsb.lol/v2/lat/"+c.lat.toFixed(3)+
@@ -13067,6 +13067,26 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       }
       return airFetchSnapshot();
     }).then(function(ok){
+      airFetchBusy=false; airFetchPromise=null; return ok;
+    });
+    return airFetchPromise;
+  }
+  /* INTERNATIONAL, the ashore road (26 Dec): the live
+     world feed cannot be read from any browser — ADS-B.LOL
+     sends no CORS header (verified at the source tonight),
+     so every circle of the old live road failed on every
+     glass, every time, and the tab fell back to a home-skies
+     snapshot the world window could not use: the picture
+     never populated. The world now comes the way BRITAIN's
+     does — a snapshot published ashore (world-data.json
+     beside this page, from the same publisher as
+     air-data.json), read under the same honesty rules: over
+     ten minutes old is never drawn as live. The old live
+     road (airFetchIntl, below) stands bypassed, not deleted,
+     in case the feed ever learns CORS. */
+  function airFetchWorld(){
+    airFetchBusy=true;
+    airFetchPromise=airFetchSnapshot("world-data.json").then(function(ok){
       airFetchBusy=false; airFetchPromise=null; return ok;
     });
     return airFetchPromise;
