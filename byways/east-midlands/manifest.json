@@ -1,0 +1,217 @@
+{
+ "format": "byways-pack/1",
+ "region": "east-midlands",
+ "name": "East Midlands",
+ "bbox": [
+  52.35,
+  53.2,
+  -1.8,
+  -0.6
+ ],
+ "extract_date": "2026-12-24",
+ "source": "byways-graph/1 (Geofabrik GB extract 2026-12-24, pbf md5 804b961a936b3bb6e9e6aa441b152e68)",
+ "built": "2026-12-27T06:38:25Z",
+ "coord_scale": 10000000,
+ "lex_factor": 10000000,
+ "grid": {
+  "lat0": 52.35,
+  "lon0": -1.8,
+  "step": 0.25,
+  "rows": 4,
+  "cols": 5
+ },
+ "tiles": {
+  "t00": {
+   "file": "t00.bin.gz.b64",
+   "junctions": 30396,
+   "edges": 64885,
+   "raw_bytes": 3153488,
+   "gz_bytes": 1720204,
+   "sha256": "cd2edfbfefef0d20c77a0285e4e132c4d8b1c341a2c13b529d487ad506e35a9a",
+   "b64_bytes": 2293608
+  },
+  "t01": {
+   "file": "t01.bin.gz.b64",
+   "junctions": 42635,
+   "edges": 92243,
+   "raw_bytes": 4243196,
+   "gz_bytes": 2232213,
+   "sha256": "0f078117759ad0bbb7b3826471676285f8c0989a4129b5742ca762dc7093a9da",
+   "b64_bytes": 2976284
+  },
+  "t02": {
+   "file": "t02.bin.gz.b64",
+   "junctions": 22413,
+   "edges": 47929,
+   "raw_bytes": 2257320,
+   "gz_bytes": 1214226,
+   "sha256": "e8d5e934711e90661c3a8dc3d2b8d381682d457de4f763e716584007548a98cd",
+   "b64_bytes": 1618968
+  },
+  "t03": {
+   "file": "t03.bin.gz.b64",
+   "junctions": 9171,
+   "edges": 19596,
+   "raw_bytes": 968548,
+   "gz_bytes": 537025,
+   "sha256": "23f51702f330fb6c5794e40db0d63a0f3aa681336b000eecd08215a42f824f8f",
+   "b64_bytes": 716036
+  },
+  "t04": {
+   "file": "t04.bin.gz.b64",
+   "junctions": 18508,
+   "edges": 39181,
+   "raw_bytes": 1846416,
+   "gz_bytes": 989875,
+   "sha256": "a032a9b57238db224843c7b11d065b40fdc24b1f851c5c2d282ab3336aaa4d82",
+   "b64_bytes": 1319836
+  },
+  "t10": {
+   "file": "t10.bin.gz.b64",
+   "junctions": 22559,
+   "edges": 48012,
+   "raw_bytes": 2287328,
+   "gz_bytes": 1240591,
+   "sha256": "138a89e372bb0385541571220d47dc9bc06f93aead32400f2a8bb2404ca4e66f",
+   "b64_bytes": 1654124
+  },
+  "t11": {
+   "file": "t11.bin.gz.b64",
+   "junctions": 17403,
+   "edges": 37197,
+   "raw_bytes": 1807824,
+   "gz_bytes": 988144,
+   "sha256": "55f42ff0c3e72862ff5f5c7611ff2ab8579280630b0bee7930ceb01ca1e73449",
+   "b64_bytes": 1317528
+  },
+  "t12": {
+   "file": "t12.bin.gz.b64",
+   "junctions": 38552,
+   "edges": 82472,
+   "raw_bytes": 3888428,
+   "gz_bytes": 2092003,
+   "sha256": "e1d8202600975da5e34fc9250526fc032f0eaf03be039ddadd9f9eef0d3429ec",
+   "b64_bytes": 2789340
+  },
+  "t13": {
+   "file": "t13.bin.gz.b64",
+   "junctions": 7219,
+   "edges": 15580,
+   "raw_bytes": 793644,
+   "gz_bytes": 449177,
+   "sha256": "225a56129cda5b9315121c8cc773b18cf701118f2b8788791d8d9b1e89fd6c08",
+   "b64_bytes": 598904
+  },
+  "t14": {
+   "file": "t14.bin.gz.b64",
+   "junctions": 4801,
+   "edges": 10597,
+   "raw_bytes": 545704,
+   "gz_bytes": 310461,
+   "sha256": "16b9383be1d2f1ddd4d0fa080e39566286691ad1f8ba8cff2da303b2857d365c",
+   "b64_bytes": 413948
+  },
+  "t20": {
+   "file": "t20.bin.gz.b64",
+   "junctions": 8925,
+   "edges": 19012,
+   "raw_bytes": 1046984,
+   "gz_bytes": 614569,
+   "sha256": "0df5531250ddc709ac9a841fd21ba17b6695d4b8c263545037e8bcc03418a812",
+   "b64_bytes": 819428
+  },
+  "t21": {
+   "file": "t21.bin.gz.b64",
+   "junctions": 38794,
+   "edges": 82636,
+   "raw_bytes": 4138772,
+   "gz_bytes": 2277755,
+   "sha256": "b431968e9d83ebf6b25f8dc299ce4f9897b164bed82b3a3511ca339143a2a4ec",
+   "b64_bytes": 3037008
+  },
+  "t22": {
+   "file": "t22.bin.gz.b64",
+   "junctions": 59251,
+   "edges": 126302,
+   "raw_bytes": 5746656,
+   "gz_bytes": 3003441,
+   "sha256": "1c66282a2f0c02284f492d0b8d6495184c2f7ef31fbd970d201a7a1a1059ac47",
+   "b64_bytes": 4004588
+  },
+  "t23": {
+   "file": "t23.bin.gz.b64",
+   "junctions": 18228,
+   "edges": 37915,
+   "raw_bytes": 1752980,
+   "gz_bytes": 902963,
+   "sha256": "bcc77f194f581f1977758cbee8ce4ebd61f34ae0531219e7d23875923f794bd8",
+   "b64_bytes": 1203952
+  },
+  "t24": {
+   "file": "t24.bin.gz.b64",
+   "junctions": 8722,
+   "edges": 18856,
+   "raw_bytes": 936944,
+   "gz_bytes": 517380,
+   "sha256": "049328ee635f221c73e32343da9388208edcf85a24e7e5cb7acbd43ec53f9dba",
+   "b64_bytes": 689840
+  },
+  "t30": {
+   "file": "t30.bin.gz.b64",
+   "junctions": 2588,
+   "edges": 5568,
+   "raw_bytes": 310800,
+   "gz_bytes": 185306,
+   "sha256": "5542d7536e126ddcc24327c4132bab09abf711b27bad7ad83902f7b79905dbd9",
+   "b64_bytes": 247076
+  },
+  "t31": {
+   "file": "t31.bin.gz.b64",
+   "junctions": 6839,
+   "edges": 14771,
+   "raw_bytes": 726112,
+   "gz_bytes": 405155,
+   "sha256": "b7876e206da3379967acba8081a7b938320e16cf92751f15476ec255c1de4041",
+   "b64_bytes": 540208
+  },
+  "t32": {
+   "file": "t32.bin.gz.b64",
+   "junctions": 19343,
+   "edges": 41367,
+   "raw_bytes": 1803900,
+   "gz_bytes": 914578,
+   "sha256": "fbc25b5dcb57734b6e564c0e825fe31ae37f54df44af75d4bfcdedfc2f65c9e7",
+   "b64_bytes": 1219440
+  },
+  "t33": {
+   "file": "t33.bin.gz.b64",
+   "junctions": 4334,
+   "edges": 9011,
+   "raw_bytes": 421744,
+   "gz_bytes": 219420,
+   "sha256": "87c6862b48a2e1056e98b4ceaefb06fb9efeab454d8c2481a858a64c7d574663",
+   "b64_bytes": 292560
+  },
+  "t34": {
+   "file": "t34.bin.gz.b64",
+   "junctions": 2827,
+   "edges": 6034,
+   "raw_bytes": 294068,
+   "gz_bytes": 160092,
+   "sha256": "55d735388be053b97cf950dda34ffed8d49c48167ad710085c3c394778d2ad7e",
+   "b64_bytes": 213456
+  }
+ },
+ "ways": {
+  "file": "ways.bin.gz.b64",
+  "raw_bytes": 6843877,
+  "gz_bytes": 1418807,
+  "ways": 280431,
+  "sha256": "4bc346a133fa1b765abf8c620430a8026e994f27187e5f8b5725df400452d28b",
+  "b64_bytes": 1891744
+ },
+ "totals": {
+  "raw_bytes": 45814733,
+  "gz_bytes": 22393385
+ }
+}
