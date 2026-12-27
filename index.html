@@ -60,6 +60,7 @@
 <!-- OpenStreetMap via Leaflet: tiles render inside Newton's own
      panel — a genuinely embeddable map, no framed Google page. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
   :root{
     --bg:#020604; --panel:#04100a; --panel2:#06170e;
@@ -3128,6 +3129,49 @@ body.avatar-min #pipProfile{display:none!important}
 #navCarPod{position:absolute; left:50%; top:50%; z-index:5;
   width:18px; height:30px; transform:translate(-50%,-50%);
   pointer-events:none}
+/* ===== CHASE VIEW (27 Dec 2026) — the primary driving
+   view of the full navigation board: a MapLibre camera
+   pitched behind the car, heading-up, the road opening
+   out ahead to a horizon. It stands in the driving frame's
+   grid cell; the Leaflet split view remains one tap away
+   on the 2D VIEW key. Drawn marker only — the same
+   phosphor car the maps carry, never a photograph. */
+#navChaseFrame{position:relative; overflow:hidden; min-width:0;
+  border:1px solid var(--line); background:#010603; display:none}
+#navSplit.chase-on #navChaseFrame{display:block}
+#navSplit.chase-on #navDriveFrame{display:none}
+#navChaseMap{position:absolute; inset:0; background:#010603}
+#navChaseMap .maplibregl-ctrl-attrib{display:none}
+.chaseCarMark{width:18px; height:30px; pointer-events:none;
+  filter:drop-shadow(0 0 5px rgba(61,255,142,.55))}
+.chaseCarMark svg{display:block; width:100%; height:100%}
+.chaseDestMark{color:var(--phos); font-size:20px; line-height:1;
+  pointer-events:none; text-shadow:0 0 6px rgba(61,255,142,.8)}
+#chaseHud{position:absolute; left:0; right:0; top:0; z-index:6;
+  display:flex; align-items:center; gap:1.2cqw;
+  padding:1cqh 1.2cqw; pointer-events:none;
+  background:linear-gradient(180deg, rgba(1,6,3,.88), rgba(1,6,3,.55) 78%, rgba(1,6,3,0))}
+#chaseArrow{flex:none; font-size:4.6cqh; line-height:1; color:var(--phos);
+  min-width:1.15em; text-align:center}
+.chaseHudMain{flex:1; min-width:0}
+#chaseInstr{font-size:2.3cqh; line-height:1.25; font-weight:600;
+  color:#eafff3; white-space:nowrap; overflow:hidden;
+  text-overflow:ellipsis}
+#chaseRemain{font-size:1.35cqh; letter-spacing:.08em; color:var(--soft);
+  margin-top:.35cqh}
+#chaseRemain b{color:var(--white)}
+#chaseCount{flex:none; font-size:3.6cqh; font-weight:700; color:var(--phos);
+  font-variant-numeric:tabular-nums}
+#chaseCtl{position:absolute; right:.8cqw; bottom:1.2cqh; z-index:6;
+  display:flex; align-items:center; gap:.6cqw}
+#chaseCtl .chaseCtlLab{font-size:.95cqw; letter-spacing:.16em;
+  color:var(--soft)}
+#chaseCtl button, #navChaseBtn{font:inherit; font-size:.95cqw;
+  letter-spacing:.14em; color:var(--white); background:rgba(10,44,24,.92);
+  border:1px solid var(--phos); padding:.7cqh 1cqw; cursor:pointer}
+#chasePitchVal{font-size:1.5cqh; font-weight:700; color:var(--phos);
+  min-width:2.6em; text-align:center; font-variant-numeric:tabular-nums}
+#navChaseBtn{position:absolute; left:.8cqw; bottom:1.2cqh; z-index:6}
 #navCentreBtn{position:absolute; right:.8cqw; bottom:1.2cqh; z-index:6;
   display:none; font:inherit; font-size:.95cqw; letter-spacing:.16em;
   color:var(--white); background:#0a2c18; border:1px solid var(--phos);
@@ -3427,9 +3471,28 @@ body.nav-turn-on #pipBay{z-index:30}
           </div>
           <div id="mapCanvas" role="application" aria-label="Street map inside Newton — presented by voice"></div>
           <button type="button" id="nvClose" aria-label="Exit full screen">✕ MINIMISE</button>
-          <div id="navSplit" aria-hidden="true">
+          <div id="navSplit" class="chase-on" aria-hidden="true">
+            <div id="navChaseFrame">
+              <div id="navChaseMap"></div>
+              <div id="chaseHud">
+                <div id="chaseArrow">▲</div>
+                <div class="chaseHudMain">
+                  <div id="chaseInstr">NO ROUTE — SET A DESTINATION</div>
+                  <div id="chaseRemain"></div>
+                </div>
+                <div id="chaseCount"></div>
+              </div>
+              <div id="chaseCtl">
+                <span class="chaseCtlLab">PITCH</span>
+                <button type="button" id="chasePitchDn" aria-label="Lower camera pitch">−</button>
+                <span id="chasePitchVal">60°</span>
+                <button type="button" id="chasePitchUp" aria-label="Raise camera pitch">+</button>
+                <button type="button" id="chase2dBtn">2D VIEW</button>
+              </div>
+            </div>
             <div id="navDriveFrame">
               <div id="navDriveMap"></div>
+              <button type="button" id="navChaseBtn">3D CHASE</button>
               <div id="navCarPod"><div class="carSpriteEl"><svg viewBox="0 0 24 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2c3.2 0 5.6 2.1 6.1 5.6l.5 3.9 1.1 1.2c.5.6.8 1.4.8 2.6v9.4c0 1.2-.3 2-.8 2.6l-1 1.1-.5 3.8C17.5 35.9 15.2 38 12 38s-5.5-2.1-6-5.4l-.5-3.8-1-1.1c-.5-.6-.8-1.4-.8-2.6v-9.4c0-1.2.3-2 .8-2.6l1.1-1.2.5-3.9C6.4 4.1 8.8 2 12 2Z" fill="#0a2c18" stroke="#3dff8e" stroke-width="1.7"/><path d="M6.9 13.4c3.3-1.5 6.9-1.5 10.2 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><rect x="7.7" y="16.4" width="8.6" height="9.6" rx="2" fill="rgba(61,255,142,.16)" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><path d="M7.3 29.6c3.1 1.3 6.3 1.3 9.4 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/></svg></div></div>
               <button type="button" id="navCentreBtn">CENTRE</button>
             </div>
@@ -4054,6 +4117,7 @@ body.nav-turn-on #pipBay{z-index:30}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="registry-data.js"></script>
 <script src="satellite.min.js"></script>
 <script src="world-coast.js"></script>
@@ -7838,6 +7902,8 @@ bayApply();
         if(pts.length<2)throw new Error("no shape");
         var cum=0, steps=leg.maneuvers.map(function(mv){
           var st={text:String(mv.instruction||"").trim(), start:cum,
+            type:(mv.type===undefined?null:mv.type),
+            streets:(mv.street_names||[]).slice(),
             point:pts[Math.min(mv.begin_shape_index||0,pts.length-1)]};
           cum+=(+mv.length||0)*1609.344;
           return st;
@@ -7923,7 +7989,7 @@ bayApply();
       totalDist:cum[cum.length-1], totalDur:result.totalDur||0,
       idx:0, travelled:0, offCount:0,
       lastReroute:(nav&&nav.lastReroute)||0, arrived:false};
-    navSpokeWarn=-1; /* a fresh line earns fresh warnings */
+    navSpokeWarn=-1; navSpokeFar=-1; /* a fresh line earns fresh warnings */
     navVoiceLabel();
     if(routeLine)map.removeLayer(routeLine);
     poiLayer.clearLayers();
@@ -7952,7 +8018,7 @@ bayApply();
      (newtonEar.setDeaf), so Newton never takes his own
      voice for an order. */
   var navVoiceOn=true, navSpeechArmed=false, navSpokeWarn=-1,
-      navVoiceFailsafe=null;
+      navSpokeFar=-1, navVoiceFailsafe=null;
   function navPickVoice(){
     try{
       var vs=(window.speechSynthesis?speechSynthesis.getVoices():[])||[];
@@ -8126,6 +8192,21 @@ bayApply();
        and is offered again on the next fix, until it can be
        heard or the moment has passed. */
     if(!nav.arrived&&advancedTo>0)navSpeak(nav.steps[advancedTo].text);
+    if(!nav.arrived){
+      /* the far warning (27 Dec 2026): one announcement per
+         manoeuvre at about half a mile, ahead of the 300 m
+         warning below — standard sat-nav practice, so a turn
+         is never first heard at the junction itself */
+      var nxtF=(nav.idx+1<nav.steps.length)?nav.steps[nav.idx+1]:null;
+      if(nxtF&&navSpokeFar!==nav.idx+1){
+        var dFar=nxtF.start-nav.travelled;
+        if(dFar<=800&&dFar>340){
+          if(navSpeak("In "+navSpeakDist(dFar)+", "+
+              navLowerFirst(nxtF.text)+".")||navSpeechArmed)
+            navSpokeFar=nav.idx+1;
+        }
+      }
+    }
     if(!nav.arrived){
       var nxt=(nav.idx+1<nav.steps.length)?nav.steps[nav.idx+1]:null;
       if(nxt&&navSpokeWarn!==nav.idx+1&&nxt.start-nav.travelled<=300){
@@ -12471,13 +12552,13 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       [+lastFix.lat,+lastFix.lng],12,{animate:false});
   }
   function navSplitSync(){
-    if(!navDriveMap||!navOverMap)return;
+    if(!navOverMap)return;
     var pts=navRoutePts();
     var sig=pts?(pts.length+":"+pts[0].lat+","+
       pts[pts.length-1].lat+","+pts[pts.length-1].lng):"none";
     if(sig===navRouteSig)return;
     navRouteSig=sig;
-    if(navDrivePts){ navDriveMap.removeLayer(navDrivePts);
+    if(navDrivePts&&navDriveMap){ navDriveMap.removeLayer(navDrivePts);
       navDrivePts=null; }
     if(navOverPts){ navOverMap.removeLayer(navOverPts);
       navOverPts=null; }
@@ -12485,7 +12566,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       navOverEnds=null; }
     if(pts){
       /* one bold route, full strength, start to destination */
-      navDrivePts=L.polyline(pts,
+      if(navDriveMap)navDrivePts=L.polyline(pts,
         {color:"#3dff8e",weight:5,opacity:.95}).addTo(navDriveMap);
       navOverPts=L.polyline(pts,
         {color:"#3dff8e",weight:5,opacity:.95}).addTo(navOverMap);
@@ -12497,7 +12578,8 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     }
   }
   function navSplitOnFix(){
-    if(!navFull||!navDriveMap||!navOverMap)return;
+    chaseOnFix();
+    if(!navFull||!navOverMap)return;
     navSplitSync();
     if(!lastFix)return;
     var here=[+lastFix.lat,+lastFix.lng];
@@ -12507,7 +12589,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       navRotateSprite(navDriveMark,hdg); }
     if(navOverMark){ navOverMark.setLatLng(here);
       navRotateSprite(navOverMark,hdg); }
-    if(navFollowDrive){
+    if(navFollowDrive&&navDriveMap){
       navDriveMap.setView(here,navDriveZoom,{animate:false});
       var dm=$("navDriveMap");
       if(dm)dm.style.transform=
@@ -12523,14 +12605,19 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   }
   function navSplitLayout(){
     if(!navFull||!window.L)return;
-    var fr=$("navDriveFrame"); if(!fr)return;
+    /* in chase mode the driving frame is hidden and the
+       chase frame stands in its cell at the same size —
+       measure whichever frame is actually on the glass */
+    var fr=$((typeof chaseMode!=="undefined"&&chaseMode)?
+      "navChaseFrame":"navDriveFrame");
+    if(!fr)fr=$("navDriveFrame"); if(!fr)return;
     var w=fr.clientWidth||0,h=fr.clientHeight||0;
     if(!w||!h)return;
     var D=Math.ceil(Math.sqrt(w*w+h*h))+4;
     var dm=$("navDriveMap");
     dm.style.width=D+"px"; dm.style.height=D+"px";
     var home=lastFix?[+lastFix.lat,+lastFix.lng]:WOLLATON;
-    if(!navDriveMap){
+    if(!navDriveMap&&!(typeof chaseMode!=="undefined"&&chaseMode)){
       navDriveMap=L.map("navDriveMap",{attributionControl:false,
         zoomControl:false,dragging:false,scrollWheelZoom:false,
         doubleClickZoom:false,touchZoom:false,boxZoom:false,
@@ -12555,7 +12642,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       oc.addEventListener("wheel",function(){ navOverUser=true; },
         {passive:true});
     }
-    navDriveMap.invalidateSize();
+    if(navDriveMap)navDriveMap.invalidateSize();
     navOverMap.invalidateSize();
     navRouteSig="\u0001";  /* force the route to re-lay */
     navSplitSync();
@@ -12587,6 +12674,262 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       $("tbCount").textContent="";
       $("tbRemain").textContent="";
     }
+    chaseHudUpdate();
+  }
+  /* ---------- CHASE VIEW (27 Dec 2026) ----------
+     The primary driving view Steed asked for by name:
+     not a demonstration — the board's real navigation,
+     seen from behind the car. MapLibre GL JS carries a
+     flat map pitched toward the horizon (60 degrees at
+     rest, adjustable 0-75 on the PITCH keys for Steed's
+     vertigo), heading-up, the car anchored low while the
+     route opens out ahead. It is driven by the very same
+     machinery as the 2D board: the satellite watch feeds
+     lastFix, navOnFix keeps nav.travelled honest against
+     the Valhalla line, off-route replotting and arrival
+     are the navigation's own, and the spoken warnings
+     are the navigation's voice. The chase camera adds
+     nothing of its own to the route — it only looks at
+     it. Position is the satellite fix snapped onto the
+     route line whenever the fix sits within 40 m of it.
+     HONEST LIMITS: the camera moves on fixes while the
+     page is in the foreground, exactly like the rest of
+     the board's guidance; the basemap is CARTO's dark
+     vector style over OpenStreetMap data and needs the
+     network, like the Leaflet tiles beside it. */
+  var chaseMode=true, chaseMap=null, chaseMarker=null,
+      chaseDestMark=null, chasePitch=60, chaseBearing=null,
+      chaseRouteSig="", chaseLeftAt=-99999;
+  function chaseEmptyFC(){
+    return {type:"Feature",geometry:{type:"LineString",coordinates:[]}};
+  }
+  function chaseSetMode(on){
+    chaseMode=!!on;
+    var sp=$("navSplit");
+    if(sp)sp.classList.toggle("chase-on",chaseMode);
+    if(!navFull)return;
+    setTimeout(function(){
+      navSplitLayout();
+      if(chaseMode){
+        chaseEnsure();
+        if(chaseMap)chaseMap.resize();
+        chaseRouteSig=""; chaseSyncRoute(true);
+        chaseOnFix(true);
+      }
+    },70);
+  }
+  function chaseEnsure(){
+    if(chaseMap)return true;
+    if(!window.maplibregl)return false;
+    var el=$("navChaseMap"); if(!el)return false;
+    try{
+      chaseMap=new maplibregl.Map({container:el,
+        style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+        center:lastFix?[+lastFix.lng,+lastFix.lat]:
+          [WOLLATON[1],WOLLATON[0]],
+        zoom:17, pitch:chasePitch, bearing:0,
+        attributionControl:false, interactive:false,
+        fadeDuration:0, refreshExpiredTiles:false});
+    }catch(e){ chaseMap=null; return false; }
+    chaseMap.on("load",function(){
+      try{
+        chaseMap.addSource("chaseFull",
+          {type:"geojson",data:chaseEmptyFC()});
+        chaseMap.addLayer({id:"chaseFullLine",type:"line",
+          source:"chaseFull",
+          layout:{"line-cap":"round","line-join":"round"},
+          paint:{"line-color":"#1d7a45","line-width":5,
+            "line-opacity":.5}});
+        chaseMap.addSource("chaseLeft",
+          {type:"geojson",data:chaseEmptyFC()});
+        chaseMap.addLayer({id:"chaseLeftLine",type:"line",
+          source:"chaseLeft",
+          layout:{"line-cap":"round","line-join":"round"},
+          paint:{"line-color":"#3dff8e","line-width":7,
+            "line-opacity":.95}});
+      }catch(e){}
+      chaseRouteSig=""; chaseSyncRoute(true); chaseOnFix(true);
+    });
+    var mk=document.createElement("div");
+    mk.className="chaseCarMark";
+    mk.innerHTML=CAR_MARK_SVG;
+    try{
+      chaseMarker=new maplibregl.Marker({element:mk,anchor:"center"})
+        .setLngLat(lastFix?[+lastFix.lng,+lastFix.lat]:
+          [WOLLATON[1],WOLLATON[0]])
+        .addTo(chaseMap);
+    }catch(e){ chaseMarker=null; }
+    return true;
+  }
+  function chasePointAt(along){
+    if(typeof nav==="undefined"||!nav||!nav.pts||nav.pts.length<2)
+      return lastFix?[+lastFix.lat,+lastFix.lng]:null;
+    if(along<=0)return nav.pts[0];
+    var cum=nav.cumLine;
+    if(along>=cum[cum.length-1])return nav.pts[nav.pts.length-1];
+    for(var i=1;i<cum.length;i++){
+      if(cum[i]>=along){
+        var seg=(cum[i]-cum[i-1])||1, t=(along-cum[i-1])/seg;
+        return [nav.pts[i-1][0]+(nav.pts[i][0]-nav.pts[i-1][0])*t,
+                nav.pts[i-1][1]+(nav.pts[i][1]-nav.pts[i-1][1])*t];
+      }
+    }
+    return nav.pts[nav.pts.length-1];
+  }
+  function chaseBearingBetween(a,b){
+    var rad=Math.PI/180, dLng=(b[1]-a[1])*rad;
+    var y=Math.sin(dLng)*Math.cos(b[0]*rad);
+    var x=Math.cos(a[0]*rad)*Math.sin(b[0]*rad)-
+      Math.sin(a[0]*rad)*Math.cos(b[0]*rad)*Math.cos(dLng);
+    return (Math.atan2(y,x)/rad+360)%360;
+  }
+  function chaseRouteBearingAt(along){
+    var a=chasePointAt(Math.max(0,along-5)), b=chasePointAt(along+25);
+    if(!a||!b)return null;
+    return chaseBearingBetween(a,b);
+  }
+  function chaseDestPoint(lat,lng,brg,distM){
+    var R=6371000, rad=Math.PI/180, d=distM/R;
+    var la=lat*rad, lo=lng*rad, th=brg*rad;
+    var la2=Math.asin(Math.sin(la)*Math.cos(d)+
+      Math.cos(la)*Math.sin(d)*Math.cos(th));
+    var lo2=lo+Math.atan2(Math.sin(th)*Math.sin(d)*Math.cos(la),
+      Math.cos(d)-Math.sin(la)*Math.sin(la2));
+    return [la2/rad, lo2/rad];
+  }
+  function chaseRemainingCoords(){
+    if(typeof nav==="undefined"||!nav||!nav.pts||!nav.pts.length)
+      return [];
+    var out=[], pos=chasePointAt(nav.travelled);
+    if(pos)out.push([pos[1],pos[0]]);
+    for(var i=0;i<nav.pts.length;i++)
+      if(nav.cumLine[i]>=nav.travelled-1)
+        out.push([nav.pts[i][1],nav.pts[i][0]]);
+    return out.length>1?out:[];
+  }
+  function chaseSyncRoute(force){
+    if(!chaseMap||!chaseMap.getSource)return;
+    var live=(typeof nav!=="undefined"&&nav&&nav.pts&&nav.pts.length>1);
+    var sig=live?(nav.pts.length+":"+Math.round(nav.totalDist)+
+      ":"+nav.destName):"none";
+    if(!force&&sig===chaseRouteSig)return;
+    if(!chaseMap.getSource("chaseFull"))return; /* style still loading */
+    chaseRouteSig=sig;
+    var full=chaseEmptyFC(), left=chaseEmptyFC();
+    if(live){
+      full.geometry.coordinates=nav.pts.map(function(p){return [p[1],p[0]];});
+      left.geometry.coordinates=chaseRemainingCoords();
+      chaseLeftAt=nav.travelled;
+    }
+    try{
+      chaseMap.getSource("chaseFull").setData(full);
+      chaseMap.getSource("chaseLeft").setData(left);
+    }catch(e){}
+    if(chaseDestMark){ try{chaseDestMark.remove();}catch(e){}
+      chaseDestMark=null; }
+    if(live&&window.maplibregl){
+      var d=document.createElement("div");
+      d.className="chaseDestMark"; d.textContent="◆";
+      var last=nav.pts[nav.pts.length-1];
+      try{
+        chaseDestMark=new maplibregl.Marker({element:d})
+          .setLngLat([last[1],last[0]]).addTo(chaseMap);
+      }catch(e){ chaseDestMark=null; }
+    }
+  }
+  function chaseOnFix(snap){
+    if(!navFull||!chaseMode)return;
+    if(!chaseEnsure())return;
+    if(!lastFix)return;
+    chaseSyncRoute(false);
+    var lat=+lastFix.lat, lng=+lastFix.lng, pos=null;
+    var spd=parseFloat(lastFix.speed);
+    var live=(typeof nav!=="undefined"&&nav&&!nav.arrived);
+    if(live){
+      var proj=navProject(lat,lng);
+      if(proj.off<=40)pos=chasePointAt(proj.along);
+      if(Math.abs(nav.travelled-chaseLeftAt)>4&&
+         chaseMap.getSource&&chaseMap.getSource("chaseLeft")){
+        chaseLeftAt=nav.travelled;
+        try{
+          chaseMap.getSource("chaseLeft").setData(
+            {type:"Feature",geometry:{type:"LineString",
+              coordinates:chaseRemainingCoords()}});
+        }catch(e){}
+      }
+    }
+    if(!pos)pos=[lat,lng];
+    var target=null, gpsH=parseFloat(lastFix.heading);
+    if(!isNaN(spd)&&spd>1.2&&!isNaN(gpsH))target=gpsH;
+    if(target===null&&live)target=chaseRouteBearingAt(nav.travelled);
+    if(target===null&&!isNaN(gpsH))target=gpsH;
+    if(target===null)target=(chaseBearing===null?0:chaseBearing);
+    if(chaseBearing===null)chaseBearing=target;
+    else{
+      var diff=((target-chaseBearing+540)%360)-180;
+      chaseBearing=(chaseBearing+diff*0.35+360)%360;
+    }
+    if(chaseMarker)chaseMarker.setLngLat([pos[1],pos[0]]);
+    var ahead=chaseDestPoint(pos[0],pos[1],chaseBearing,85);
+    try{
+      chaseMap.easeTo({center:[ahead[1],ahead[0]],
+        bearing:chaseBearing, pitch:chasePitch, zoom:17,
+        duration:snap?0:750, easing:function(t){return t;}});
+    }catch(e){}
+    chaseHudUpdate();
+  }
+  function chaseSetPitch(p){
+    chasePitch=Math.max(0,Math.min(75,Math.round(p)));
+    var v=$("chasePitchVal");
+    if(v)v.textContent=chasePitch+"°";
+    if(chaseMap)try{ chaseMap.easeTo({pitch:chasePitch,duration:300});
+      }catch(e){}
+  }
+  function chaseArrow(type){
+    switch(+type){
+      case 2: case 3: return "▲";
+      case 4: case 5: case 6: return "◆";
+      case 8: case 22: return "↗";
+      case 9: case 17: case 19: return "→";
+      case 10: return "⤵";
+      case 11: return "↪";
+      case 12: return "↩";
+      case 13: return "⤴";
+      case 14: case 18: case 20: return "←";
+      case 15: case 23: return "↖";
+      case 25: case 26: return "⟳";
+      default: return "↑";
+    }
+  }
+  function chaseHudUpdate(){
+    var ins=$("chaseInstr"); if(!ins)return;
+    var arw=$("chaseArrow"), cnt=$("chaseCount"), rem=$("chaseRemain");
+    if(typeof nav==="undefined"||!nav){
+      arw.textContent="▲";
+      ins.textContent="NO ROUTE — SET A DESTINATION";
+      cnt.textContent=""; rem.textContent="";
+      return;
+    }
+    if(nav.arrived){
+      arw.textContent="◆";
+      ins.textContent="YOU HAVE ARRIVED — "+nav.destName.toUpperCase();
+      cnt.textContent="0 YDS";
+    }else{
+      var next=(nav.idx+1<nav.steps.length)?nav.steps[nav.idx+1]:null;
+      if(next){
+        arw.textContent=chaseArrow(next.type);
+        ins.textContent=next.text.toUpperCase();
+        cnt.textContent=navFmtDist(Math.max(0,next.start-nav.travelled));
+      }else{
+        arw.textContent="◆";
+        ins.textContent="ARRIVE — "+nav.destName.toUpperCase();
+        cnt.textContent=navFmtDist(Math.max(0,nav.totalDist-nav.travelled));
+      }
+    }
+    var remain=Math.max(0,nav.totalDist-nav.travelled);
+    var eta=nav.totalDist>0?nav.totalDur*(remain/nav.totalDist):0;
+    rem.innerHTML="<b>"+navFmtDist(remain)+"</b> TO "+
+      escapeHtml(nav.destName.toUpperCase())+" · ABOUT "+navFmtDur(eta);
   }
   function navSetFull(on){
     var st=$("st-nav"); if(!st)return navFull;
@@ -12603,6 +12946,11 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     if(navFull){
       navFollowDrive=true; navOverUser=false;
       setTimeout(navSplitLayout,90);
+      setTimeout(function(){
+        if(chaseMode){ chaseEnsure();
+          if(chaseMap)chaseMap.resize();
+          chaseRouteSig=""; chaseSyncRoute(true); chaseOnFix(true); }
+      },150);
       navTurnBoxUpdate();
       clearInterval(navTbTimer);
       navTbTimer=setInterval(navTurnBoxUpdate,1000);
@@ -12623,6 +12971,22 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     if(cb)cb.addEventListener("click",function(ev){
       if(ev&&ev.stopPropagation)ev.stopPropagation();
       navFollowResume(); });
+    var chb=$("navChaseBtn");
+    if(chb)chb.addEventListener("click",function(ev){
+      if(ev&&ev.stopPropagation)ev.stopPropagation();
+      chaseSetMode(true); });
+    var c2b=$("chase2dBtn");
+    if(c2b)c2b.addEventListener("click",function(ev){
+      if(ev&&ev.stopPropagation)ev.stopPropagation();
+      chaseSetMode(false); });
+    var cpd=$("chasePitchDn");
+    if(cpd)cpd.addEventListener("click",function(ev){
+      if(ev&&ev.stopPropagation)ev.stopPropagation();
+      chaseSetPitch(chasePitch-5); });
+    var cpu=$("chasePitchUp");
+    if(cpu)cpu.addEventListener("click",function(ev){
+      if(ev&&ev.stopPropagation)ev.stopPropagation();
+      chaseSetPitch(chasePitch+5); });
     var tb=$("tbCentre");
     if(tb)tb.addEventListener("click",function(ev){
       if(ev&&ev.stopPropagation)ev.stopPropagation();
