@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>NEWTON — HORIZON AHEAD · CHASE VIEW DEMONSTRATION</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+  :root{
+    --phos:#3dff8e;
+    --phos-dim:rgba(61,255,142,.55);
+    --phos-faint:rgba(61,255,142,.28);
+    --soft:#8dffbc;
+    --panel:rgba(2,12,6,.82);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0; height:100%; background:#000; overflow:hidden;}
+  body{
+    font-family:ui-monospace,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;
+    color:var(--phos);
+  }
+  #map{position:absolute; inset:0; background:#000;}
+  /* thin phosphor frame, board style */
+  #frame{position:absolute; inset:0; pointer-events:none; z-index:5;
+    box-shadow:inset 0 0 0 1px rgba(61,255,142,.35), inset 0 0 42px rgba(0,0,0,.55);}
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--phos-faint);
+    backdrop-filter:blur(2px);
+  }
+  /* ---------- top strip: identity + honesty label ---------- */
+  #topbar{
+    position:absolute; top:0; left:0; right:0; z-index:10;
+    display:flex; flex-direction:column; gap:0;
+    pointer-events:none;
+  }
+  #titlebar{
+    display:flex; justify-content:space-between; align-items:baseline;
+    padding:8px 12px 4px;
+    font-size:13px; letter-spacing:.22em; font-weight:700;
+    text-shadow:0 0 8px rgba(61,255,142,.6);
+  }
+  #titlebar .sub{font-size:10px; letter-spacing:.18em; color:var(--soft); font-weight:400;}
+  #demobar{
+    margin:2px 12px 0; padding:5px 10px;
+    border:1px solid var(--phos-dim);
+    background:rgba(2,12,6,.78);
+    font-size:11px; letter-spacing:.2em; text-align:center; font-weight:700;
+  }
+  /* ---------- HUD: speed + next turn ---------- */
+  #hud{
+    position:absolute; left:12px; top:86px; z-index:10;
+    padding:9px 12px 10px; min-width:172px; max-width:62vw;
+    pointer-events:none;
+  }
+  #hudSpeed{font-size:30px; line-height:1; font-weight:700; letter-spacing:.04em;
+    text-shadow:0 0 10px rgba(61,255,142,.55);}
+  #hudSpeed small{font-size:11px; letter-spacing:.18em; color:var(--soft); font-weight:400;}
+  #hudTurn{margin-top:8px; font-size:12px; letter-spacing:.1em; line-height:1.5; color:var(--soft);}
+  #hudTurn b{color:var(--phos); font-weight:700;}
+  #hudDist{font-size:11px; letter-spacing:.14em; color:var(--phos-dim); margin-top:2px;}
+  /* ---------- pitch control ---------- */
+  #pitchbox{
+    position:absolute; right:12px; top:86px; z-index:10;
+    padding:9px 12px 10px; width:158px;
+  }
+  #pitchbox label{font-size:10px; letter-spacing:.2em; color:var(--soft); display:block; margin-bottom:6px;}
+  #pitchVal{font-size:16px; font-weight:700; letter-spacing:.06em;}
+  #pitchRow{display:flex; align-items:center; gap:8px; margin-top:6px;}
+  #pitchRow button{
+    flex:none; width:40px; height:40px;
+    background:rgba(61,255,142,.08); color:var(--phos);
+    border:1px solid var(--phos-dim);
+    font:inherit; font-size:18px; line-height:1; cursor:pointer;
+  }
+  #pitchRow button:active{background:rgba(61,255,142,.25);}
+  #pitchSlider{flex:1; min-width:0; accent-color:var(--phos); height:40px;}
+  /* ---------- drive controls ---------- */
+  #controls{
+    position:absolute; left:0; right:0; bottom:0; z-index:10;
+    display:flex; gap:8px; align-items:stretch; justify-content:center;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top, rgba(0,0,0,.88), rgba(0,0,0,0));
+  }
+  #controls button{
+    min-height:52px; padding:10px 16px;
+    background:rgba(2,12,6,.85); color:var(--phos);
+    border:1px solid var(--phos-dim);
+    font:inherit; font-size:13px; letter-spacing:.16em; cursor:pointer;
+  }
+  #controls button:active{background:rgba(61,255,142,.25);}
+  #controls button.on{background:rgba(61,255,142,.22); border-color:var(--phos);}
+  #btnPlay{min-width:118px; font-weight:700;}
+  .spdGroup{display:flex; gap:8px;}
+  /* ---------- car marker (the board's drawn phosphor marker) ---------- */
+  .carSpriteEl{width:18px; height:30px; pointer-events:none;
+    filter:drop-shadow(0 0 5px rgba(61,255,142,.75));}
+  .carSpriteEl svg{display:block; width:100%; height:100%;}
+  .endDot{width:10px; height:10px; border-radius:50%;
+    background:#04160b; border:2px solid var(--phos);
+    box-shadow:0 0 7px rgba(61,255,142,.8);}
+  /* ---------- error / loading ---------- */
+  #err{
+    position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
+    z-index:20; padding:12px 18px; display:none;
+    font-size:12px; letter-spacing:.14em; text-align:center; max-width:84vw;
+  }
+  .maplibregl-ctrl-attrib{
+    background:rgba(0,0,0,.55) !important; color:rgba(141,255,188,.6) !important;
+    font-size:9px !important;
+  }
+  .maplibregl-ctrl-attrib a{color:rgba(141,255,188,.6) !important;}
+  .maplibregl-ctrl-bottom-right{bottom:86px;}
+  @media (max-width:560px){
+    #hud{top:80px; min-width:142px; padding:8px 10px;}
+    #hudSpeed{font-size:25px;}
+    #pitchbox{top:auto; bottom:96px; right:12px; width:148px;}
+    #controls button{padding:10px 11px; font-size:12px;}
+    #btnPlay{min-width:100px;}
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="frame"></div>
+
+<div id="topbar">
+  <div id="titlebar"><span>NEWTON — HORIZON AHEAD</span><span class="sub">CHASE VIEW</span></div>
+  <div id="demobar">DEMONSTRATION — SIMULATED DRIVE · RECORDED ROUTE</div>
+</div>
+
+<div id="hud" class="panel">
+  <div id="hudSpeed">0 <small>MPH</small></div>
+  <div id="hudTurn"><b>HEAD WEST</b> — DESFORD ROAD (B582)</div>
+  <div id="hudDist">&nbsp;</div>
+</div>
+
+<div id="pitchbox" class="panel">
+  <label>CAMERA PITCH</label>
+  <div id="pitchVal">60°</div>
+  <div id="pitchRow">
+    <button id="pitchDown" type="button" aria-label="Lower pitch">−</button>
+    <input id="pitchSlider" type="range" min="0" max="75" step="1" value="60" aria-label="Camera pitch">
+    <button id="pitchUp" type="button" aria-label="Raise pitch">+</button>
+  </div>
+</div>
+
+<div id="controls">
+  <button id="btnPlay" type="button">❚❚ PAUSE</button>
+  <button id="btnRestart" type="button">↺ RESTART</button>
+  <div class="spdGroup" role="group" aria-label="Simulation speed">
+    <button id="spd1" type="button" class="on">1×</button>
+    <button id="spd2" type="button">2×</button>
+    <button id="spd4" type="button">4×</button>
+  </div>
+</div>
+
+<div id="err" class="panel"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+'use strict';
+/* ================= recorded route — B-roads west of Leicester =================
+   Leicester Forest East → Kirby Muxloe (B582 Desford Road / Main Street)
+   → Ratby (Ratby Lane) → Groby (Markfield Road). Hand-plotted approximation
+   of the road line for demonstration. [lng, lat] pairs. */
+var ROUTE=[
+  [-1.2058,52.6183],[-1.2102,52.6201],[-1.2148,52.6221],[-1.2192,52.6243],
+  [-1.2236,52.6264],[-1.2274,52.6283],[-1.2302,52.6304],[-1.2320,52.6326],
+  [-1.2334,52.6346],[-1.2348,52.6364],[-1.2356,52.6386],[-1.2366,52.6412],
+  [-1.2376,52.6440],[-1.2388,52.6468],[-1.2402,52.6494],[-1.2412,52.6516],
+  [-1.2402,52.6534],[-1.2362,52.6544],[-1.2318,52.6554],[-1.2272,52.6562],
+  [-1.2228,52.6569],[-1.2192,52.6573]
+];
+/* manoeuvres keyed to route vertex index */
+var MANOEUVRES=[
+  {vertex:10, text:'<b>TURN RIGHT</b> — RATBY LANE'},
+  {vertex:16, text:'<b>TURN RIGHT</b> — MARKFIELD ROAD · GROBY'}
+];
+var START_TEXT='<b>HEAD WEST</b> — DESFORD ROAD (B582)';
+var END_TEXT='<b>ARRIVED</b> — GROBY · DEMONSTRATION COMPLETE';
+
+/* the board's drawn phosphor car marker — copied from the Newton board */
+var CAR_MARK_SVG='<svg viewBox="0 0 24 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2c3.2 0 5.6 2.1 6.1 5.6l.5 3.9 1.1 1.2c.5.6.8 1.4.8 2.6v9.4c0 1.2-.3 2-.8 2.6l-1 1.1-.5 3.8C17.5 35.9 15.2 38 12 38s-5.5-2.1-6-5.4l-.5-3.8-1-1.1c-.5-.6-.8-1.4-.8-2.6v-9.4c0-1.2.3-2 .8-2.6l1.1-1.2.5-3.9C6.4 4.1 8.8 2 12 2Z" fill="#0a2c18" stroke="#3dff8e" stroke-width="1.7"/><path d="M6.9 13.4c3.3-1.5 6.9-1.5 10.2 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><rect x="7.7" y="16.4" width="8.6" height="9.6" rx="2" fill="rgba(61,255,142,.16)" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><path d="M7.3 29.6c3.1 1.3 6.3 1.3 9.4 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/></svg>';
+
+var BASE_SPEED_MS=13.0;          /* ≈29 mph simulated cruise */
+var CAMERA_LEAD_M=70;            /* camera centred this far ahead of the car,
+                                    which anchors the car in the lower third */
+var errBox=document.getElementById('err');
+function showErr(msg){ errBox.textContent=msg; errBox.style.display='block'; }
+
+if(typeof maplibregl==='undefined'){
+  showErr('MAP LIBRARY FAILED TO LOAD — CHECK CONNECTION AND RELOAD.');
+  return;
+}
+
+/* ---------- route maths ---------- */
+function haversine(a,b){
+  var R=6371000, dLat=(b[1]-a[1])*Math.PI/180, dLng=(b[0]-a[0])*Math.PI/180;
+  var s=Math.sin(dLat/2)*Math.sin(dLat/2)+
+        Math.cos(a[1]*Math.PI/180)*Math.cos(b[1]*Math.PI/180)*
+        Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.asin(Math.sqrt(s));
+}
+function bearingBetween(a,b){
+  var dLng=(b[0]-a[0])*Math.PI/180, lat1=a[1]*Math.PI/180, lat2=b[1]*Math.PI/180;
+  var y=Math.sin(dLng)*Math.cos(lat2);
+  var x=Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dLng);
+  return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function destPoint(p,brgDeg,distM){
+  var R=6371000, d=distM/R, br=brgDeg*Math.PI/180;
+  var lat1=p[1]*Math.PI/180, lng1=p[0]*Math.PI/180;
+  var lat2=Math.asin(Math.sin(lat1)*Math.cos(d)+Math.cos(lat1)*Math.sin(d)*Math.cos(br));
+  var lng2=lng1+Math.atan2(Math.sin(br)*Math.sin(d)*Math.cos(lat1),
+                           Math.cos(d)-Math.sin(lat1)*Math.sin(lat2));
+  return [lng2*180/Math.PI, lat2*180/Math.PI];
+}
+var cum=[0];
+for(var i=1;i<ROUTE.length;i++) cum.push(cum[i-1]+haversine(ROUTE[i-1],ROUTE[i]));
+var TOTAL=cum[cum.length-1];
+MANOEUVRES.forEach(function(m){ m.at=cum[m.vertex]; });
+
+function posAt(d){
+  if(d<=0) return {pos:ROUTE[0], seg:0, frac:0};
+  if(d>=TOTAL) return {pos:ROUTE[ROUTE.length-1], seg:ROUTE.length-2, frac:1};
+  var s=0;
+  while(s<ROUTE.length-2 && cum[s+1]<d) s++;
+  var segLen=cum[s+1]-cum[s], f=segLen>0 ? (d-cum[s])/segLen : 0;
+  var a=ROUTE[s], b=ROUTE[s+1];
+  return {pos:[a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f], seg:s, frac:f};
+}
+function smoothAngle(cur,target,k){
+  var diff=((target-cur+540)%360)-180;
+  return (cur+diff*k+360)%360;
+}
+function fmtDist(m){
+  if(m<950) return 'IN '+Math.max(0,Math.round(m/10)*10)+' M';
+  return 'IN '+(m/1000).toFixed(1)+' KM';
+}
+
+/* ---------- map ---------- */
+var map;
+try{
+  map=new maplibregl.Map({
+    container:'map',
+    style:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',
+    center:ROUTE[0],
+    zoom:17,
+    pitch:60,
+    bearing:bearingBetween(ROUTE[0],ROUTE[1]),
+    maxPitch:85,
+    attributionControl:{compact:true},
+    interactive:true
+  });
+}catch(e){
+  showErr('MAP COULD NOT START — WEBGL UNAVAILABLE ON THIS DEVICE.');
+  return;
+}
+map.dragPan.disable();
+map.scrollZoom.disable();
+map.doubleClickZoom.disable();
+map.dragRotate.disable();
+map.touchZoomRotate.disableRotation();   /* pinch zoom yes, gesture rotate no */
+map.keyboard.disable();
+
+var carEl=document.createElement('div');
+carEl.className='carSpriteEl';
+carEl.innerHTML=CAR_MARK_SVG;
+var carMarker=new maplibregl.Marker({element:carEl, rotationAlignment:'viewport', pitchAlignment:'viewport'})
+  .setLngLat(ROUTE[0]);
+
+function dotEl(){ var d=document.createElement('div'); d.className='endDot'; return d; }
+
+var mapReady=false;
+map.on('load',function(){
+  /* board-black backdrop */
+  var layers=map.getStyle().layers||[];
+  for(var j=0;j<layers.length;j++){
+    if(layers[j].type==='background'){
+      try{ map.setPaintProperty(layers[j].id,'background-color','#000000'); }catch(e){}
+      break;
+    }
+  }
+  map.addSource('route-full',{type:'geojson',data:{type:'Feature',
+    geometry:{type:'LineString',coordinates:ROUTE}}});
+  map.addSource('route-done',{type:'geojson',data:{type:'Feature',
+    geometry:{type:'LineString',coordinates:[ROUTE[0],ROUTE[0]]}}});
+  /* casing, then core, for the road ahead */
+  map.addLayer({id:'route-casing',type:'line',source:'route-full',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#04160b','line-width':9,'line-opacity':0.9}});
+  map.addLayer({id:'route-core',type:'line',source:'route-full',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'#3dff8e','line-width':4,'line-opacity':0.95}});
+  /* travelled portion, dimmer */
+  map.addLayer({id:'route-done-line',type:'line',source:'route-done',
+    layout:{'line-cap':'round','line-join':'round'},
+    paint:{'line-color':'rgba(61,255,142,.35)','line-width':4}});
+
+  carMarker.addTo(map);
+  new maplibregl.Marker({element:dotEl()}).setLngLat(ROUTE[0]).addTo(map);
+  new maplibregl.Marker({element:dotEl()}).setLngLat(ROUTE[ROUTE.length-1]).addTo(map);
+  mapReady=true;
+});
+map.on('error',function(){
+  if(!mapReady) showErr('MAP TILES FAILED TO LOAD — CHECK CONNECTION AND RELOAD.');
+});
+setTimeout(function(){
+  if(!mapReady) showErr('MAP STILL LOADING — IF THIS PERSISTS, CHECK THE CONNECTION.');
+},12000);
+
+/* ---------- simulation state ---------- */
+var dist=0, playing=true, speedMult=1, pitch=60;
+var dispBearing=bearingBetween(ROUTE[0],ROUTE[1]);
+var hudSpeed=document.getElementById('hudSpeed');
+var hudTurn=document.getElementById('hudTurn');
+var hudDist=document.getElementById('hudDist');
+
+function updateHUD(){
+  var mph=playing ? Math.round(BASE_SPEED_MS*speedMult*2.23694) : 0;
+  hudSpeed.innerHTML=mph+' <small>MPH</small>';
+  var next=null;
+  for(var k=0;k<MANOEUVRES.length;k++){
+    if(dist<MANOEUVRES[k].at-5){ next=MANOEUVRES[k]; break; }
+  }
+  if(dist>=TOTAL-1){
+    hudTurn.innerHTML=END_TEXT; hudDist.innerHTML='&nbsp;';
+  }else if(next){
+    hudTurn.innerHTML=next.text;
+    hudDist.textContent=fmtDist(next.at-dist);
+  }else{
+    hudTurn.innerHTML='<b>CONTINUE</b> — MARKFIELD ROAD';
+    hudDist.textContent=fmtDist(TOTAL-dist)+' TO GROBY';
+  }
+  if(dist<MANOEUVRES[0].at-5 && dist<1) hudTurn.innerHTML=START_TEXT;
+}
+
+var lastT=null;
+function frame(t){
+  requestAnimationFrame(frame);
+  if(lastT===null) lastT=t;
+  var dt=Math.min(0.1,(t-lastT)/1000); lastT=t;
+  if(playing && dist<TOTAL){
+    dist=Math.min(TOTAL, dist+BASE_SPEED_MS*speedMult*dt);
+    if(dist>=TOTAL){ playing=false; setPlayLabel(); }
+  }
+  var p=posAt(dist);
+  var rawBearing=bearingBetween(ROUTE[p.seg],ROUTE[p.seg+1]);
+  var k=1-Math.exp(-dt*2.6);
+  dispBearing=smoothAngle(dispBearing,rawBearing,k);
+  carMarker.setLngLat(p.pos);
+  if(mapReady){
+    var centre=destPoint(p.pos,dispBearing,CAMERA_LEAD_M);
+    map.jumpTo({center:centre, bearing:dispBearing, pitch:pitch, zoom:map.getZoom()});
+    /* travelled line */
+    var coords=ROUTE.slice(0,p.seg+1); coords.push(p.pos);
+    map.getSource('route-done').setData({type:'Feature',
+      geometry:{type:'LineString',coordinates:coords}});
+  }
+  updateHUD();
+}
+requestAnimationFrame(frame);
+
+/* ---------- controls ---------- */
+var btnPlay=document.getElementById('btnPlay');
+function setPlayLabel(){
+  btnPlay.textContent = playing ? '❚❚ PAUSE' : (dist>=TOTAL ? '↺ RESTART' : '▶ DRIVE');
+}
+btnPlay.addEventListener('click',function(){
+  if(dist>=TOTAL){ dist=0; playing=true; }
+  else playing=!playing;
+  setPlayLabel();
+});
+document.getElementById('btnRestart').addEventListener('click',function(){
+  dist=0; dispBearing=bearingBetween(ROUTE[0],ROUTE[1]); playing=true; setPlayLabel();
+});
+var spdBtns={1:document.getElementById('spd1'),2:document.getElementById('spd2'),4:document.getElementById('spd4')};
+Object.keys(spdBtns).forEach(function(key){
+  spdBtns[key].addEventListener('click',function(){
+    speedMult=parseInt(key,10);
+    Object.keys(spdBtns).forEach(function(k2){ spdBtns[k2].classList.toggle('on',k2===key); });
+  });
+});
+var pitchSlider=document.getElementById('pitchSlider');
+var pitchVal=document.getElementById('pitchVal');
+function setPitch(v){
+  pitch=Math.max(0,Math.min(75,Math.round(v)));
+  pitchSlider.value=pitch;
+  pitchVal.textContent=pitch+'°';
+}
+pitchSlider.addEventListener('input',function(){ setPitch(parseFloat(pitchSlider.value)); });
+document.getElementById('pitchDown').addEventListener('click',function(){ setPitch(pitch-5); });
+document.getElementById('pitchUp').addEventListener('click',function(){ setPitch(pitch+5); });
+setPitch(60);
+setPlayLabel();
+})();
+</script>
+</body>
+</html>
