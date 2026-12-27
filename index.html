@@ -39,7 +39,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v34-20261227a">
+<meta name="newton-version" content="v35-20261227a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -3413,7 +3413,7 @@ body.nav-turn-on #pipBay{z-index:30}
           <button type="button" role="tab" data-program="registry" aria-selected="false">REGISTRY</button>
           <button type="button" role="tab" data-program="contacts" aria-selected="false">CONTACTS</button>
           <button type="button" role="tab" data-program="music" aria-selected="false">MUSIC</button>
-          <button type="button" role="tab" data-program="signals" aria-selected="false">SIGNALS<span class="sigBadge" id="sigBadge" hidden>0</span></button>
+          <button type="button" role="tab" data-program="signals" aria-selected="false">THE WIRE<span class="sigBadge" id="sigBadge" hidden>0</span></button>
           <button type="button" id="newOrdersBtn" aria-expanded="false" aria-controls="newOrdersPanel">NEW ORDERS</button>
         </div>
         <!-- NEW ORDERS — the Chair's games, standing beside the board (27 Dec 2026, build v33-20261227a) -->
@@ -3974,10 +3974,10 @@ body.nav-turn-on #pipBay{z-index:30}
              feed; real telephone calls and texts cannot reach a
              web page, and the panel says so on its face. -->
         <div class="state" id="st-signals">
-          <div class="tag">SIGNALS · <b>FOR STEED PERSONALLY</b></div>
+          <div class="tag">THE WIRE · <b>FOR STEED PERSONALLY</b></div>
           <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> signals</span><span class="gets">CAST CALLS &amp; MESSAGES FOR YOU ALONE<br>THE FEED IS THE MINISTRY AT LARGE — THIS PANEL IS YOURS</span></div>
           <div class="sigList" id="sigList"><div class="sigEmpty">NOTHING FOR YOU YET, STEED — WHAT ARRIVES FOR YOU PERSONALLY STANDS HERE, AND NOTHING DISMISSED IS LOST.</div></div>
-          <div class="chanFoot">SIGNALS CARRIES THE MINISTRY'S OWN LINES TODAY — CAST CALLS, MESSAGES AND OPERATION ALERTS FROM THE FEED. <b>REAL TELEPHONE CALLS AND TEXTS CANNOT REACH A WEB PAGE</b>; THIS PANEL IS BUILT TO TAKE A TELEPHONE FEED WHEN ONE EXISTS, AND CLAIMS NOTHING MORE UNTIL THEN.</div>
+          <div class="chanFoot">THE WIRE CARRIES THE MINISTRY'S OWN LINES TODAY — CAST CALLS, MESSAGES AND OPERATION ALERTS FROM THE FEED. <b>REAL TELEPHONE CALLS AND TEXTS CANNOT REACH A WEB PAGE</b>; THIS PANEL IS BUILT TO TAKE A TELEPHONE FEED WHEN ONE EXISTS, AND CLAIMS NOTHING MORE UNTIL THEN.</div>
         </div>
 
 
@@ -5683,7 +5683,7 @@ body.nav-turn-on #pipBay{z-index:30}
      lost, it stands in the panel. The name lives in one
      constant, SIGNALS_NAME, per Steed's standing instruction
      that the panel be called something of the Ministry's. */
-  var SIGNALS_NAME="SIGNALS";
+  var SIGNALS_NAME="THE WIRE";
   var sigItems=[], sigSeen={}, sigUnread=0;
   var sigQueue=[], sigCurrent=null, sigTimer=null, sigFullItem=null;
   var sigTxBaselined=false, sigOpBaselined=false, sigBootRetries=0;
@@ -6025,7 +6025,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v34-20261227a";
+  var NEWTON_VERSION="v35-20261227a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6413,7 +6413,7 @@ body.nav-turn-on #pipBay{z-index:30}
     muse:"MUSE CHANNEL — HANDOFF",weather:"WEATHER — OPEN-METEO",phone:"TELEPHONE",
     messages:"MESSAGES",mail:"MAIL DESK",calendar:"CALENDAR",reminders:"REMINDERS",
     notes:"NOTEBOOK",files:"FILE VIEWER",photos:"PHOTOGRAPHS",briefing:"MISSIONS",
-    registry:"AGENCY REGISTRY",satellite:"SATELLITE TRACKING",car:"NEWTON GT — TELEMETRY",air:"AIR TRAFFIC — LIVE ADS-B",satview:"SATELLITE VIEW — THE MINISTRY'S PICTURE",dashcam:"DASH CAM — NEWTON'S EYE ON THE ROAD",contacts:"CONTACTS — THE BOOK",signals:"SIGNALS — FOR STEED"};
+    registry:"AGENCY REGISTRY",satellite:"SATELLITE TRACKING",car:"NEWTON GT — TELEMETRY",air:"AIR TRAFFIC — LIVE ADS-B",satview:"SATELLITE VIEW — THE MINISTRY'S PICTURE",dashcam:"DASH CAM — NEWTON'S EYE ON THE ROAD",contacts:"CONTACTS — THE BOOK",signals:"THE WIRE — FOR STEED"};
   var allStates=["ops","nav","audio","vehicle","log","muse","weather","phone",
     "messages","mail","calendar","reminders","notes","files","photos","briefing","registry","contacts","satellite","car","air","satview","dashcam","signals"];
   var programState={map:"nav",music:"audio",briefing:"briefing",
