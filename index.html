@@ -7793,7 +7793,7 @@ bayApply();
        the OSRM line-plot that stood here was the last live
        path to the backup router; it is gone, and no route
        this board draws can come from anywhere else) */
-    return valhallaRoute(from,to)
+    return routeEngine(from,to)
       .then(function(res){
         var pts=res.pts;
         if(routeLine)map.removeLayer(routeLine);
@@ -7807,7 +7807,8 @@ bayApply();
           distM+=navHaversine(pts[i-1],pts[i]);
         var miles=(distM/1609.344).toFixed(1);
         var mins=Math.max(1,Math.round((res.totalDur||0)/60));
-        return miles+" MILES · ABOUT "+mins+" MINS "+(travelMode==="w"?"ON FOOT":"BY CAR");
+        return miles+" MILES · ABOUT "+mins+" MINS "+(travelMode==="w"?"ON FOOT":"BY CAR")
+          +(res.source==="byways"?(" · "+bywaysStatusText(res)):"");
       });
   }
   var routeDestText="";
@@ -7938,6 +7939,81 @@ bayApply();
         return {pts:pts, steps:steps, totalDur:+trip.summary.time||0};
       });
   }
+  /* ---------- Byways on-device packs (27 Dec 2026) ----------
+     The refusal, measured on board. A contracted copy of the
+     Byways graph for the home region rides with the board as
+     downloadable tiles (byways/east-midlands/, format
+     byways-pack/1: 383,508 junctions, per-direction chain
+     sums, the pack gated 5/5 against the frozen benchmark
+     suite NWT-BEN-001..005 before it shipped), and a Web
+     Worker (byways-worker.js) routes over it with the very
+     lexicographic weight the engine uses — dual-carriageway
+     metres first, time second. Tiles cache in IndexedDB;
+     re-routing off route runs locally, no network. A route
+     the pack computes carries its own measured dual figure,
+     and only such a route may carry the MEASURED status
+     wording. Anything the pack cannot cover — outside its
+     map, a snap too far, tiles not yet fetched, the worker
+     silent — falls back to Valhalla exactly as before, and
+     the status line keeps its present honest wording. On
+     foot the pack does not apply (its graph is the drivable
+     road network); Valhalla walks. Junction snapping: the
+     pack snaps to the nearest junction (measured <=74 m at
+     the benchmark endpoints); the short stub from the car's
+     true position to that junction is drawn as the head of
+     the line and is not separately guided. */
+  var bywaysWorker=null, bywaysSeq=0, bywaysPending={};
+  function bywaysEnsureWorker(){
+    if(bywaysWorker)return bywaysWorker;
+    try{
+      bywaysWorker=new Worker("byways-worker.js");
+      bywaysWorker.onmessage=function(ev){
+        var m=ev.data||{}, p=bywaysPending[m.id];
+        if(!p)return; delete bywaysPending[m.id];
+        p.resolve((m.covered&&m.result)?m.result:null);
+      };
+      bywaysWorker.onerror=function(){
+        Object.keys(bywaysPending).forEach(function(k){
+          bywaysPending[k].resolve(null); });
+        bywaysPending={}; bywaysWorker=null;
+      };
+    }catch(e){ bywaysWorker=null; }
+    return bywaysWorker;
+  }
+  function bywaysRoute(from,to){
+    if(travelMode==="w")return Promise.resolve(null);
+    var w=bywaysEnsureWorker();
+    if(!w)return Promise.resolve(null);
+    var id=++bywaysSeq;
+    return new Promise(function(resolve){
+      bywaysPending[id]={resolve:resolve};
+      setTimeout(function(){
+        if(bywaysPending[id]){ delete bywaysPending[id]; resolve(null); }
+      },45000);
+      try{
+        w.postMessage({type:"route", id:id,
+          base:new URL("byways/east-midlands/",location.href).href,
+          from:{lat:from.lat,lng:from.lng},
+          to:{lat:to.lat,lng:to.lng}});
+      }catch(e){ delete bywaysPending[id]; resolve(null); }
+    });
+  }
+  function routeEngine(from,to){
+    return bywaysRoute(from,to).then(function(r){
+      return r||valhallaRoute(from,to);
+    });
+  }
+  function bywaysStatusText(r){
+    if(!(r.dualM>0))
+      return "BYWAYS ROUTE — DUAL CARRIAGEWAYS 0.00 KM (MEASURED · PACK "+r.packDate+")";
+    var km=r.dualM<1000?(r.dualM/1000).toFixed(3):(r.dualM/1000).toFixed(2);
+    return "BYWAYS ROUTE — DUAL CARRIAGEWAYS "+km+" KM — LAST RESORT: NO ROUTE WITH LESS EXISTS IN THIS PACK (MEASURED · PACK "+r.packDate+")";
+  }
+  function bywaysSpokenDual(r){
+    if(!(r.dualM>0))return "dual carriageways 0.00 kilometres";
+    var km=r.dualM<1000?(r.dualM/1000).toFixed(3):(r.dualM/1000).toFixed(2);
+    return "dual carriageways "+km+" kilometres — the least that exists on any line";
+  }
   /* osrmRoute / osrmInstruction — REMOVED in the clean
      republish (founder's remediation, 26 Dec 2026, on
      Claude's audit): OSRM was navigation's fallback
@@ -8013,6 +8089,9 @@ bayApply();
     nav={destName:destName, destPoint:destPoint||null,
       pts:result.pts, cumLine:cum, steps:result.steps,
       totalDist:cum[cum.length-1], totalDur:result.totalDur||0,
+      source:result.source||"valhalla",
+      dualM:(result.dualM===undefined?null:result.dualM),
+      packDate:result.packDate||null,
       idx:0, travelled:0, offCount:0,
       lastReroute:(nav&&nav.lastReroute)||0, arrived:false};
     navSpokeWarn=-1; navSpokeFar=-1; /* a fresh line earns fresh warnings */
@@ -8129,16 +8208,22 @@ bayApply();
     navGeocode(toQ)
       .then(function(dest){
         if(seq!==navSeq)return null;
-        return valhallaRoute(from,dest)
+        return routeEngine(from,dest)
           .then(function(result){ return {result:result, dest:dest}; });
       })
       .then(function(bundle){
         if(!bundle||seq!==navSeq)return;
         navSetRoute(bundle.result,toQ,bundle.dest);
         var summary=navFmtDist(nav.totalDist)+" · ABOUT "+navFmtDur(nav.totalDur);
-        $("mapNote").textContent="ROUTE TO "+toQ.toUpperCase()+" — NAVIGATING · "+summary;
-        log("NAVIGATION SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary);
-        tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". Motorways priced out; B roads where they reach. Follow the banner; I shall keep the count.");
+        if(bundle.result.source==="byways"){
+          $("mapNote").textContent=bywaysStatusText(bundle.result);
+          log("NAVIGATION SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary+" · BYWAYS PACK");
+          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". This line was measured by the on-board Byways pack: "+bywaysSpokenDual(bundle.result)+". Follow the banner; I shall keep the count.");
+        }else{
+          $("mapNote").textContent="ROUTE TO "+toQ.toUpperCase()+" — NAVIGATING · "+summary;
+          log("NAVIGATION SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary);
+          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". Motorways priced out; B roads where they reach. Follow the banner; I shall keep the count.");
+        }
         navSpeak("Navigation to "+toQ+". "+navSpeakDist(nav.totalDist)+
           " — about "+navSpeakDur(nav.totalDur)+".");
         if(!watching)startSatellite();
@@ -8173,11 +8258,13 @@ bayApply();
     log("NAVIGATION — OFF ROUTE, REPLOTTING");
     tpPrint("NEWTON","Off the plotted line, Steed — replotting from here.");
     navSpeak("Off the plotted line — replotting from here.");
-    valhallaRoute(from,destPoint)
+    routeEngine(from,destPoint)
       .then(function(result){
         if(seq!==navSeq||!nav)return;
         navSetRoute(result,destName,destPoint);
-        $("mapNote").textContent="ROUTE TO "+destName.toUpperCase()+" — NAVIGATING · REPLOTTED";
+        $("mapNote").textContent=(result.source==="byways")
+          ?bywaysStatusText(result)
+          :("ROUTE TO "+destName.toUpperCase()+" — NAVIGATING · REPLOTTED");
       })
       .catch(function(){ /* the old line stands; a later fix may retry */ });
   }
