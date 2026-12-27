@@ -2507,6 +2507,26 @@
     color:var(--dim); font-family:"IBM Plex Mono",monospace;
     font-size:.78cqw; letter-spacing:.06em; padding:0 .4cqw}
   #svMap .leaflet-control-attribution a{color:var(--dim)}
+  /* SATELLITE EYE (build t): the honest simulation on the
+     board's MapLibre renderer — the phosphor treatment now
+     falls on the GL canvas, Esri's attribution stands small
+     in the corner as their terms require, and the SIMULATED
+     strip stands over the picture's head, permanently, in
+     the board's own dress. The ground marker is drawn, not
+     pasted: a small phosphor ring-and-cross. */
+  #svMap .maplibregl-canvas{filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(2.4) brightness(.82) contrast(1.18)}
+  #svMap .maplibregl-ctrl-attrib{background:rgba(1,7,4,.88);
+    color:var(--dim); font-family:"IBM Plex Mono",monospace;
+    font-size:.78cqw; letter-spacing:.06em; padding:0 .4cqw}
+  #svMap .maplibregl-ctrl-attrib a{color:var(--dim)}
+  #svMap .maplibregl-ctrl-attrib-button{background:rgba(1,7,4,.85)}
+  #svSimBanner{flex:none; margin-top:1cqh; border:1px solid var(--line);
+    background:rgba(10,44,24,.55); color:var(--white);
+    font-size:1.02cqw; letter-spacing:.18em; text-align:center;
+    padding:.55cqh .6cqw}
+  #svSimBanner b{color:var(--phos)}
+  .svGroundMark{width:18px; height:18px; pointer-events:none}
+  .svGroundMark svg{display:block}
   #svBar{flex:none; margin-top:.7cqh; display:flex; gap:1cqw;
     align-items:center; flex-wrap:wrap}
   #svTarget{font-size:1.05cqw; letter-spacing:.14em; color:var(--phos)}
@@ -3592,27 +3612,33 @@ body.nav-turn-on #pipBay{z-index:30}
           <div id="airNote">THE KEYS SET THE PICTURE'S REACH — LOCAL OVER NEWTON, REGION AROUND HER, BRITAIN WHOLE, INTERNATIONAL THE WORLD. TAP A CONTACT — ON THE ATLAS OR IN THE LIST — TO FOLLOW IT; TAP IT AGAIN TO LET GO. FLIGHT DATA: ADS-B.LOL, OPEN DATA UNDER THE ODbL.</div>
         </div>
 
-        <!-- SATELLITE VIEW (build q) — the Ministry's own
-             picture: Esri World Imagery, presented in-world
-             as the live feed from orbit. It opens wide —
-             the ground as a satellite takes it in — and
-             Steed zooms in from there. From the SATELLITE
-             board, EYES IN THE SKY on any bird's row turns
-             this picture to the ground beneath that bird
-             and tracks it; RELEASE returns to the board.
-             The tiles' attribution stands in the open, as
-             their terms require. -->
+        <!-- SATELLITE EYE (build t) — the honest
+             simulation, on the Department's settled design
+             (26 Dec 2026): Esri World Imagery on the board's
+             MapLibre renderer, the same engine as the chase
+             view. It is a SIMULATION and says so permanently
+             on its face — archival imagery, not a live feed
+             and not any satellite's own camera. From the
+             SATELLITE board, EYES IN THE SKY on any bird's
+             row descends, animated, from orbit to the ground
+             beneath that bird, computed from the freshest
+             orbital elements the page holds; RETURN TO
+             ORBIT flies back out; RELEASE returns to the
+             board. The tiles' attribution stands in the
+             open, as their terms require. -->
         <div class="state" id="st-satview">
-          <div class="tag">SATELLITE VIEW · <b>THE MINISTRY'S OWN PICTURE</b></div>
-          <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> satellite view</span><span class="gets">SAY &ldquo;NEWTON, SHOW ME WHAT HUBBLE SEES&rdquo; TO LOOK THROUGH A BIRD'S EYES<br>THE PICTURE FROM ORBIT — OPENED WIDE, AS THE BIRDS TAKE THE GROUND IN</span></div>
-          <div id="svMap" aria-label="Satellite view — aerial imagery centred on Newton"></div>
+          <div class="tag">SATELLITE EYE · <b>SIMULATED — ARCHIVAL IMAGERY</b></div>
+          <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> satellite view</span><span class="gets">SAY &ldquo;NEWTON, SHOW ME WHAT HUBBLE SEES&rdquo; TO LOOK THROUGH A BIRD'S EYES<br>THE SIMULATED PICTURE FROM ORBIT — OPENED WIDE; IT DESCENDS TO THE GROUND BENEATH A BIRD</span></div>
+          <div id="svSimBanner">SATELLITE EYE — <b>SIMULATED</b> · ARCHIVAL IMAGERY · NOT A LIVE FEED</div>
+          <div id="svMap" aria-label="Satellite Eye — simulated view: archival aerial imagery, not a live feed"></div>
           <div id="svBar">
-            <span id="svTarget">NEWTON — THE HOME PICTURE</span>
+            <span id="svTarget">NEWTON — HOME GROUND</span>
             <button type="button" id="svCentre">CENTRE ON NEWTON</button>
+            <button type="button" id="svOrbit">RETURN TO ORBIT</button>
             <button type="button" id="svRelease" hidden>RELEASE — BACK TO SATELLITE</button>
           </div>
-          <div id="svDataLine">SATELLITE VIEW: STANDING BY</div>
-          <div id="svNote">IMAGERY © ESRI, MAXAR, EARTHSTAR GEOGRAPHICS, AND THE GIS USER COMMUNITY · PRESENTED IN-WORLD AS THE MINISTRY'S LIVE PICTURE FROM ORBIT · THE VIEW OPENS WIDE; ZOOM IN AS YOU PLEASE</div>
+          <div id="svDataLine">SATELLITE EYE: STANDING BY — SIMULATED</div>
+          <div id="svNote">IMAGERY © ESRI, MAXAR, EARTHSTAR GEOGRAPHICS, AND THE GIS USER COMMUNITY · THIS VIEW IS A SIMULATION — ARCHIVAL IMAGERY, NOT A LIVE FEED AND NOT ANY SATELLITE'S OWN CAMERA · THE GROUND POINT IS COMPUTED FROM REAL CELESTRAK ORBITAL ELEMENTS, AND THE READOUT NAMES THEIR SOURCE AND DATE · THE VIEW OPENS IN ORBIT; DESCEND AS YOU PLEASE</div>
           <div id="svBayNote" hidden>THE LEFT BAY IS HELD BY A PERSONA JUST NOW — SATELLITE VIEW'S CONTROLS STAND IN THE CENTRE, UNDER THE PICTURE, UNTIL THE BAY IS NEWTON'S AGAIN.</div>
         </div>
 
@@ -14278,20 +14304,92 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     else say();
   }
 
-  /* ---------- SATELLITE VIEW — the Ministry's own picture (build q) ----------
-     Esri World Imagery under the phosphor treatment the
-     road map already wears, attribution standing in the
-     open as the tiles' terms require. In-world it is the
-     Ministry's live picture from orbit; the view opens
-     WIDE — the ground as a satellite takes it in — and
-     zooms in on demand, never the other way round. Two
-     subjects: Newton herself, centred on her own fix;
-     and, through EYES IN THE SKY, the ground beneath any
-     bird on the SATELLITE board, tracked as it moves. */
+  /* ---------- SATELLITE EYE — the honest simulation (build t) ----------
+     The Department's settled design (26 Dec 2026): the Eye
+     is a SIMULATION and says so, permanently, on its face.
+     One renderer for the board's moving pictures — MapLibre
+     GL, the same engine the chase view flies — carrying
+     Esri World Imagery (archival tiles, attribution in the
+     open). Two subjects: Newton herself, centred on her own
+     fix; and, through EYES IN THE SKY, the ground beneath
+     any bird on the SATELLITE board. The descent from orbit
+     to the sub-satellite point is animated — the transition
+     is the product — and the point itself is computed by
+     SGP4 from the freshest orbital elements the page holds:
+     live from CelesTrak when the fetch lands, otherwise the
+     dated snapshot, and the readout names which, with its
+     date. The picture is never that satellite's own camera
+     and never a live feed. RETURN TO ORBIT flies the
+     picture back out to the wide orbital view. */
   var svMap=null, svMarker=null, svInited=false,
       svMode="home", svEyes=null, svTimer=null,
       svPanned=false, svPendingEyes="",
-      svPlace=null, svFlashText="", svFlashUntil=0;
+      svPlace=null, svFlashText="", svFlashUntil=0,
+      svOrbitHold=false;
+  var SV_ORBIT_ZOOM=2.4, SV_GROUND_ZOOM=12;
+  var SV_STYLE={version:8,
+    sources:{esri:{type:"raster",
+      tiles:["https://server.arcgisonline.com/ArcGIS/rest/"+
+        "services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize:256, maxzoom:18,
+      attribution:"Esri, Maxar, Earthstar Geographics, and "+
+        "the GIS User Community"}},
+    layers:[{id:"esri-imagery",type:"raster",source:"esri"}]};
+  var SV_MARK_SVG="<svg width=\"18\" height=\"18\" "+
+    "viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\">"+
+    "<circle cx=\"9\" cy=\"9\" r=\"5.5\" fill=\"none\" "+
+    "stroke=\"#3dff8e\" stroke-width=\"1.4\"/>"+
+    "<circle cx=\"9\" cy=\"9\" r=\"1.6\" fill=\"#3dff8e\"/>"+
+    "<path d=\"M9 0v4M9 14v4M0 9h4M14 9h4\" "+
+    "stroke=\"#3dff8e\" stroke-width=\"1.4\"/></svg>";
+  function svElementsLine(){
+    if(satMode==="live"){
+      var m=/FETCHED (\d\d:\d\d)/.exec(satStampText||"");
+      return "ELEMENTS: CELESTRAK LIVE · FETCHED TODAY "+
+        (m?m[1]:"");
+    }
+    if(satMode==="snapshot"){
+      var snap=window.NEWTON_TLE_SNAPSHOT;
+      var d=snap?new Date(snap.fetched):null;
+      var label=(d&&!isNaN(d.getTime()))?
+        d.toUTCString().slice(0,16).toUpperCase():
+        String(snap?snap.fetched:"");
+      return "ELEMENTS: CELESTRAK SNAPSHOT "+label+
+        " · LIVE FETCH UNAVAILABLE";
+    }
+    return "ELEMENTS: NOT LOADED";
+  }
+  /* the Leaflet-shaped adapter the rest of the board
+     already speaks, so one MapLibre map can stand where
+     the Leaflet map stood — with the descent and the
+     return to orbit as movements of their own */
+  function svMakeEye(raw){
+    return {
+      _raw:raw,
+      getCenter:function(){ var c=raw.getCenter();
+        return {lat:c.lat,lng:c.lng}; },
+      getZoom:function(){ return raw.getZoom(); },
+      setView:function(ll,z){ raw.jumpTo(
+        {center:[ll[1],ll[0]],zoom:z}); },
+      panTo:function(ll){ raw.panTo([ll[1],ll[0]]); },
+      flyTo:function(ll,z){ raw.flyTo({center:[ll[1],ll[0]],
+        zoom:z,duration:3200,curve:1.5,essential:true}); },
+      flyToBounds:function(bb){ raw.fitBounds(
+        [[bb[0][1],bb[0][0]],[bb[1][1],bb[1][0]]],
+        {padding:12,duration:2600,essential:true}); },
+      descendTo:function(ll,z){ var c=[ll[1],ll[0]];
+        if(raw.getZoom()>6)
+          raw.jumpTo({center:c,zoom:SV_ORBIT_ZOOM});
+        raw.flyTo({center:c,zoom:z,duration:4600,curve:1.7,
+          essential:true}); },
+      returnToOrbit:function(){ var c=raw.getCenter();
+        raw.flyTo({center:[c.lng,c.lat],zoom:SV_ORBIT_ZOOM,
+          duration:3400,curve:1.5,essential:true}); },
+      stop:function(){ raw.stop(); },
+      setZoom:function(z){ raw.setZoom(z); },
+      invalidateSize:function(){ raw.resize(); }
+    };
+  }
   function svFindSat(id){
     for(var i=0;i<satSats.length;i++)
       if(satSats[i].id===id)return satSats[i];
@@ -14317,11 +14415,11 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   function svUi(){
     var rel=$("svRelease"), cen=$("svCentre"), tgt=$("svTarget");
     if(svMode==="eyes"&&svEyes){
-      if(tgt)tgt.textContent="EYES IN THE SKY — "+svEyes.name;
+      if(tgt)tgt.textContent="SATELLITE EYE — "+svEyes.name;
       if(rel)rel.hidden=false;
       if(cen)cen.hidden=true;
     }else{
-      if(tgt)tgt.textContent="NEWTON — THE HOME PICTURE";
+      if(tgt)tgt.textContent="NEWTON — HOME GROUND";
       if(rel)rel.hidden=true;
       if(cen)cen.hidden=false;
     }
@@ -14382,63 +14480,81 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       var s=svFindSat(svEyes.id);
       var p=s?satPosAt(s,new Date()):null;
       if(p){
-        el.textContent="EYES IN THE SKY — "+svEyes.name+
+        el.textContent="SATELLITE EYE — "+svEyes.name+
           " · GROUND POINT "+satFmtLat(p.lat)+" · "+satFmtLon(p.lon)+
-          " · ALT "+Math.round(p.alt)+" KM · THE PICTURE TRACKS THE BIRD"+
-          (satMode==="snapshot"?
-            " · POSITIONS FROM THE LABELLED SNAPSHOT, AS THE BOARD ADMITS":"");
+          " · ALT "+Math.round(p.alt)+" KM · SIMULATED VIEW — "+
+          "ARCHIVAL IMAGERY, NOT A LIVE FEED · "+svElementsLine();
       }else{
-        el.textContent="EYES IN THE SKY — "+svEyes.name+
+        el.textContent="SATELLITE EYE — "+svEyes.name+
           " · THE BIRD CANNOT BE PLACED JUST NOW";
       }
     }else if(svPlace){
-      el.textContent="SATELLITE VIEW — "+svPlace.label+
+      el.textContent="SATELLITE EYE — "+svPlace.label+
         " · "+satFmtLat(svPlace.lat)+" · "+satFmtLon(svPlace.lon)+
         (svPlace.note?" · "+svPlace.note:"")+
-        " · PICTURE: ESRI WORLD IMAGERY, PRESENTED AS THE MINISTRY'S "+
-        "LIVE FEED FROM ORBIT";
+        " · SIMULATED VIEW — ARCHIVAL ESRI IMAGERY, NOT A LIVE FEED";
     }else{
       var o=satObserver();
-      el.textContent="SATELLITE VIEW — NEWTON'S OWN GROUND · "+
+      el.textContent="SATELLITE EYE — NEWTON'S OWN GROUND · "+
         satFmtLat(o.lat)+" · "+satFmtLon(o.lng)+
         (o.fix?" · FROM NEWTON'S FIX":" · WOLLATON — NO FIX YET")+
-        " · PICTURE: ESRI WORLD IMAGERY, PRESENTED AS THE MINISTRY'S "+
-        "LIVE FEED FROM ORBIT";
+        " · SIMULATED VIEW — ARCHIVAL ESRI IMAGERY, NOT A LIVE FEED";
     }
   }
   function svInit(){
     var host=$("svMap"); if(!host)return;
-    if(!window.L){
+    if(!window.maplibregl){
       var el=$("svDataLine");
-      if(el)el.textContent="SATELLITE VIEW: THE PICTURE LIBRARY IS "+
+      if(el)el.textContent="SATELLITE EYE: THE MAP LIBRARY IS "+
         "UNREACHABLE — SAY “NEWTON, REFRESH”, STEED";
       return;
     }
     var o=satObserver();
-    svMap=L.map("svMap",{attributionControl:true,zoomControl:true})
-      .setView([o.lat,o.lng],9);
+    var raw=null;
+    try{
+      raw=new maplibregl.Map({container:host,style:SV_STYLE,
+        center:[o.lng,o.lat],zoom:SV_ORBIT_ZOOM,
+        attributionControl:{compact:true},
+        doubleClickZoom:false,fadeDuration:0});
+    }catch(e){ raw=null; }
     /* MAXIMISE (Steed, 24 Dec 2026): on this pane a double-tap
-       is the board's full-screen, never a zoom — pan and pinch
-       keep their hands, the double-click zoom stands down */
-    if(svMap.doubleClickZoom)svMap.doubleClickZoom.disable();
-    svMap.attributionControl.setPrefix(false);
-    L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/"+
-      "World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {maxZoom:19,maxNativeZoom:18,
-       attribution:"Esri, Maxar, Earthstar Geographics, and the GIS User Community"})
-      .addTo(svMap);
-    svMarker=L.marker([o.lat,o.lng],{icon:n7Icon("N7")}).addTo(svMap);
-    svMap.on("dragstart",function(){ svPanned=true; });
+       is the board's full-screen, never a zoom — so the
+       renderer's double-click zoom stands down above, while
+       pan and pinch keep their hands */
+    if(!raw){
+      var el2=$("svDataLine");
+      if(el2)el2.textContent="SATELLITE EYE: THE PICTURE WOULD "+
+        "NOT STAND UP — SAY “NEWTON, REFRESH”, STEED";
+      return;
+    }
+    svMap=svMakeEye(raw);
+    var mk=document.createElement("div");
+    mk.className="svGroundMark"; mk.innerHTML=SV_MARK_SVG;
+    try{
+      var mm=new maplibregl.Marker({element:mk,anchor:"center"})
+        .setLngLat([o.lng,o.lat]).addTo(raw);
+      svMarker={ setLatLng:function(ll){
+        mm.setLngLat([ll[1],ll[0]]); } };
+    }catch(e){ svMarker=null; }
+    raw.on("dragstart",function(){ svPanned=true; });
     var rel=$("svRelease");
     if(rel)rel.addEventListener("click",function(){ svReleaseEyes(true); });
     var cen=$("svCentre");
     if(cen)cen.addEventListener("click",function(){
-      svPanned=false; svRefresh(true);
+      svPanned=false; svOrbitHold=false; svRefresh(true);
     });
+    var orb=$("svOrbit");
+    if(orb)orb.addEventListener("click",function(){ svReturnToOrbit(); });
     var zi=$("svZoomIn"), zo=$("svZoomOut");
     if(zi)zi.addEventListener("click",function(){ svZoomStep(1); });
     if(zo)zo.addEventListener("click",function(){ svZoomStep(-1); });
     svUi(); svLine();
+  }
+  function svReturnToOrbit(){
+    if(!svMap)return;
+    svOrbitHold=true;
+    svMap.returnToOrbit();
+    svFlash("SATELLITE EYE — RETURNING TO ORBIT · SIMULATED",4);
   }
   function svRefresh(recentre){
     if(!svMap)return;
@@ -14459,7 +14575,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       var s=svFindSat(svEyes.id);
       var p=s?satPosAt(s,new Date()):null;
       if(p){
-        svMap.panTo([p.lat,p.lon]);
+        if(!svOrbitHold)svMap.panTo([p.lat,p.lon]);
         if(svMarker)svMarker.setLatLng([p.lat,p.lon]);
       }
       svLine();
@@ -14486,11 +14602,13 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       return;
     }
     svMode="eyes"; svEyes={id:s.id,name:s.name}; svPanned=false;
+    svOrbitHold=false;
     showProgram("satview",true);
     if(svMap){
-      /* opened wide, as a satellite takes the ground in —
-         Steed zooms in from there, never the other way round */
-      svMap.setView([p.lat,p.lon],7);
+      /* the descent: from orbit, animated, down to the
+         ground beneath the bird — the transition is the
+         product, as the Department ruled */
+      svMap.descendTo([p.lat,p.lon],SV_GROUND_ZOOM);
       if(svMarker)svMarker.setLatLng([p.lat,p.lon]);
     }
     svUi(); svLine();
@@ -14498,6 +14616,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   }
   function svReleaseEyes(back){
     svMode="home"; svEyes=null; svPanned=false; svPlace=null;
+    svOrbitHold=false;
     svUi();
     if(back)showProgram("satellite",true);
     if(svMap){
@@ -14535,13 +14654,9 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   function svZoomStep(dir){
     showProgram("satview",true);
     if(!svMap)return;
-    /* a spoken step is an order, not a gesture: Leaflet
-       absorbs an animated step issued while another zoom
-       animation is still running (proved in the harness —
-       "zoom in" then "zoom out" 300ms later settled on the
-       first step alone), so the voice step cancels any
-       running animation and lands exactly, at once. The
-       touch controls keep their animation. */
+    /* a spoken step is an order, not a gesture: the voice
+       step cancels any running camera flight and lands
+       exactly, at once. The touch controls keep theirs. */
     svMap.stop();
     svMap.setZoom((svMap.getZoom()||9)+dir,{animate:false});
   }
