@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The porter's safe</title>
+<meta name="claude:search" content="A one-screen spy puzzle. A locked safe with a turning combination dial sits below a stopped clock, a key rack and a handwritten note. The player works out three numbers from the room, dials them and opens the safe to read a file. Mustard and maroon 1960s office. Also: escape room, safe cracking game.">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700;800&family=Kalam:wght@400&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--wall:#e2a62a;--dado:#5c1a20;--safe:#1f3d40;--safe2:#2c5559;--paper:#f8efd9;--ink:#1b1413;--brass:#f3cf6b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--dado);color:var(--ink);font:500 16px/1.4 Jost,Futura,"Trebuchet MS",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:4px;cursor:pointer;padding:6px 14px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#room{min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
+#wall{background:var(--wall);padding:12px 14px 14px;border-bottom:8px solid #3b0f14}
+#wall>div,#floor>div{max-width:440px;margin:auto}
+h1{font-size:32px;line-height:1.05;font-weight:800}
+#wall svg{display:block;width:100%;margin-top:6px}
+#note{background:var(--paper);font:400 16px/1.35 Kalam,"Segoe Print",cursive;padding:9px 14px;transform:rotate(-.8deg);box-shadow:2px 4px 0 #0003;margin-top:4px}
+#floor{padding:14px}
+@media(min-width:820px){#room{grid-template:1fr/1fr 1fr}#wall{border:0;border-right:10px solid #3b0f14;display:grid;align-content:center;padding:30px}#wall>div,#floor>div{width:100%;max-width:520px}#floor{display:grid;align-content:center;padding:30px}h1{font-size:46px}#note{font-size:19px}}
+</style>
+<div id="room"><section id="wall"><div><h1>The porter's safe</h1>
+<svg id="scene" viewBox="0 0 400 172" role="img" aria-label="A wall clock stopped at twenty-five minutes to eleven, beside a key rack with twelve hooks. Seven hooks hold keys and five are empty."></svg>
+<p id="note">To my relief: I never could remember numbers, so I let the room do it. First, the keys that came home tonight. Then the minute the clock gave up. Last, the keys still out. L.Q.</p></div></section>
+<style>
+#box{background:var(--safe);border:6px solid #122628;border-radius:10px;padding:12px;perspective:1100px;position:relative}
+#inside{position:absolute;inset:12px;background:#0b1718;display:grid;place-items:center;border-radius:4px}
+#inside button{background:#d9b071;color:var(--ink);padding:40px 34px;font-size:19px;transform:rotate(-3deg);border-radius:2px;box-shadow:0 8px 0 #9d7b44}
+#door{position:relative;background:var(--safe2);border-radius:4px;padding:10px 10px 12px;transform-origin:0 50%;transition:transform .9s ease-in;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:center;color:#fff}
+#door.open{transform:rotateY(-100deg);pointer-events:none}
+#door.no{animation:no .35s}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+#dial{width:100%;display:block;touch-action:none;cursor:grab;border-radius:50%}
+#side{display:grid;gap:8px}
+#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#slots b{background:#0b1718;color:var(--brass);height:42px;display:grid;place-items:center;font-size:21px;border-radius:3px;font-variant-numeric:tabular-nums}
+.step{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dk{background:#122628;color:#fff}.go{background:var(--brass);color:var(--ink)}
+#msg{color:#fff;min-height:24px;margin-top:10px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+#out{background:none;color:#fff;text-decoration:underline;flex:none;padding:6px 0}
+</style>
+<section id="floor"><div><div id="box"><div id="inside"><button id="file" tabindex="-1">Read the file</button></div>
+<div id="door"><svg id="dial" viewBox="0 0 300 300" tabindex="0" role="slider" aria-label="Combination dial" aria-valuemin="0" aria-valuemax="39" aria-valuenow="0"></svg>
+<div id="side"><div id="slots" aria-live="polite"><b></b><b></b><b></b></div><div class="step"><button class="dk" id="dn" aria-label="Down one">−1</button><button class="dk" id="up" aria-label="Up one">+1</button></div><button class="go" id="set">Set 0</button><button class="dk" id="clr">Clear</button><button class="go" id="try" disabled>Turn handle</button></div></div></div>
+<div id="msg"><span id="say" role="status">Turn the dial, then set each number.</span><button id="out">Out of play</button></div></div></section></div>
+<style>
+dialog{border:0;padding:0;max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink)}dialog::backdrop{background:#000c}
+.pg{padding:24px 22px;font:400 16px/1.5 "Special Elite","Courier New",monospace}.pg h2{font-size:30px;line-height:1.1;margin:12px 0 6px;font-weight:400}.pg p{margin:0 0 12px;white-space:pre-line}
+.top{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.word{border:3px solid #b3261e;color:#b3261e;padding:10px 12px;font-size:20px;text-align:center}
+dialog button{background:var(--dado);color:#fff}
+</style>
+<dialog id="dos" aria-labelledby="ot"><div class="pg"><div class="top"><span id="dt"></span><span id="pn"></span></div><h2 id="ot"></h2><p id="tx"></p><p class="word" id="wd"></p><p id="ft"></p><button id="shut">Close the file</button></div></dialog>
+<dialog id="oop"><div class="pg"><h2>Out of play</h2><p>This is a game. The porter, the safe and the file are invented. There's no time limit, no limit on tries, and nothing is recorded.</p><button id="back">Back to the safe</button></div></dialog>
+<script>{
+const BOX={"s":"bB05ADVxYF8kUv4xEBQeDg==","i":"FwS5LQEUfyJWc7v7","c":"Kc4+d6NSAKboRV2eSdLufyG4yvevmY7aRY1apxBHKRcwdJXPYTrmTOS8WT/U70cJknk8FoU+VG7/KKF67kKe6zbKrYUeXmGTlJfSXVzpF3TFeRkGDGaviNjX4oWgu4OZcBqjSEOFTui7HyJEL3+Dgr1IkYG7FMKGTbiwKI5jG58XvjT+6tDyNhL18yuMW9JWstp79TIUdmDakMfitywhxL5Q8nVJ+LAqUbto0QU6+r8cK55SfbFNIHa2WP/6Ah4F6fuW7hwB6IKtPUNHdXiNCFM8D0+lqmhXXv4jFF9AVyRgbvR0lWz/f+DYFPj0+DbdVtaj0Rv7JrF+D6VznX4R8wTbuKCZcLCkApQY43pR740UECIKzjBbyebpAzFgEhKWMp1grJ2PFODV4lWnQymFAUBI6IzYjcfrwAKJ9scklc6+k/M97fWObFhoSY98ncQY0XPAVdxeNcT3ZRdXokIxP26KTmt2qXJ6rtGEcTV422axhwr+QdiairXAIGBaspJRJBjCkVkdu5J7gi8xUSK7xZEtpTXPLXTRjUvvUU+e5ssm6sQw+Yf4ovv+kUIv5+i5cbuJc0v/DXZgm5MKHXKm4aLl3CMkZz/nIl02P2XCcraduEoLqSOtOf40Gl8tMmNAfb9OdrjjV6DDL6rs3AJAqjIkFD0L9cm0oI/2MnE3vtEzh/ui92Q7IINxKM68q83un1WqKE87cRtaBVlJCJSGndhJijdhOD4oiL/eGcHcsnB8DM8pcAcErw0GGgn9O3QA/g=="};
+const $=i=>document.getElementById(i),P=(r,a,cx,cy)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+const ln=(r1,r2,a,cx,cy,w,c)=>{const[p,q]=P(r1,a,cx,cy),[s,t]=P(r2,a,cx,cy);return`<line x1="${p}" y1="${q}" x2="${s}" y2="${t}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`};
+let g=`<circle cx="78" cy="86" r="74" fill="#5c1a20"/><circle cx="78" cy="86" r="65" fill="#f8efd9"/>`;
+for(let i=0;i<60;i++)g+=ln(i%5?59:54,62,i*6,78,86,i%5?1:3,"#1b1413");
+for(const n of[1,2,3,4,5,6,7,8,9,10,11,12]){const[x,y]=P(44,n*30,78,86);g+=`<text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1413">${n}</text>`}
+g+=ln(-8,27,317.5,78,86,6,"#1b1413")+ln(-10,52,210,78,86,3.5,"#1b1413")+`<circle cx="78" cy="86" r="5" fill="#b3261e"/><rect x="172" y="12" width="222" height="148" rx="4" fill="#5c1a20"/>`;
+[1,0,1,1,0,1,0,1,1,0,1,0].forEach((k,i)=>{const x=194+i%6*35.5,y=32+(i>5?72:0);g+=`<circle cx="${x}" cy="${y}" r="4" fill="#e2a62a"/>`;if(k)g+=`<g stroke="#f3cf6b" fill="none" stroke-width="4"><circle cx="${x}" cy="${y+9}" r="7"/><path d="M${x} ${y+16}v28m0-3h8m-8-9h6"/></g>`});
+$("scene").innerHTML=g;
+let d=`<circle cx="150" cy="150" r="146" fill="#122628"/><g id="rot"><circle cx="150" cy="150" r="132" fill="#1b1413"/>`;
+for(let i=0;i<40;i++){d+=ln(i%5?118:110,128,i*9,150,150,i%5?2:4,"#fff");if(i%5===0){const[x,y]=P(92,i*9,150,150);d+=`<text x="${x}" y="${y}" transform="rotate(${i*9} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="700" fill="#fff">${i}</text>`}}
+for(let i=0;i<24;i++)d+=ln(56,66,i*15,150,150,5,"#c99a3a");
+d+=`<circle cx="150" cy="150" r="56" fill="#f3cf6b"/><circle cx="150" cy="150" r="40" fill="#c99a3a"/><path d="M150 98v34" stroke="#1b1413" stroke-width="7"/></g><path d="M150 32l-13-28h26z" fill="#e8402a"/>`;
+$("dial").innerHTML=d;
+let ang=0,v=0,nums=[],busy=false,page=null,last=null;
+const paint=()=>{$("rot").setAttribute("transform",`rotate(${ang} 150 150)`);v=((Math.round(-ang/9)%40)+40)%40;$("dial").setAttribute("aria-valuenow",v);$("set").textContent="Set "+v;$("set").disabled=nums.length>2||busy;$("try").disabled=nums.length<3||busy;[...$("slots").children].forEach((b,i)=>b.textContent=nums[i]??"")};
+const step=n=>{ang=Math.round(ang/9)*9-n*9;paint()};
+const at=e=>{const r=$("dial").getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI};
+$("dial").onpointerdown=e=>{last=at(e);try{$("dial").setPointerCapture(e.pointerId)}catch(_){}};
+$("dial").onpointermove=e=>{if(last===null)return;const a=at(e);let k=a-last;if(k>180)k-=360;if(k<-180)k+=360;ang+=k;last=a;paint()};
+$("dial").onpointerup=$("dial").onpointercancel=()=>{if(last===null)return;last=null;ang=Math.round(ang/9)*9;paint()};
+$("dial").onkeydown=e=>{const n={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:5,PageDown:-5}[e.key];if(n){e.preventDefault();step(n)}};
+$("up").onclick=()=>step(1);$("dn").onclick=()=>step(-1);
+$("set").onclick=()=>{if(nums.length<3)nums.push(v);$("say").textContent=nums.length<3?`${3-nums.length} to go.`:"Three set. Try the handle.";paint()};
+$("clr").onclick=()=>{if(busy)return;nums=[];$("say").textContent="Cleared. Start again.";paint()};
+const B=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function unlock(code){const s=crypto.subtle,m=await s.importKey("raw",new TextEncoder().encode(code),"PBKDF2",false,["deriveKey"]),k=await s.deriveKey({name:"PBKDF2",hash:"SHA-256",salt:B(BOX.s),iterations:300000},m,{name:"AES-GCM",length:256},false,["decrypt"]);
+ try{return JSON.parse(new TextDecoder().decode(await s.decrypt({name:"AES-GCM",iv:B(BOX.i)},k,B(BOX.c))))}catch(e){return null}}
+const show=()=>{$("dt").textContent=page.date;$("pn").textContent=page.page;$("ot").textContent=page.title;$("tx").textContent=page.text;$("wd").textContent=page.word;$("ft").textContent=page.foot;if(!$("dos").open)$("dos").showModal()};
+$("try").onclick=async()=>{if(nums.length<3||busy)return;busy=true;paint();$("say").textContent="The handle moves...";
+ let r;try{r=await unlock(nums.join("-"))}catch(e){busy=false;$("say").textContent="This browser can't work the lock. Try another one.";paint();return}
+ if(r){page=r;$("door").classList.add("open");$("door").inert=true;$("file").tabIndex=0;$("say").textContent="It's open.";setTimeout(show,1100)}
+ else{busy=false;nums=[];$("door").classList.remove("no");void $("door").offsetWidth;$("door").classList.add("no");$("say").textContent="It doesn't give. Look at the room again.";paint()}};
+$("file").onclick=()=>page&&show();$("shut").onclick=()=>$("dos").close();$("out").onclick=()=>$("oop").showModal();$("back").onclick=()=>$("oop").close();
+paint();
+}</script></body></html>

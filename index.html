@@ -39,7 +39,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v32-20261225as">
+<meta name="newton-version" content="v33-20261227a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -3414,7 +3414,30 @@ body.nav-turn-on #pipBay{z-index:30}
           <button type="button" role="tab" data-program="contacts" aria-selected="false">CONTACTS</button>
           <button type="button" role="tab" data-program="music" aria-selected="false">MUSIC</button>
           <button type="button" role="tab" data-program="signals" aria-selected="false">SIGNALS<span class="sigBadge" id="sigBadge" hidden>0</span></button>
+          <button type="button" id="newOrdersBtn" aria-expanded="false" aria-controls="newOrdersPanel">NEW ORDERS</button>
         </div>
+        <!-- NEW ORDERS — the Chair's games, standing beside the board (27 Dec 2026, build v33-20261227a) -->
+        <style>
+          #programBar button#newOrdersBtn{color:var(--phos)}
+          #programBar button#newOrdersBtn[aria-expanded="true"]{background:#0a2c18;color:var(--white);box-shadow:inset 0 -2px 0 var(--phos)}
+          #newOrdersPanel{flex:none;border-bottom:1px solid var(--line);background:rgba(1,7,4,.94);padding:1.2cqh 1.2cqw}
+          #newOrdersPanel .noTag{color:var(--dim);letter-spacing:.14em;font-size:.92cqw;margin-bottom:.9cqh}
+          #newOrdersPanel .noTag b{color:var(--phos);font-weight:600}
+          #newOrdersPanel a.noGame{display:flex;justify-content:space-between;align-items:baseline;gap:1cqw;text-decoration:none;border:1px solid var(--faint);padding:1cqh 1cqw;margin-bottom:.8cqh;background:rgba(10,44,24,.25)}
+          #newOrdersPanel a.noGame:last-child{margin-bottom:0}
+          #newOrdersPanel a.noGame:hover,#newOrdersPanel a.noGame:focus-visible{border-color:var(--phos);outline:none}
+          #newOrdersPanel .noName{color:var(--white);letter-spacing:.06em;font-size:1.15cqw;white-space:nowrap}
+          #newOrdersPanel .noDesc{color:var(--dim);font-size:.95cqw;text-align:right}
+          #newOrdersPanel .noGo{color:var(--phos);font-size:1.1cqw}
+        </style>
+        <div id="newOrdersPanel" hidden>
+          <div class="noTag">NEW ORDERS · <b>FROM THE CHAIR</b></div>
+          <a class="noGame" href="night-porter.html"><span class="noName">THE NIGHT PORTER</span><span class="noDesc">Leonard Quill is lying. Find the line that can't be true.</span><span class="noGo">▸</span></a>
+          <a class="noGame" href="porters-safe.html"><span class="noName">THE PORTER'S SAFE</span><span class="noDesc">Three numbers, hidden in the porter's room. Open the safe, read the file.</span><span class="noGo">▸</span></a>
+        </div>
+        <script>
+          (function(){var b=document.getElementById("newOrdersBtn"),p=document.getElementById("newOrdersPanel");if(!b||!p)return;b.addEventListener("click",function(){var open=p.hidden;p.hidden=!open;b.setAttribute("aria-expanded",String(open));});})();
+        </script>
         <div id="deptBar">
           <div class="deptGroup" data-deptgroup="sky">
             <button type="button" data-program="satellite">SATELLITE</button>
@@ -6001,7 +6024,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v32-20261225as";
+  var NEWTON_VERSION="v33-20261227a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
