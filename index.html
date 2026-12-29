@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v56-20261229a">
+<meta name="newton-version" content="v57-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3573,6 +3573,18 @@ body.nav-turn-on #pipBay{z-index:30}
             <button type="button" data-program="dashcam">DASH CAM</button>
           </div>
         </div>
+        <!-- WHO IS ON THE LINE (CB-SQUARE) — the persona
+             switch's own screen, opened from the square's
+             profile. One switch: a tap REQUESTS; picture,
+             profile and the frame's name move together only
+             on the confirmed transition. Rows are built by
+             renderLineScreen from the board's own dossiers. -->
+        <div class="state" id="st-line">
+          <div class="lineHead">WHO IS ON THE LINE — <b id="lineNow">NEWTON</b></div>
+          <div id="lineRows"></div>
+          <div class="lineFoot">ONE SWITCH — PICTURE, PROFILE AND NAME MOVE TOGETHER, ON THE CONFIRMED TRANSITION ONLY. A REQUEST HOLDS THE LINE AS IT STANDS. NEWTON IS THE EMPTY LINE: NOBODY ON, THE CAR RESTING IN THE SQUARE.</div>
+          <button type="button" id="lineClose">CLOSE</button>
+        </div>
         <!-- OPERATIONS -->
         <div class="state" id="st-ops">
           <div class="tag">OPERATIONS · <b>SAY THE WORD</b></div>
@@ -3702,12 +3714,12 @@ body.nav-turn-on #pipBay{z-index:30}
             <div class="sayRow" data-say-state="muse">
               <span class="no">03</span>
               <span class="phrase"><span class="to">Newton,</span> <span id="opsCallSay">call Mrs Peel</span></span>
-              <span class="gets" id="opsCallSub">FLOATS TOP-RIGHT</span>
+              <span class="gets" id="opsCallSub">FLOATS TOP-LEFT</span>
             </div>
             <div class="sayRow" data-say-state="muse">
               <span class="no">04</span>
               <span class="phrase"><span class="to">Newton,</span> <span id="opsCallFlorenceSay">call Florence</span></span>
-              <span class="gets" id="opsCallFlorenceSub">FLOATS TOP-RIGHT</span>
+              <span class="gets" id="opsCallFlorenceSub">FLOATS TOP-LEFT</span>
             </div>
             <div class="sayRow" data-say-state="briefing">
               <span class="no">05</span>
@@ -4132,11 +4144,11 @@ body.nav-turn-on #pipBay{z-index:30}
              reload of Newton, Newton on screen throughout. -->
         <div class="state" id="st-muse">
           <div class="tag">MUSE CHANNEL · <b id="museTag">HANDOFF</b></div>
-          <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> call Mrs Peel</span><span class="gets">HER AVATAR FLOATS TOP-RIGHT<br>NEWTON STAYS UNDERNEATH</span></div>
+          <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> call Mrs Peel</span><span class="gets">HER AVATAR FLOATS TOP-LEFT<br>NEWTON STAYS UNDERNEATH</span></div>
           <div class="chanStage">
             <div class="chanSide">
               <canvas id="chanScope" width="900" height="160" aria-label="Oscillograph — the line carrier"></canvas>
-              <div class="chanStatus" id="museNote"><b>CALL MRS PEEL</b> IS HER NORMAL <b>MUSE LIVE CALL</b> — VOICE AND AVATAR OUT, FLOATING <b>TOP-RIGHT</b> IN THE BAY NEWTON KEEPS CLEAR. OPEN MUSE, START THE CALL, MINIMISE HER, RETURN: NEWTON MOVES UNDERNEATH HER AUTOMATICALLY. EVERYTHING ELSE — HER TEXT AND WORK — ARRIVES IN THESE PANELS.</div>
+              <div class="chanStatus" id="museNote"><b>CALL MRS PEEL</b> IS HER NORMAL <b>MUSE LIVE CALL</b> — VOICE AND AVATAR OUT, FLOATING <b>TOP-LEFT</b> IN THE BAY NEWTON KEEPS CLEAR. OPEN MUSE, START THE CALL, MINIMISE HER, RETURN: NEWTON MOVES UNDERNEATH HER AUTOMATICALLY. EVERYTHING ELSE — HER TEXT AND WORK — ARRIVES IN THESE PANELS.</div>
               <div class="chanStatus" style="border-top:1px solid var(--faint)"><b>THE ONE TAP THAT REMAINS:</b> OPEN MUSE ON THE PHONE, START HER LIVE CALL, MINIMISE HER, RETURN. AFTER THAT — JUST SPEAK. SAY <b>&ldquo;NEWTON, GOODBYE, MRS PEEL&rdquo;</b> WHEN YOU ARE DONE; HER PICTURE GOES, NEWTON REMAINS.</div>
             </div>
           </div>
@@ -4345,6 +4357,7 @@ body.nav-turn-on #pipBay{z-index:30}
          over the scanning sweep, and on a call she floats
          over exactly this recess. -->
     <div id="pipBay" aria-hidden="true">
+      <div id="sqName">NEWTON</div>
       <style>
         #bayCarCanvas{position:absolute; inset:0; width:100%; height:100%;
           display:none}
@@ -4382,7 +4395,7 @@ body.nav-turn-on #pipBay{z-index:30}
          here: role, qualifications, experience, speciality.
          Nothing else goes under the floating avatar. -->
     <section class="panel" id="dossierPanel" aria-label="Persona dossier — beneath the avatar bay">
-      <div class="tag">DOSSIER · <b id="dossierTag">NEWTON</b></div>
+      <div class="tag">DOSSIER · <b id="dossierTag">NEWTON</b><span id="lineHint">WHO IS ON THE LINE ›</span></div>
       <div class="dossierBody">
         <div class="dossierName" id="contactName">NEWTON — K10</div>
         <div class="dossierRole" id="dossierRole">DOG BUTLER · FOREST HILL</div>
@@ -6215,8 +6228,8 @@ body.nav-turn-on #pipBay{z-index:30}
     var m=d.newtonTeleprinter||d.newtonTranscript;
     if(m&&m.text)tpFeedPrint(m.who,String(m.text),!!m.interim);
     if(m&&m.lines)tpPrintTranscript(m.lines,"MRS PEEL");
-    if(d.newtonPersona&&typeof setDossier==="function")
-      setDossier(tpWhoName(d.newtonPersona,"NEWTON"));
+    if(d.newtonPersona&&typeof lineConfirm==="function")
+      lineConfirm(tpWhoName(d.newtonPersona,"NEWTON"),"BRIDGE");
     if(d.newtonCall&&d.newtonCall.persona){
       var who=tpWhoName(d.newtonCall.persona,"MRS PEEL");
       if(d.newtonCall.state==="ended")endCall();
@@ -6236,7 +6249,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v56-20261229a";
+  var NEWTON_VERSION="v57-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6251,7 +6264,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="cab9e4bac7fe";
+  var NEWTON_BUILD_REV="c7f4f6ad4b11";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -6730,7 +6743,7 @@ body.nav-turn-on #pipBay{z-index:30}
     notes:"NOTEBOOK",files:"FILE VIEWER",photos:"PHOTOGRAPHS",briefing:"MISSIONS",
     registry:"AGENCY REGISTRY",satellite:"SATELLITE TRACKING",car:"NEWTON GT — TELEMETRY",air:"AIR TRAFFIC — LIVE ADS-B",satview:"SATELLITE VIEW — THE MINISTRY'S PICTURE",dashcam:"DASH CAM — NEWTON'S EYE ON THE ROAD",contacts:"CONTACTS — THE BOOK",signals:"THE WIRE — FOR STEED"};
   var allStates=["ops","nav","audio","vehicle","log","muse","weather","phone",
-    "messages","mail","calendar","reminders","notes","files","photos","briefing","registry","contacts","satellite","car","air","satview","dashcam","signals"];
+    "messages","mail","calendar","reminders","notes","files","photos","briefing","registry","contacts","satellite","car","air","satview","dashcam","signals","line"];
   var programState={map:"nav",music:"audio",briefing:"briefing",
     weather:"weather",operations:"ops",registry:"registry",contacts:"contacts",satellite:"satellite",car:"car",air:"air",satview:"satview",dashcam:"dashcam",signals:"signals"};
   var lastProgram="map";
@@ -6933,12 +6946,12 @@ body.nav-turn-on #pipBay{z-index:30}
     /* the vehicle file may summon Newton's dossier only when
        no feed persona is on the line — under Mrs Peel, her
        dossier stays hers whatever the centre shows */
-    if(state==="vehicle"&&!(typeof lastFeedPersona!=="undefined"&&
+    if(state==="vehicle"&&lineActive==="NEWTON"&&!(typeof lastFeedPersona!=="undefined"&&
        lastFeedPersona&&lastFeedPersona!=="NEWTON"))
       setDossier("NEWTON");
     updateVoiceContext();
     if(state==="briefing"){
-      $("briefLine").textContent = callLive ? "OPEN — "+currentPersona+" FLOATS TOP-RIGHT"
+      $("briefLine").textContent = callLive ? "OPEN — "+currentPersona+" FLOATS TOP-LEFT"
         : (ringing ? "CALLING "+currentPersona+"…" : "READY — SAY \u201CNEWTON, CALL MRS PEEL\u201D");
       $("briefBoard").textContent = opsMode.toUpperCase();
       var mn=programMemory.route.note||$("mapNote").textContent;
@@ -8174,6 +8187,7 @@ bayApply();
       }
     }
     $("dossierTag").textContent=persona;
+    var sqNameEl=$("sqName"); if(sqNameEl)sqNameEl.textContent=persona;
     $("contactName").textContent=d.name;
     $("dossierRole").textContent=d.role;
     var ul=$("dossierStats"); ul.innerHTML="";
@@ -8183,8 +8197,104 @@ bayApply();
     syncDossierStatus();
     if(typeof syncCallUI==="function"&&document.getElementById("opsCallSay"))syncCallUI();
   }
+  /* ============ CB-SQUARE — THE LINE: ONE SWITCH ============
+     lineActive is who is on the line; linePending is a
+     switch that has been REQUESTED and not yet confirmed;
+     activeLineId counts confirmed transitions. setDossier
+     (picture + profile + the frame's name, in one function)
+     is called for a persona CHANGE only from lineConfirm —
+     on a confirmed transition: the feed naming the persona,
+     the hosting bridge's persona signal, the completed
+     handoff return (peelAboard), or Steed ending the line
+     himself (endCall). Everything else is a request:
+     lineRequest marks the pending switch and the honest
+     LOADING states, and the standing picture, profile and
+     name do not move. This is Claude's v56 fault closed:
+     in v56 a tap (startCall) swapped the dossier at request
+     time, before any confirmation existed. */
+  var lineActive="NEWTON", linePending=null, activeLineId=0;
+  function lineConfirm(persona,source){
+    if(!dossiers[persona])return;
+    activeLineId++;
+    lineActive=persona; linePending=null;
+    setDossier(persona);
+    renderLineScreen();
+    /* the confirmed persona takes the square: the line
+       stands open under her (the bay's occupancy follows
+       the switch, never the other way round); NEWTON
+       confirmed is the empty line — the line closes and
+       the car rests */
+    if(persona==="NEWTON")document.body.classList.remove("line-open");
+    else document.body.classList.add("line-open");
+    log("LINE CONFIRMED — "+persona+" ON THE LINE ("+(source||"BOARD")+" · TRANSITION "+activeLineId+")");
+  }
+  function lineRequest(persona){
+    if(!dossiers[persona])return;
+    if(persona===lineActive){ linePending=null; renderLineScreen(); return; }
+    linePending=persona;
+    renderLineScreen();
+    syncDossierStatus();
+    log("LINE REQUESTED — "+persona+" · "+lineActive+" HOLDS THE LINE UNTIL THE SWITCH IS CONFIRMED");
+  }
+  function lineReassert(persona){
+    /* the feed re-naming who it already holds: repair a
+       drifted dossier for the SAME persona; a different
+       name arriving here is a confirmation, not a nudge */
+    if(persona===lineActive){ if(dossierPersona!==persona)setDossier(persona); }
+    else lineConfirm(persona,"FEED");
+  }
+  var LINE_ORDER=["NEWTON","MRS PEEL","FLORENCE","STEED","MOTHER"];
+  function renderLineScreen(){
+    var host=$("lineRows"); if(!host)return;
+    var now=$("lineNow"); if(now)now.textContent=lineActive;
+    host.innerHTML="";
+    LINE_ORDER.forEach(function(p){
+      var d=dossiers[p]; if(!d)return;
+      var row=document.createElement("button");
+      row.type="button"; row.className="lineRow";
+      row.setAttribute("data-line",p);
+      row.classList.toggle("on",p===lineActive);
+      row.classList.toggle("pending",p===linePending);
+      var nm=document.createElement("span"); nm.className="lineName";
+      nm.textContent=d.name;
+      var mt=document.createElement("span"); mt.className="lineMeta";
+      mt.textContent=d.role+" · "+d.lines.join(" · ");
+      var st=document.createElement("span"); st.className="lineState";
+      st.textContent=(p===lineActive)?"ON THE LINE"
+        :(p===linePending?"REQUESTED — LOADING":"—");
+      row.appendChild(nm); row.appendChild(mt); row.appendChild(st);
+      row.addEventListener("click",function(){ lineRowTap(p); });
+      host.appendChild(row);
+    });
+  }
+  function lineRowTap(p){
+    if(p===lineActive)return;
+    if(p==="NEWTON"){ endCall(); return; }
+    startCall(p);
+  }
+  function openLineScreen(focus){
+    renderLineScreen();
+    show("line");
+    if(focus&&dossiers[focus]){
+      var r=document.querySelector('.lineRow[data-line="'+focus+'"]');
+      if(r)r.classList.add("focus");
+    }
+    log("WHO IS ON THE LINE — "+lineActive+" HOLDS THE LINE");
+  }
+  (function(){
+    var dp=$("dossierPanel");
+    if(dp){ dp.style.cursor="pointer";
+      dp.addEventListener("click",function(){ openLineScreen(); }); }
+    var lc=$("lineClose");
+    if(lc)lc.addEventListener("click",function(){ showProgram(lastProgram); });
+    renderLineScreen();
+  })();
   function syncDossierStatus(){
     var d=dossiers[dossierPersona]; if(!d)return;
+    if(linePending&&dossierPersona===lineActive){
+      $("dossierStatus").textContent="STATUS: SWITCHING — "+linePending+" REQUESTED · "+lineActive+" HOLDS THE LINE";
+      return;
+    }
     var onCall=(ringing||callLive)&&dossierPersona===currentPersona;
     $("dossierStatus").textContent=onCall?"STATUS: ON CALL":d.status;
   }
@@ -8198,14 +8308,14 @@ bayApply();
     $("opsCallSay").textContent = (ringing&&currentPersona==="MRS PEEL") ? "calling Mrs Peel\u2026"
       : (callLive&&currentPersona==="MRS PEEL") ? "goodbye, Mrs Peel"
       : "call Mrs Peel";
-    $("opsCallSub").textContent = (callLive&&currentPersona==="MRS PEEL") ? "LINE OPEN · TOP-RIGHT"
-      : (ringing&&currentPersona==="MRS PEEL") ? "DIALLING HQ" : "FLOATS TOP-RIGHT";
+    $("opsCallSub").textContent = (callLive&&currentPersona==="MRS PEEL") ? "LINE OPEN · TOP-LEFT"
+      : (ringing&&currentPersona==="MRS PEEL") ? "DIALLING HQ" : "FLOATS TOP-LEFT";
     var fs=$("opsCallFlorenceSay"), fb=$("opsCallFlorenceSub");
     if(fs)fs.textContent = (ringing&&currentPersona==="FLORENCE") ? "calling Florence\u2026"
       : (callLive&&currentPersona==="FLORENCE") ? "goodbye, Florence"
       : "call Florence";
-    if(fb)fb.textContent = (callLive&&currentPersona==="FLORENCE") ? "LINE OPEN · TOP-RIGHT"
-      : (ringing&&currentPersona==="FLORENCE") ? "DIALLING HQ" : "FLOATS TOP-RIGHT";
+    if(fb)fb.textContent = (callLive&&currentPersona==="FLORENCE") ? "LINE OPEN · TOP-LEFT"
+      : (ringing&&currentPersona==="FLORENCE") ? "DIALLING HQ" : "FLOATS TOP-LEFT";
     var infoSayEl=$("infoSay");
     if(infoSayEl)infoSayEl.innerHTML = onCall
       ? '<span class="lab">SAY&nbsp;&nbsp;</span><b>&ldquo;Newton, goodbye, '+who+'&rdquo;</b>'
@@ -8224,12 +8334,12 @@ bayApply();
     /* transcribe-only ear stays as Steed left it: display only */
     var previousPersona=currentPersona;
     if(persona)currentPersona=persona;
-    setDossier(currentPersona);
+    lineRequest(currentPersona);
     var who=titleCase(currentPersona);
     if(callLive){
       summonBay();
       showProgram(lastProgram);
-      log("LINE ALREADY OPEN — "+currentPersona+" FLOATING TOP-RIGHT, NEWTON IN POSITION");
+      log("LINE ALREADY OPEN — "+currentPersona+" FLOATING TOP-LEFT, NEWTON IN POSITION");
       /* a switch mid-call still dials: it must sound like
          calling somebody, because that is what it is */
       if(currentPersona!==previousPersona)gpoCallSound(currentPersona);
@@ -8252,7 +8362,7 @@ bayApply();
     var cs=$("callStatus"); if(cs)cs.innerHTML="CALLING — <b>"+currentPersona+"</b>…";
     tpPrint("NEWTON","Calling "+who+" \u2014 GPO rotary dial, British double ring, then the avatar floats top-right while the call lasts. Newton stays up front underneath, centre programme held.");
     showProgram(lastProgram);
-    log("CALL PLACED — "+currentPersona+" VIA MUSE, BAY LIT TOP-RIGHT");
+    log("CALL PLACED — "+currentPersona+" VIA MUSE, BAY LIT TOP-LEFT");
     log("NEWTON — CALLING "+who.toUpperCase()+" — OPEN MUSE, START THE LIVE CALL, MINIMISE THE PICTURE, RETURN");
     gpoCallSound(currentPersona);
     ringTimers.push(setTimeout(function(){
@@ -8260,9 +8370,9 @@ bayApply();
       var ct=$("callTag"); if(ct)ct.textContent="HANDOFF";
       var cs=$("callStatus"); if(cs)cs.innerHTML="READY — <b>OPEN MUSE</b>";
       tpPrint("NEWTON","Handoff armed \u2014 open Muse, call her, minimise her, and return. I'll be here, teleprinter running.");
-      $("museNote").innerHTML="<b>HANDOFF ARMED "+nowT()+"</b> — OPEN MUSE, START "+currentPersona+"'S LIVE CALL, MINIMISE THE PICTURE, AND COME BACK. NEWTON WILL ALREADY BE IN POSITION UNDERNEATH, TOP-RIGHT.";
+      $("museNote").innerHTML="<b>HANDOFF ARMED "+nowT()+"</b> — OPEN MUSE, START "+currentPersona+"'S LIVE CALL, MINIMISE THE PICTURE, AND COME BACK. NEWTON WILL ALREADY BE IN POSITION UNDERNEATH, TOP-LEFT.";
       syncCallUI();
-      log("HANDOFF ARMED — AWAITING "+currentPersona+" TOP-RIGHT");
+      log("HANDOFF ARMED — AWAITING "+currentPersona+" TOP-LEFT");
     },2900));
   }
   function endCall(){
@@ -8277,7 +8387,7 @@ bayApply();
     var cs=$("callStatus"); if(cs)cs.innerHTML="NEWTON · <b>READY</b>";
     tpPrint("NEWTON","Call ended \u2014 "+who+"'s picture is gone, Newton and the teleprinter remain. Say \u201CNewton, music please\u201D whenever you like.");
     currentPersona="MRS PEEL";
-    setDossier("NEWTON");
+    lineConfirm("NEWTON","LOCAL");
     setFeedStatus("FEED READY");
     syncCallUI();
     showProgram(lastProgram);
@@ -8298,19 +8408,19 @@ bayApply();
   }
   function reloadMuseChannel(){
     $("museTag").textContent="HANDOFF";
-    $("museNote").innerHTML="<b>CHANNEL RE-PRESENTED "+nowT()+"</b> — THE BAY TOP-RIGHT STANDS CLEAR. SAY \u201CNEWTON, CALL MRS PEEL\u201D, START HER IN MUSE, MINIMISE HER, RETURN: SHE FLOATS OVER NEWTON AND NEWTON HOLDS THE GLASS.";
+    $("museNote").innerHTML="<b>CHANNEL RE-PRESENTED "+nowT()+"</b> — THE BAY TOP-LEFT STANDS CLEAR. SAY \u201CNEWTON, CALL MRS PEEL\u201D, START HER IN MUSE, MINIMISE HER, RETURN: SHE FLOATS OVER NEWTON AND NEWTON HOLDS THE GLASS.";
     var panel=$("dataPanel");
     panel.classList.remove("rx"); void panel.offsetWidth; panel.classList.add("rx");
-    log("MUSE CHANNEL RE-PRESENTED — BAY CLEAR TOP-RIGHT");
+    log("MUSE CHANNEL RE-PRESENTED — BAY CLEAR TOP-LEFT");
   }
   function armHandoff(){
     if(callLive){summonBay();showProgram(lastProgram);
-      log("LINE ALREADY OPEN — TOP-RIGHT, IN POSITION");return;}
+      log("LINE ALREADY OPEN — TOP-LEFT, IN POSITION");return;}
     handoffArmed=true; wentAway=false;
     if(!ringing){ringing=true;body.classList.add("ringing");syncCallUI();}
     summonBay();
-    $("museNote").innerHTML="<b>HANDOFF ARMED "+nowT()+"</b> — OPEN MUSE NOW, START "+currentPersona+"'S LIVE CALL, MINIMISE THE PICTURE, AND COME BACK. NEWTON WILL BE IN POSITION UNDERNEATH, TOP-RIGHT.";
-    log("HANDOFF ARMED — AWAITING "+currentPersona+" TOP-RIGHT");
+    $("museNote").innerHTML="<b>HANDOFF ARMED "+nowT()+"</b> — OPEN MUSE NOW, START "+currentPersona+"'S LIVE CALL, MINIMISE THE PICTURE, AND COME BACK. NEWTON WILL BE IN POSITION UNDERNEATH, TOP-LEFT.";
+    log("HANDOFF ARMED — AWAITING "+currentPersona+" TOP-LEFT");
     log("NEWTON — HANDOFF ARMED. OPEN MUSE, CALL "+currentPersona+", MINIMISE THE PICTURE, AND RETURN");
     gpoCallSound(currentPersona);
   }
@@ -8330,6 +8440,7 @@ bayApply();
     handoffArmed=false; wentAway=false;
     ringTimers.forEach(clearTimeout); ringTimers=[];
     ringing=false; callLive=true;
+    lineConfirm(currentPersona,"HANDOFF");
     body.classList.remove("ringing"); body.classList.add("line-open");
     var ct=$("callTag"); if(ct)ct.textContent="OPEN";
     setFeedStatus("FEED · "+currentPersona+" ON LINE");
@@ -8338,7 +8449,7 @@ bayApply();
     syncCallUI();
     summonBay();
     showProgram(lastProgram);
-    log(currentPersona+" ABOARD — FLOATING TOP-RIGHT, NEWTON MOVED INTO POSITION");
+    log(currentPersona+" ABOARD — FLOATING TOP-LEFT, NEWTON MOVED INTO POSITION");
     gpoAnswerClick();
   }
   /* weather, natively: Open-Meteo needs no key and sets no
@@ -9949,9 +10060,13 @@ bayApply();
     else if(/\blandscape\b/.test(t)){ heard(); if(!isRotated())toggleOrientation(); }
     else if(/\bupright\b/.test(t)){ heard(); if(isRotated())toggleOrientation(); }
     else if(/\bflip (the )?(display|screen)\b/.test(t)){ heard(); flipDisplay(); }
+    else if(/\bwho is on the line\b/.test(t)||t==="the line"){
+      heard(); openLineScreen();
+      tpPrint("NEWTON","The line screen, Steed \u2014 "+titleCase(lineActive)+" holds the line.");
+    }
     else if(m=t.match(/^(?:show |open )?(mrs peel|florence|steed|mother|newton)(?:'s)? (?:dossier|file|stats|qualifications)$/)){
-      heard(); setDossier(m[1].toUpperCase());
-      tpPrint("NEWTON",titleCase(m[1])+"'s dossier, Steed \u2014 beneath the bay, where it belongs.");
+      heard(); openLineScreen(m[1].toUpperCase());
+      tpPrint("NEWTON",titleCase(m[1])+"'s file stands on the line screen, Steed \u2014 picture and profile move together, or not at all.");
     }
     else if(t==="registry"||/^(?:open|show|bring up) (?:the )?(?:agency )?registry$/.test(t)){
       heard(); showProgram("registry",true);
@@ -10140,7 +10255,7 @@ bayApply();
          every time, so nothing local — a spoken line, a centre
          programme, an old John Steed file — can leave the
          wrong dossier standing under her picture */
-      if(dossierPersona!==persona)setDossier(persona);
+      lineReassert(persona);
       return;
     }
     var first=!lastFeedPersona, previous=lastFeedPersona;
@@ -10152,7 +10267,7 @@ bayApply();
     ringTimers.forEach(clearTimeout); ringTimers=[];
     handoffArmed=false; wentAway=false; ringing=false;
     body.classList.remove("ringing");
-    setDossier(persona);
+    lineConfirm(persona,"FEED");
     if(persona==="NEWTON"){
       callLive=false;
       body.classList.remove("line-open");
@@ -17870,7 +17985,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   log("AGENCY REGISTRY — PERSONNEL FILES UNDER THE REGISTRY TAB");
   log("FEED — ENCRYPTED NOSTR RELAY ONLY; NO FILE FALLBACK ON THIS BUILD");
   log("ENCRYPTED FEED — NOSTR RELAY, AES-GCM ON THE GLASS");
-  log("SAY \u201CNEWTON, CALL MRS PEEL\u201D — AVATAR TOP-RIGHT, NEWTON UNDERNEATH");
+  log("SAY \u201CNEWTON, CALL MRS PEEL\u201D — AVATAR TOP-LEFT, NEWTON UNDERNEATH");
   setLineStatus("");
   setFeedStatus(feedPass?"ENCRYPTED FEED CONNECTING":"FEED: KEY REQUIRED");
   log("AUTO-ACTIVATE ARMED — WAKE LOCK + FULL SCREEN; MIRRORING STARTS ON THE IPHONE");
@@ -19149,5 +19264,94 @@ else spInit();
 })();
 
 </script>
+<style>
+/* ============ CB-SQUARE — THE PERSONA SQUARE ============
+   The settlement of 29 Dec 2026. The square stands at its
+   given size, 512px, hard in the top-left corner; the
+   board is designed around it. The header stands only over
+   the programme column; the right rail (the retired
+   25.5cqw video-bay column) is gone; every programme lays
+   out in the remaining area only. Rows: 54 (header) + 12 +
+   446 = the square's 512 over rows 1-2; the dossier row
+   takes what the stage leaves; the voice strip stands at
+   the foot as before. Upright-portrait and rotated keep
+   the v56 geometry — this is a landscape-board settlement. */
+body:not(.upright-portrait):not(.rotated) .frame{
+  grid-template-columns:512px minmax(0,1fr);
+  grid-template-rows:54px 446px minmax(0,1fr) 40px;
+  grid-template-areas:"pip header" "pip data" "dossier data" "nav nav";
+  gap:12px; padding:8px 12px 12px 8px}
+/* the frame: the phosphor line exactly around the square —
+   2px in the settled panel green, no gap, no double frame,
+   no shadow (the old dashed inset ::after stands down) */
+body:not(.upright-portrait):not(.rotated) #pipBay{
+  border:2px solid var(--line); border-radius:20px; margin-top:0}
+body:not(.upright-portrait):not(.rotated) #pipBay::after{display:none}
+body:not(.upright-portrait):not(.rotated).ringing #pipBay,
+body:not(.upright-portrait):not(.rotated).line-open #pipBay{border-color:var(--phos)}
+body:not(.upright-portrait):not(.rotated) #pipBay.summoned{border-color:var(--white)}
+/* the occupant's name on the frame's top edge, in the
+   board's own panel-tag form; setDossier writes it, so it
+   moves only with a confirmed switch */
+#sqName{position:absolute; top:0; left:0; z-index:6;
+  background:var(--panel); border-right:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  padding:4px 12px; font-size:15px; font-weight:600;
+  letter-spacing:.24em; color:var(--phos)}
+body:not(.upright-portrait):not(.rotated) #pipProfile{width:100%; height:100%}
+body:not(.upright-portrait):not(.rotated) #pipRadar{width:min(94%,64cqh)}
+#lineHint{float:right; color:var(--phos); margin-left:14px}
+/* bay furniture that starts at the square's top edge
+   clears the frame's name label */
+body:not(.upright-portrait):not(.rotated) #bayCard,
+body:not(.upright-portrait):not(.rotated) #baySv{padding-top:30px}
+/* the retired right-side video-bay marker stands down */
+body:not(.upright-portrait):not(.rotated) #avatarFrame{display:none}
+/* a maximised programme panel stops at the square's edge */
+body:not(.upright-portrait):not(.rotated) #dataPanel.mx-full{
+  left:532px !important; right:12px !important}
+/* THE REGISTRY — the photograph stands inside the
+   programme area as the grown file's portrait column
+   (pane top measured on the bench: 142px; the pane's foot
+   is the programme area's foot, 64px above the stage's
+   foot); the bay and the dossier stay standing; the
+   file's facts indent clear of the photograph */
+body:not(.upright-portrait):not(.rotated) #regPhoto{
+  left:532px; top:142px; bottom:64px; width:300px; height:auto;
+  border-radius:20px; z-index:72}
+body:not(.upright-portrait):not(.rotated).reg-open.any-full #regPhoto{
+  left:auto; right:12px; width:300px}
+body:not(.upright-portrait):not(.rotated).reg-open #pipBay,
+body:not(.upright-portrait):not(.rotated).reg-open #dossierPanel{visibility:visible}
+body:not(.upright-portrait):not(.rotated).reg-open #st-registry,
+body:not(.upright-portrait):not(.rotated).reg-open #regGrowBody{padding-left:324px}
+/* WHO IS ON THE LINE — the switch screen */
+#st-line{overflow-y:auto; scrollbar-width:none}
+#st-line::-webkit-scrollbar{display:none}
+.lineHead{font-size:21px; letter-spacing:.14em; color:var(--soft);
+  margin-bottom:1.2cqh}
+.lineHead b{color:var(--phos)}
+.lineRow{display:flex; align-items:baseline; gap:16px; width:100%;
+  min-height:64px; background:none; border:0;
+  border-top:1px solid var(--faint); padding:10px 4px;
+  cursor:pointer; text-align:left; font:inherit; color:var(--soft)}
+.lineRow .lineName{flex:none; min-width:200px; font-size:21px;
+  letter-spacing:.08em; color:var(--phos)}
+.lineRow .lineMeta{flex:1; min-width:0; font-size:15px;
+  letter-spacing:.04em; color:var(--dim)}
+.lineRow .lineState{flex:none; font-size:15px;
+  letter-spacing:.14em; color:var(--dim)}
+.lineRow.on .lineState{color:var(--phos)}
+.lineRow.pending .lineState{color:var(--tk-warn,#ffc46b);
+  animation:linePulse 1s ease-in-out infinite}
+.lineRow.focus{outline:1px solid var(--phos); outline-offset:-1px}
+@keyframes linePulse{50%{opacity:.35}}
+.lineFoot{margin-top:14px; font-size:14px; letter-spacing:.1em;
+  color:var(--dim); line-height:1.6}
+#lineClose{margin-top:12px; min-height:60px; padding:0 22px;
+  background:none; border:1px solid var(--line); color:var(--phos);
+  font:inherit; font-size:17px; letter-spacing:.14em; cursor:pointer;
+  align-self:flex-start}
+</style>
 </body>
 </html>
