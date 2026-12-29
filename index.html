@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v54-20261229a">
+<meta name="newton-version" content="v55-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -1954,20 +1954,26 @@
     background:rgba(1,7,4,.85)}
   .regDrawerTitle{padding:.55cqh .9cqw; border-bottom:1px solid var(--faint);
     font-size:1.18cqw; letter-spacing:.16em; color:var(--white);
-    background:rgba(10,44,24,.45)}
-  .regRow{display:flex; align-items:baseline; gap:1cqw; width:100%;
+    background:rgba(10,44,24,.45);
+    display:flex; justify-content:space-between; align-items:baseline; gap:1cqw}
+  .regDrawerTitle .regDrawerCount{font-size:17px; letter-spacing:.18em;
+    color:var(--tk-label,#7fcfa2); white-space:nowrap}
+  .regRow{display:flex; align-items:center; gap:1cqw; width:100%;
+    min-height:60px; /* CB-3: the settlement's touch height */
     padding:.55cqh .9cqw; background:transparent; border:0;
     border-bottom:1px dashed rgba(61,255,142,.16); cursor:pointer;
     font:inherit; text-align:left; color:var(--soft)}
   .regRow:last-child{border-bottom:0}
   .regRow:hover,.regRow:focus-visible{background:rgba(10,44,24,.55); outline:none}
-  .regRow .regName{font-size:1.22cqw; letter-spacing:.05em; color:var(--white);
+  .regRow .regName{font-size:21px; letter-spacing:.05em; color:var(--white);
     white-space:nowrap}
   .regRow .regNote{flex:1; min-width:0; font-size:.92cqw; letter-spacing:.06em;
     color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-  .regRow .regCat{font-size:.88cqw; letter-spacing:.14em; color:var(--phos);
+  .regRow .regCat{font-size:17px; letter-spacing:.14em; color:var(--tk-label,#7fcfa2);
+    flex:1; text-align:right; min-width:0; white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; /* a long role line (Mother's) yields; the number always stands */
     white-space:nowrap}
-  .regRow .regStat{font-size:.88cqw; letter-spacing:.14em; white-space:nowrap;
+  .regRow .regStat{font-size:17px; letter-spacing:.14em; white-space:nowrap;
     border:1px solid var(--dim); padding:.1em .5em; color:var(--soft)}
   .regRow .regStat.filed{border-color:var(--phos); color:var(--white)}
   .regRow .regStat.pending{color:var(--dim)}
@@ -6200,7 +6206,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v54-20261229a";
+  var NEWTON_VERSION="v55-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6215,7 +6221,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="90c201b9a24f";
+  var NEWTON_BUILD_REV="3cd094613d50";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -11059,18 +11065,26 @@ bayApply();
       R.counts.filed+" FILES OPEN · "+R.counts.rostered+" NAMES ON THE REGISTER · "+
       R.drawers.length+" DRAWERS — TAP A NAME. FILED FILES OPEN IN FULL; THE REST STAND PENDING, AND THE REGISTRY FILLS BATCH BY BATCH."));
     host.appendChild(head);
-    R.drawers.forEach(function(d){
+    R.drawers.forEach(function(d,di){
       var box=regEl("div","regDrawer");
-      box.appendChild(regEl("div","regDrawerTitle",d.title));
+      var dt=regEl("div","regDrawerTitle");
+      dt.appendChild(regEl("span","regDrawerName",d.title));
+      dt.appendChild(regEl("span","regDrawerCount",
+        "DRAWER "+(di+1)+" OF "+R.drawers.length));
+      box.appendChild(dt);
       d.slugs.forEach(function(slug){
         var e=R.entries[slug]; if(!e)return;
         var f=R.files[slug];
         var row=regEl("button","regRow"); row.type="button";
+        /* CB-3 / Board C1: NAME · ROLE · FILE NUMBER. The role
+           is the register's own descriptor where it carries
+           one, else its category; the number stands in its
+           short form (P005) — the full MIN/DB-P005 is inside
+           the file. The free-text note leaves the row. */
         row.appendChild(regEl("span","regName",e.name.toUpperCase()));
-        row.appendChild(regEl("span","regNote",e.note||""));
-        row.appendChild(regEl("span","regCat",e.cat));
+        row.appendChild(regEl("span","regCat",e.note||e.cat));
         row.appendChild(regEl("span","regStat "+(f?"filed":"pending"),
-          f?("FILED · "+f.fileNo):"PENDING"));
+          f?(String(f.fileNo).split("-").pop()||f.fileNo):"PENDING"));
         row.addEventListener("click",function(){ openRegistryEntry(slug,row); });
         box.appendChild(row);
       });
