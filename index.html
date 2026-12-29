@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v41-20261229a">
+<meta name="newton-version" content="v42-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -6029,7 +6029,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v41-20261229a";
+  var NEWTON_VERSION="v42-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -11918,9 +11918,6 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       }
       near.sort(function(a,b){ return a.edge-b.edge; });
       var n0=near[0];
-      /* boundary band (A2): within ±750 m of the governing
-         settlement's edge the current scene is held outright */
-      if(n0&&Math.abs(n0.edge)<750)return {hold:true, near:near};
       var heading=lastHeading;
       function lobeFor(st,strength){
         var half=clamp(Math.atan2(st.radiusM,Math.max(st.dist,1))
@@ -11930,21 +11927,34 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       }
       if(n0&&n0.edge<0){
         return {scene:"CITY", place:pub(n0), inside:pub(n0),
-                bins:fillBins(1), near:near};
+                bins:fillBins(1), near:near,
+                govEdge:n0?n0.edge:null};
       }
       var lobes=[], exitLobe=null, aheadLobe=false,
-          behindLobe=false, approaching=null;
-      var exitedName=(exitInfo&&exitInfo.dist<3000)
-                     ?exitInfo.place.name:null;
+          behindLobe=false, approaching=null, aheadStrong=false;
+      /* the place just left paints itself behind you for the
+         first 3 km of open road, its strength a simple function
+         of how far beyond its edge you now are */
+      var exitedName=exitInfo?exitInfo.place.name:null;
       if(exitedName){
+        var foundExit=false;
         for(j=0;j<near.length;j++)if(near[j].name===exitedName){
-          if(near[j].edge>0){
+          foundExit=true;
+          if(near[j].edge>0&&near[j].edge<3000){
             exitLobe=lobeFor(near[j],
-              clamp(1.05-exitInfo.dist/3000,0.15,1));
+              clamp(1.05-near[j].edge/3000,0.15,1));
+            exitLobe.edge=near[j].edge;
             lobes.push(exitLobe); behindLobe=true;
           }
           break;
         }
+        /* "just left" expires: once the place is beyond the
+           exit lobe's own range (or lost from the local list
+           entirely) it is simply a place again — approachable,
+           paintable, enterable like any other. Without this,
+           driving BACK to somewhere you once left would find
+           it struck from the horizon. */
+        if(!foundExit||!exitLobe)exitInfo=null;
       }
       for(j=0;j<near.length&&j<60;j++){
         s=near[j];
@@ -11956,27 +11966,37 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         /* a place paints the horizon within a reach scaled to
            its size — 4 km + 2.5× its radius: a city reaches
            ~15 km, a village ~5 km, so the Vale's villages do
-           not turn open country into a ring of towns */
+           not turn open country into a ring of towns. Strength
+           is then scaled by the place's angular size from here:
+           a hamlet 3 km off is a church spire and a few roofs —
+           a whisper on the horizon, not a sector of city */
         var reach=4000+2.5*s.radiusM;
         if(s.edge>=reach)continue;
+        var ang=Math.atan2(s.radiusM,Math.max(s.dist,1))
+                *180/Math.PI;
         var str=(s===approaching)
           ?clamp(1.1-s.edge/8000,0.25,1)
-          :clamp(1.05-s.edge/reach,0.22,0.95);
-        lobes.push(lobeFor(s,str));
-        if(Math.abs(rb)<=70)aheadLobe=true;
+           *clamp(0.45+ang/50,0.45,1)
+          :clamp(1.05-s.edge/reach,0.22,0.95)
+           *clamp(0.3+ang/50,0.3,1);
+        var lb=lobeFor(s,str); lobes.push(lb);
+        if(Math.abs(rb)<=70){ aheadLobe=true;
+          if(str>=0.45)aheadStrong=true; }
         if(Math.abs(rb)>=110)behindLobe=true;
       }
+      /* scene precedence: the future wins over the past (an
+         approach outranks a leaving), and a leaving is only
+         named when nothing of substance lies ahead — the
+         rendered sectors are geometry-true in every case;
+         the label follows the dominant fact */
       var sc;
       if(!lobes.length)sc="COUNTRYSIDE";
-      else if(exitLobe&&exitInfo.dist<1500&&!approaching)
-        sc="LEAVING";
       else if(approaching)sc="APPROACHING";
-      else if(aheadLobe&&behindLobe)sc="BETWEEN";
-      else if(exitLobe)sc="LEAVING";
+      else if(exitLobe&&!aheadStrong)sc="LEAVING";
       else sc="BETWEEN";
       return {scene:sc, place:pub(n0), inside:null,
               bins:lobes.length?binsFromLobes(lobes):fillBins(0),
-              near:near};
+              near:near, govEdge:n0?n0.edge:null};
     }
     function persist(){
       try{
@@ -11991,7 +12011,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
           nowIn=raw.inside?raw.inside.name:null, from=scene;
       if(wasIn&&wasIn!==nowIn){
         emit("exited",{place:insidePlace});
-        exitInfo={place:insidePlace, dist:0};
+        exitInfo={place:insidePlace};
       }
       if(nowIn&&nowIn!==wasIn)emit("entered",{place:raw.inside});
       if(nowIn)exitInfo=null;
@@ -12003,25 +12023,50 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         emit("classChanged",{from:from, to:scene, place:place});
       persist();
     }
+    var lastRaw=null;
     function evaluate(){
       if(!settlements.length||!pos)return;
       var raw=rawEval(pos), j;
+      lastRaw={scene:raw.scene, band:false, at:Date.now()};
       for(j=0;j<raw.near.length;j++)
         prevEdge[raw.near[j].name]=raw.near[j].edge;
-      if(raw.hold){ candScene=null; candBins=null; candCount=0;
-        return; }
       var rawIn=raw.inside?raw.inside.name:null,
           curIn=insidePlace?insidePlace.name:null;
+      /* boundary band (A2): within ±750 m of a settlement's
+         edge, a CHANGE of scene — or of the place you are
+         inside — is not adopted, however the geometry wobbles;
+         the horizon never flaps at a town's edge. The band is
+         the RELEVANT settlement's: the place being entered or
+         left. (An earlier draft governed by whichever
+         settlement happened to be nearest-edged, and in this
+         dense lattice some village's edge band is nearly
+         always within reach — it held Melton's exit hostage
+         to a neighbour's fringe for a mile and a half.)
+         Geometry within the adopted scene still refreshes. */
+      var bandEdge=null;
+      if(raw.inside)bandEdge=raw.govEdge;
+      else if(insidePlace){
+        for(j=0;j<raw.near.length;j++)
+          if(raw.near[j].name===insidePlace.name){
+            bandEdge=raw.near[j].edge; break; }
+      }
+      var inBand=(bandEdge!==null&&Math.abs(bandEdge)<750);
       if(raw.scene===scene){
         /* same scene: geometry refreshes at once — sectors
            narrow and strengthen as you drive — and an inside
            place change under an unchanged CITY is adopted for
-           the events' sake */
+           the events' sake, unless the band holds it */
         targetBins=raw.bins;
-        if(rawIn!==curIn)adopt(raw);
+        if(rawIn!==curIn&&!inBand)adopt(raw);
         candScene=null; candBins=null; candCount=0;
         return;
       }
+      if(inBand){ /* judgement suspended in the band: the
+           candidate is neither adopted nor forgotten — the
+           two-evaluation rule resumes where it left off once
+           the geometry is clear of the edge */
+        lastRaw={scene:raw.scene, band:true, at:Date.now()};
+        return; }
       if(candScene===raw.scene){ candCount++; candBins=raw.bins; }
       else{ candScene=raw.scene; candBins=raw.bins; candCount=1; }
       if(candCount>=2)adopt(raw);
@@ -12037,11 +12082,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         source:p.source||"inject", at:Date.now()};
       if(!isFinite(np.lat)||!isFinite(np.lon))return;
       if(np.heading!==null)lastHeading=np.heading;
-      if(lastPos){
-        var seg=distM(lastPos,np);
-        distSinceEval+=seg;
-        if(exitInfo)exitInfo.dist+=seg;
-      }
+      if(lastPos)distSinceEval+=distM(lastPos,np);
       lastPos=np; pos=np;
       var now=Date.now();
       if(!lastEvalAt||distSinceEval>=500||now-lastEvalAt>=60000){
@@ -12103,7 +12144,11 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         return {scene:scene, place:place, inside:insidePlace,
           position:pos, source:pos?pos.source:"none",
           hasPack:!!pack, settlements:settlements.length,
-          geoError:geoError, exitDist:exitInfo?exitInfo.dist:null};
+          geoError:geoError,
+          lastExit:exitInfo?exitInfo.place.name:null,
+          lastRaw:lastRaw,
+          candidate:(candScene&&candCount)
+            ?{scene:candScene, count:candCount}:null};
       }
     };
     if(typeof window!=="undefined")window.NEWTON_ENV=api;
