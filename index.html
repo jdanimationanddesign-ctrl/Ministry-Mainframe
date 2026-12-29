@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v42-20261229a">
+<meta name="newton-version" content="v43-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -565,14 +565,47 @@
     display:grid; place-items:center; text-align:center; cursor:pointer;
     transition:opacity .7s ease}
   #frontScreen.gone{opacity:0; pointer-events:none}
-  #frontScreen .crest{width:min(74cqw,640px); height:auto; max-height:38cqh}
+  /* THE FRONTISPIECE ENTRANCE (Steed's ruling, 29 Dec, from
+     his own glass; treatment settled by the Chair with the
+     Department — Gemini and GPT concurring): the screen
+     holds on BLACK until the real crest artwork has loaded —
+     no placeholder, no text ahead of it — then, in order:
+     the badge blooms in like a phosphor warming (glow
+     restrained, settling), a beat of stillness, THE MINISTRY
+     lands like a security stamp (fully formed at once, a
+     fraction oversized, one mechanical snap to size — no
+     fade, no bounce), and TOUCH TO ENTER types in,
+     teleprinter-style, one steady low-contrast cursor
+     blinking after it. The states below are the whole
+     mechanism; the driver stands with the boot ceremony. */
+  #frontScreen .crest{width:min(74cqw,640px); height:auto; max-height:38cqh;
+    opacity:0; filter:brightness(1.75) drop-shadow(0 0 22px rgba(61,255,142,.45));
+    transition:opacity 1.25s ease, filter 1.25s ease}
+  #frontScreen .crest.on{opacity:1;
+    filter:brightness(1) drop-shadow(0 0 6px rgba(61,255,142,.12))}
+  #frontScreen .crest.fast{transition-duration:.35s}
   #frontScreen .rule{width:min(56cqw,520px); height:1px; margin:clamp(10px,3cqh,26px) auto 0;
-    background:linear-gradient(90deg,transparent,var(--phos),transparent)}
+    background:linear-gradient(90deg,transparent,var(--phos),transparent);
+    opacity:0}
+  #frontScreen .rule.on{opacity:1}
   #frontScreen h2{margin:.28em 0 0 .3em; font-size:clamp(22px,8.5cqh,58px); font-weight:500;
     letter-spacing:.3em; color:transparent; white-space:nowrap;
     -webkit-text-stroke:1.5px var(--phos);
-    text-shadow:0 0 26px rgba(61,255,142,.45)}
+    text-shadow:0 0 26px rgba(61,255,142,.45);
+    opacity:0; transform:scale(1.07)}
+  #frontScreen h2.stamp{opacity:1; transform:scale(1);
+    transition:transform .15s cubic-bezier(.16,.84,.3,1)}
   #frontScreen p{margin:1em 0 0 .34em; font-size:clamp(10px,2.6cqh,14px); letter-spacing:.34em; color:var(--dim); line-height:2.1}
+  #frontCursor{display:inline-block; width:.6em; height:1.02em; margin-left:.16em;
+    vertical-align:-.1em; background:var(--phos); opacity:0}
+  #frontCursor.on{opacity:.5}
+  #frontCursor.blink{animation:frontBlink 1.15s steps(1,end) infinite}
+  @keyframes frontBlink{0%,54%{opacity:.5}55%,100%{opacity:.07}}
+  #frontError{margin:1.4em auto 0; max-width:min(78cqw,560px); padding:12px 16px;
+    border:1px solid var(--phos); background:rgba(2,10,5,.92);
+    box-shadow:0 0 22px rgba(61,255,142,.22);
+    font-size:clamp(10px,2.4cqh,13px); letter-spacing:.22em; color:var(--soft); line-height:1.9}
+  #frontError b{color:var(--white); font-weight:600}
   /* THE MANTRA, ON ONE SCREEN (Steed, 25 Dec 21:58,
      refined 22:00) — Tony Benn's five questions no longer
      take a screen each. They stand together on ONE opaque
@@ -4215,7 +4248,8 @@ body.nav-turn-on #pipBay{z-index:30}
       <img class="crest" id="frontCrest" alt="" src="newton-crest-512.png">
       <h2>THE MINISTRY</h2>
       <div class="rule"></div>
-      <p>TOUCH TO ENTER</p>
+      <p><span id="frontType"></span><span id="frontCursor" aria-hidden="true"></span></p>
+      <p id="frontError" hidden><b>CREST ARTWORK FAILED TO LOAD</b><br>THE FRONTISPIECE CANNOT BE PRESENTED. CHECK THE CONNECTION, THEN TAP TO ENTER ANYWAY — OR RELOAD.</p>
     </div>
   </div>
 
@@ -6029,7 +6063,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v42-20261229a";
+  var NEWTON_VERSION="v43-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -17125,21 +17159,134 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      loading floor, and the mantra's last settle. */
   var frontGate=false, frontGateAt=0, mantraDone=false;
   var frontScreen=$("frontScreen");
-  (function(){
-    var fc=$("frontCrest"), wc=warm?warm.querySelector("img.crest"):null;
-    if(fc&&wc&&wc.src)fc.src=wc.src;
+  /* ---------- THE FRONTISPIECE ENTRANCE (Steed's ruling,
+     29 Dec, from his own glass; treatment settled by the
+     Chair with the Department — Gemini and GPT concurring) --
+     What was wrong: a boot script copied the warm-up
+     screen's soft data-URI badge over the front crest's
+     declared artwork (newton-crest-512.png). On a fast fetch
+     the real crest showed, then the blurry copy replaced it
+     and stayed; on a slow fetch the real artwork never
+     reached the entry screen at all — and THE MINISTRY /
+     TOUCH TO ENTER stood on the glass from first paint,
+     ahead of any artwork. The swap is GONE, the mechanism
+     with it. The entrance now runs as specified (the states
+     live in the #frontScreen CSS):
+       · the screen holds on black until the real artwork
+         has actually loaded — nothing renders in its place;
+       · the badge blooms in, a restrained phosphor warm-up
+         (1.3 s full sequence; 0.35 s abbreviated);
+       · a beat of stillness;
+       · THE MINISTRY stamps in at ~1.5 s — fully formed at
+         once, a fraction oversized, one mechanical snap to
+         size. No fade, no bounce, no typing;
+       · TOUCH TO ENTER types in, teleprinter-style
+         (~1.9–2.6 s), one steady low-contrast cursor after.
+     Full sequence (~2.6 s) on the session's first entry;
+     abbreviated on returns within the same session
+     (sessionStorage flag). A tap at any point completes the
+     entrance instantly to the ready state (frontTap); the
+     next tap enters. If the artwork has not loaded within
+     ~3 s of this driver starting, the screen shows an
+     honest error (frontError) rather than holding Steed on
+     dead black — and a tap still enters from there; should
+     the artwork arrive late, the error clears and the
+     entrance plays. Presentation is not authentication:
+     the prompt is an invitation, and nothing in this
+     sequence implies a check has happened — the thumbprint
+     stage below keeps that office. */
+  var frontSeqState="waiting", frontSeqTimers=[];
+  function frontSeqLater(fn,ms){ frontSeqTimers.push(setTimeout(fn,ms)); }
+  function frontSeqMarkSeen(){
+    try{ sessionStorage.setItem("newton-front-seen","1"); }catch(e){}
+  }
+  function frontSeqFinal(){
+    var fc=$("frontCrest"),
+        h2=frontScreen?frontScreen.querySelector("h2"):null,
+        rule=frontScreen?frontScreen.querySelector(".rule"):null,
+        ft=$("frontType"), cur=$("frontCursor"), err=$("frontError");
+    if(err)err.hidden=true;
+    if(fc){ fc.classList.add("fast"); fc.classList.add("on"); }
+    if(h2)h2.classList.add("stamp");
+    if(rule)rule.classList.add("on");
+    if(ft)ft.textContent="TOUCH TO ENTER";
+    if(cur){ cur.classList.add("on"); cur.classList.add("blink"); }
+    frontSeqState="ready"; frontSeqMarkSeen();
+  }
+  function frontSeqSkip(){
+    if(frontSeqState==="ready")return;
+    for(var i=0;i<frontSeqTimers.length;i++)clearTimeout(frontSeqTimers[i]);
+    frontSeqTimers=[];
+    frontSeqFinal();
+  }
+  (function frontEntrance(){
+    var fc=$("frontCrest");
+    if(!fc||!frontScreen){ frontSeqState="ready"; return; }
+    var h2=frontScreen.querySelector("h2"),
+        rule=frontScreen.querySelector(".rule"),
+        ft=$("frontType"), cur=$("frontCursor"), err=$("frontError");
+    var full=true;
+    try{ full=!sessionStorage.getItem("newton-front-seen"); }catch(e){}
+    function typePrompt(delay,step){
+      var text="TOUCH TO ENTER", n=0;
+      function tick(){
+        if(cur)cur.classList.add("on");
+        n++;
+        if(ft)ft.textContent=text.slice(0,n);
+        if(n<text.length)frontSeqLater(tick,step);
+        else{
+          if(cur)cur.classList.add("blink");
+          frontSeqState="ready"; frontSeqMarkSeen();
+        }
+      }
+      frontSeqLater(tick,delay);
+    }
+    function run(){
+      if(frontGate)return;
+      if(frontSeqState!=="waiting"&&frontSeqState!=="failed")return;
+      frontSeqState="playing";
+      if(err)err.hidden=true;
+      if(!full)fc.classList.add("fast");
+      fc.classList.add("on");
+      frontSeqLater(function(){
+        if(h2)h2.classList.add("stamp");
+        if(rule)rule.classList.add("on");
+      },full?1500:450);
+      if(full)typePrompt(1900,50); else typePrompt(650,20);
+    }
+    function fail(){
+      if(frontSeqState!=="waiting")return;
+      frontSeqState="failed";
+      if(err)err.hidden=false;
+    }
+    if(fc.complete&&fc.naturalWidth>0)run();
+    else{
+      fc.addEventListener("load",run);
+      fc.addEventListener("error",fail);
+      setTimeout(fail,3000);
+    }
   })();
   function frontPass(){
     if(frontGate)return;
     frontGate=true; frontGateAt=Date.now();
     if(frontScreen)frontScreen.classList.add("gone");
   }
+  /* tap-to-skip (adopted with the entrance): a tap while the
+     entrance is still playing completes it instantly to the
+     ready state; a tap on the ready screen — or on the
+     honest error state — passes the gate, as a tap always
+     did. The key path follows the same rule. */
+  function frontTap(){
+    if(frontGate)return;
+    if(frontSeqState==="ready"||frontSeqState==="failed")frontPass();
+    else frontSeqSkip();
+  }
   if(frontScreen){
-    frontScreen.addEventListener("pointerdown",frontPass);
-    frontScreen.addEventListener("touchstart",frontPass,{passive:true});
+    frontScreen.addEventListener("pointerdown",frontTap);
+    frontScreen.addEventListener("touchstart",frontTap,{passive:true});
   }
   document.addEventListener("keydown",function(e){
-    if(!frontGate&&(e.key==="Enter"||e.key===" "))frontPass();
+    if(!frontGate&&(e.key==="Enter"||e.key===" "))frontTap();
   });
   var MANTRA=[
     "What power have you got?",
