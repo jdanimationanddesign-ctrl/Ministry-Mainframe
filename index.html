@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v38-20261229a">
+<meta name="newton-version" content="v39-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -6028,7 +6028,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v38-20261229a";
+  var NEWTON_VERSION="v39-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -11907,7 +11907,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      the MX-5 is 1.72 m across and rides the left-hand lane (the
      road's centre is offset one half-lane from the car), so the
      centre dashes pass beside the car, never under it.
-     Features — dashes, posts, transverse ground lines — stand at
+     Features — dashes and transverse ground lines — stand at
      fixed 6 m intervals on a 270 m circuit, the distance covered
      in one 30 s scene cycle at 9 m/s, and stream toward -x as
      ssScroll advances, wrapping seamlessly: the world moves past
@@ -11928,6 +11928,13 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   var SS_GRID_Y=[-120000,-90000,-60000,-42000,-36000,-30000,-24000,
     -18000,-12000,-6000,0,6000,12000,18000,24000,30000,36000,42000,
     60000,90000,120000];
+  var SS_CITY=true;                 /* THE HORIZON CITY (Steed,
+       29 Dec, tentative — "can we paint the city on the
+       horizon? I don't know"): a ring of line-drawn building
+       outlines standing on the horizon, all the way around.
+       Built for his judgement on the glass: this one flag is
+       the whole feature — set it false and the city comes
+       straight back out, nothing else in the scene moves. */
 
   function ssCam(x,y,z){
     var ct=Math.cos(ssView.az), st=Math.sin(ssView.az),
@@ -12017,6 +12024,76 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     ctx.strokeStyle="rgba(61,255,142,"+alpha+")";
     ctx.lineWidth=1.2; ctx.stroke();
   }
+  /* ----- THE HORIZON CITY (SS_CITY) — one self-contained
+     block: generation, drawing, and nothing else. A ring of
+     buildings at SS_CITY_R in the world itself, standing on
+     the ground plane at the edge of the world, so they sit
+     on the true horizon from the home view and orbit like a
+     real place — a far skyline is effectively at infinity,
+     and at 135 m against an 11 m camera orbit it behaves as
+     one. Full line-drawn shapes — rooflines, sides, bases —
+     in four profiles (flat, setback, spire, slope), heights
+     and widths from one seeded pass, so the ring never
+     repeats a block. Two narrow gaps are left where the
+     road itself leaves the ring (bearings along ±x), so the
+     road runs out to its own horizon unobstructed. ----- */
+  var SS_CITY_R=135000, ssCity=null;
+  function ssMakeCity(){
+    ssCity=[]; var seed=987654321;
+    function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff;
+      return seed/0x7fffffff; }
+    var slots=84, i, a;
+    for(i=0;i<slots;i++){
+      a=(i+0.5)/slots*Math.PI*2;
+      if(Math.abs(Math.sin(a))<0.045)continue;   /* the road's gaps */
+      if(rnd()<0.30)continue;                   /* sparse: air between towers */
+      ssCity.push({ a:a,
+        hw:SS_CITY_R*(0.010+rnd()*0.016),       /* half-width, tangential */
+        h:1100+rnd()*2400,                      /* 1.1–3.5 m of line at 135 m */
+        prof:Math.floor(rnd()*4) });
+    }
+  }
+  function ssDrawCity(ctx){
+    if(!ssCity)ssMakeCity();
+    ctx.lineWidth=1.1;
+    for(var i=0;i<ssCity.length;i++){
+      var b=ssCity[i];
+      var cx=SS_CITY_R*Math.cos(b.a), cy=SS_CITY_R*Math.sin(b.a);
+      var tx=-Math.sin(b.a), ty=Math.cos(b.a);  /* tangent */
+      var lx=cx-tx*b.hw, ly=cy-ty*b.hw, rx=cx+tx*b.hw, ry=cy+ty*b.hw;
+      /* NOT ssFade: that curve is tuned to vanish road
+         features at the span's end, and the city stands at
+         the span's end — it would fade the town to nothing.
+         The ridges' own treatment instead: a steady, quiet
+         half-strength line. */
+      ctx.strokeStyle="rgba(61,255,142,0.50)";
+      var h=b.h;
+      ssLine3(ctx,lx,ly,0,rx,ry,0);             /* base */
+      if(b.prof===0){                            /* flat */
+        ssLine3(ctx,lx,ly,0,lx,ly,h);
+        ssLine3(ctx,lx,ly,h,rx,ry,h);
+        ssLine3(ctx,rx,ry,h,rx,ry,0);
+      }else if(b.prof===1){                      /* setback */
+        var ix=tx*b.hw*0.45, iy=ty*b.hw*0.45, h1=h*0.68;
+        ssLine3(ctx,lx,ly,0,lx,ly,h1);
+        ssLine3(ctx,lx,ly,h1,lx+ix,ly+iy,h1);
+        ssLine3(ctx,lx+ix,ly+iy,h1,lx+ix,ly+iy,h);
+        ssLine3(ctx,lx+ix,ly+iy,h,rx-ix,ry-iy,h);
+        ssLine3(ctx,rx-ix,ry-iy,h,rx-ix,ry-iy,h1);
+        ssLine3(ctx,rx-ix,ry-iy,h1,rx,ry,h1);
+        ssLine3(ctx,rx,ry,h1,rx,ry,0);
+      }else if(b.prof===2){                      /* spire */
+        ssLine3(ctx,lx,ly,0,lx,ly,h);
+        ssLine3(ctx,lx,ly,h,rx,ry,h);
+        ssLine3(ctx,rx,ry,h,rx,ry,0);
+        ssLine3(ctx,cx,cy,h,cx,cy,h*1.38);
+      }else{                                     /* slope */
+        ssLine3(ctx,lx,ly,0,lx,ly,h);
+        ssLine3(ctx,lx,ly,h,rx,ry,h*0.72);
+        ssLine3(ctx,rx,ry,h*0.72,rx,ry,0);
+      }
+    }
+  }
   function ssDrawRoad(ctx,w,h){
     var hor=ssHorizonY(), i, x, dep0, gy;
     ctx.fillStyle="#000"; ctx.fillRect(0,0,w,h);
@@ -12052,6 +12129,10 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     ssPoly3(ctx,[[-150000,-150000,0],[150000,-150000,0],
                  [150000,150000,0],[-150000,150000,0]]);
     ctx.fillStyle="#010a05"; ctx.fill();
+    /* the horizon city stands on that ground, at its edge —
+       drawn before the near grid so the field stays in front
+       of the town, never the other way round */
+    if(SS_CITY)ssDrawCity(ctx);
     /* ground grid: longitudinal lines, fixed in y */
     ctx.lineWidth=1;
     for(i=0;i<SS_GRID_Y.length;i++){
@@ -12093,7 +12174,10 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       ssLine3(ctx,-150000,SS_ROAD_CY+SS_ROAD_HALF,0,
                     150000,SS_ROAD_CY+SS_ROAD_HALF,0);
     }
-    /* centre dashes + edge posts, on the same 6 m circuit */
+    /* centre dashes, on the 6 m circuit. (The verge posts
+       that stood here were removed at Steed's word, 29 Dec —
+       his taste, on the glass: the posts go, everything else
+       in the scene stays exactly as it was.) */
     for(i=0;i<SS_SPAN/SS_CYCLE;i++){
       x=ssFeatureX(i);
       dep0=ssCam(x+1500,SS_ROAD_CY,0).dep;
@@ -12102,23 +12186,6 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       ssPoly3(ctx,[[x,SS_ROAD_CY-110,0],[x+3000,SS_ROAD_CY-110,0],
                    [x+3000,SS_ROAD_CY+110,0],[x,SS_ROAD_CY+110,0]]);
       ctx.fill();
-      ctx.strokeStyle="rgba(61,255,142,"+(0.20+0.55*a).toFixed(3)+")";
-      ctx.lineWidth=2;
-      ssLine3(ctx,x,SS_ROAD_CY-SS_ROAD_HALF-450,0,
-                  x,SS_ROAD_CY-SS_ROAD_HALF-450,950);
-      ssLine3(ctx,x,SS_ROAD_CY+SS_ROAD_HALF+450,0,
-                  x,SS_ROAD_CY+SS_ROAD_HALF+450,950);
-      ctx.fillStyle="rgba(230,255,240,"+(0.25+0.6*a).toFixed(3)+")";
-      var cTop=ssCam(x,SS_ROAD_CY-SS_ROAD_HALF-450,950);
-      if(cTop.dep>SS_DEP_MIN){
-        var pt=ssProj(cTop);
-        ctx.fillRect(pt.x-1.3,pt.y-1.3,2.6,2.6);
-      }
-      cTop=ssCam(x,SS_ROAD_CY+SS_ROAD_HALF+450,950);
-      if(cTop.dep>SS_DEP_MIN){
-        pt=ssProj(cTop);
-        ctx.fillRect(pt.x-1.3,pt.y-1.3,2.6,2.6);
-      }
     }
     /* contact shadow: the car's own footprint, dark on the road —
        the wheels sit in it; it is what "grounded" looks like */
@@ -16672,11 +16739,26 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     }
     resolveQ();
   }
+  /* QUOTES_ON_BOOT — Steed's order, 29 Dec 2026: the Tony
+     Benn quote screens (the mantra stage below) are PARKED
+     off the boot sequence for the time being — functionality
+     of the main app first, bells and whistles later. The
+     mantra code is untouched and stands exactly as built;
+     flip this one flag to true and the questions return to
+     the boot exactly as they were, on Steed's word. */
+  var QUOTES_ON_BOOT=false;
   function bootStage2(){
     if(bootStage!==1)return;
     bootStage=2; bootSetLine("LOADING");
-    warm.classList.add("stage-questions");
-    mantraStart();
+    if(QUOTES_ON_BOOT){
+      warm.classList.add("stage-questions");
+      mantraStart();
+    }else{
+      /* quotes parked: the stage is passed over, and the
+         mantra counts as settled so the ceremony walks
+         straight on to the scanner */
+      mantraDone=true;
+    }
   }
   setTimeout(function(){
     /* the ceremony's clocks run from the front screen's
@@ -17154,6 +17236,97 @@ window.newtonVoiceMeter=(function(){
     disarm:function(){ setPref(false); errNote=""; halt(""); } };
 })();
 /* ===== END VOICEBOX LISTENER ===== */
+/* NEWTON VOICEBOX BRIDGE. Load after the board's own scripts.
+   Lets an outside level meter (companion app or line tap) drive the rack
+   through the meter interface the board already reads. Levels only: no audio
+   and no words cross this bridge. If the levels stop, the box rests within
+   0.7 s, under the board's own freshness rule. */
+(function(){
+"use strict";
+var m=window.newtonVoiceMeter; if(!m||!m.state)return;
+var URL_="ws://127.0.0.1:8787", own=m.state, last=null, q=[], off=null, HOLD=90, ws=null, want=false, count=0;
+function clamp(v){ v=Number(v); return isFinite(v)?Math.max(0,Math.min(1,v)):0; }
+/* b = [low, mid, high], each 0 to 1. t = sender's clock in ms, optional.
+   With t, levels are replayed at their original spacing, HOLD ms behind the
+   quickest delivery seen, so uneven arrival does not blur the syllables. */
+function feed(b,t){
+  if(!b||b.length!==3)return;
+  var now=performance.now(), v=[clamp(b[0]),clamp(b[1]),clamp(b[2])]; count++;
+  if(typeof t!=="number"||!isFinite(t)){ last={b:v,at:Date.now()}; return; }
+  if(off===null||now-t<off||now-t>off+2000){ if(off!==null&&now-t>off+2000)q=[]; off=now-t; }
+  q.push({b:v,due:t+off+HOLD}); if(q.length>120)q.shift();
+}
+function play(){
+  var now=performance.now();
+  while(q.length&&q[0].due<=now)last={b:q.shift().b,at:Date.now()};
+}
+m.state=function(){
+  play();
+  if(last&&Date.now()-last.at<700){
+    var top=Math.max(last.b[0],last.b[1],last.b[2]);
+    return {on:true,live:top>0.04,at:last.at,frames:count,level:top,bands:last.b,armed:true,note:"",source:"WIRE"};
+  }
+  return own();
+};
+function connect(){ /* call from a tap: Chrome may ask permission */
+  want=true; if(ws)return; q=[]; off=null;
+  try{ ws=new WebSocket(URL_); }catch(e){ ws=null; return; }
+  ws.onmessage=function(e){ try{ var d=JSON.parse(e.data); feed(d.b,d.t); }catch(x){} };
+  ws.onclose=function(){ ws=null; if(want)setTimeout(connect,2000); };
+}
+function disconnect(){ want=false; if(ws)ws.close(); }
+window.newtonVoiceWire={connect:connect,disconnect:disconnect,feed:feed,
+  status:function(){ return {open:!!ws&&ws.readyState===1,messages:count,last:last}; }};
+})();
+
+/* ===== NEWTON VOICE BRIDGE — board glue (v39) =====
+   The bridge above is Claude's, verbatim (Round 3, 29 Dec
+   2026): it owns the socket, the timestamped replay and the
+   meter-interface override. This glue owns only WHEN the
+   board asks it to listen, under two rules:
+   (1) THE METER KEY REMAINS THE CONTROL — a tap on it is a
+   fresh instruction to listen and resets the backoff below;
+   it also arms the meter itself, exactly as before.
+   (2) AN ABSENT BRIDGE COSTS THE BOARD NOTHING — if the
+   socket has never opened, the glue stands the bridge's own
+   2 s retry down after a few seconds and re-probes on a
+   widening ladder (30 s, doubling to 4 min), so a missing
+   bridge is a handful of refused handshakes, never a
+   console full of them. Once the bridge has opened even
+   once, the glue steps aside for good: a bridge that
+   exists and drops is re-found by the bridge's own retry,
+   at its own cadence. Nothing here reads levels, and
+   nothing here can throw: every call is guarded. */
+(function(){
+  "use strict";
+  var wire=window.newtonVoiceWire; if(!wire)return;
+  var opened=false, since=Date.now(), waitUntil=0, backoff=30000;
+  function probe(){ since=Date.now(); waitUntil=0;
+    try{ wire.connect(); }catch(e){} }
+  probe();
+  var key=document.getElementById("vmArmKey");
+  if(key)key.addEventListener("click",function(){ backoff=30000; probe(); });
+  setInterval(function(){
+    var st; try{ st=wire.status(); }catch(e){ return; }
+    if(st&&(st.open||st.messages>0)){ opened=true; return; }
+    if(opened)return;
+    var now=Date.now();
+    if(waitUntil){
+      if(now>=waitUntil){ probe(); return; }
+      /* stand the bridge's retry down for the whole wait:
+         a retry the bridge scheduled just before the
+         stand-down can re-fire once on its own, and a
+         disconnect that lands while its socket is still
+         connecting is what breaks that chain for good */
+      try{ wire.disconnect(); }catch(e){}
+      return;
+    }
+    if(now-since>6000){ try{ wire.disconnect(); }catch(e){}
+      waitUntil=now+backoff; backoff=Math.min(backoff*2,240000); }
+  },250);
+})();
+/* ===== END NEWTON VOICE BRIDGE GLUE ===== */
+
 
 
 /* ---------------- spotify ---------------- */
