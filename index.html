@@ -42,21 +42,12 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v50-20261229a">
+<meta name="newton-version" content="v51-20261229a">
 <title>Newton</title>
-<script>
-/* v28 deterministic fit, before first paint: the stage is a fixed
-   1125x519 design (Steed's screenshot space) scaled once to the
-   glass. Same formula, same rounding as the main script, so the
-   size set here is the size Newton keeps. */
-(function(){
-  var vw=window.innerWidth||1125, vh=window.innerHeight||519;
-  var rotated=vh>=vw&&Math.min(vw,vh)<700;
-  var scale=rotated?Math.min(vh/1125,vw/519):Math.min(vw/1125,vh/519);
-  scale=Math.round(scale*10000)/10000;
-  document.documentElement.style.setProperty("--stage-scale",String(scale));
-})();
-</script>
+<!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
+     stage-scale script is retired with the lock. The stage now
+     lays out fluidly at the real window, so there is no scale
+     to set before first paint. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Pinyon+Script&family=Playfair+Display:wght@700;800;900&display=swap" rel="stylesheet">
@@ -719,6 +710,16 @@
   #bootNoFeed{display:block; margin:clamp(12px,3cqh,22px) auto 0;
     min-height:44px; padding:10px 22px; letter-spacing:.3em}
   #bootNoFeed[hidden]{display:none}
+  /* CB-1 (29 Dec 2026) — the warm-up column at TRUE size. It was
+     tuned against the locked stage's 5.19px cqh; on the real
+     800px glass (cqh 8px) the crest + scanner stack measured
+     ~874px tall and pushed the ENTER WITHOUT FEED key below the
+     fold — the one key the no-feed entry depends on. The crest
+     and the scanner give back the difference; in stage-print
+     the crest stands down anyway, so the scanner keeps its
+     presence. Composition unchanged. */
+  #warmup .crest{width:min(58cqw,520px); max-height:27cqh}
+  #thumbPad{height:min(30cqh,272px)}
 
 
 
@@ -2410,17 +2411,18 @@
      always 11.25px and 1cqh always 5.19px, so no container unit
      can drift; the scale is recomputed only on a debounced
      resize/orientation change, never on focus, return, or
-     full-screen flicker. Same glass, same size, every open. */
+     full-screen flicker. Same glass, same size, every open.
+     CB-1 (29 Dec 2026) — THE LOCK IS RETIRED. The feasibility
+     verdict's addendum settled it from the code: the fixed
+     1125x519 stage letterboxed the board on the 1340x800 glass
+     and enlarged every size x1.1911. The stage is fluid now —
+     #stage is position:fixed; inset:0 (the rule at the head of
+     this stylesheet) and container units mean what the rest of
+     the code always assumed they mean. The two rules that
+     imposed the lock stood here; they are gone. */
   html{background:#000}
   html,body{-webkit-text-size-adjust:100%; text-size-adjust:100%}
   body{position:fixed; inset:0; overflow:hidden; background:#000}
-  #stage,body.rotated #stage{
-    position:fixed; inset:auto; left:50%; top:50%; right:auto; bottom:auto;
-    width:1125px; height:519px; flex:none;
-    transform-origin:50% 50%;
-    transform:translate(-50%,-50%) scale(var(--stage-scale,1))}
-  body.rotated #stage{
-    transform:translate(-50%,-50%) rotate(var(--rot,90deg)) scale(var(--stage-scale,1))}
 
   /* v30 crest: centred at top, a bit bigger, original feathering */
   .ident{justify-content:center}
@@ -6137,7 +6139,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v50-20261229a";
+  var NEWTON_VERSION="v51-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6152,7 +6154,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="d237bec8022e";
+  var NEWTON_BUILD_REV="eea6fa0e0982";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -6342,23 +6344,17 @@ body.nav-turn-on #pipBay{z-index:30}
      sideways and Newton reads correctly, mirrored or not.
      UPRIGHT returns to portrait; LANDSCAPE turns it back. */
   var pref="auto", flip=false, lastFit="", fitTimer=null, fitDebounce=null;
-  var DESIGN_W=1125, DESIGN_H=519, stageScale=null;
+  var stageScale=1;
   function isPortrait(){return window.innerHeight>=window.innerWidth;}
   function isRotated(){return body.classList.contains("rotated");}
-  /* The one fit calculation, identical to the pre-paint script in
-     the head: fixed design scaled once to the glass, dimensions
-     swapped when the stage is turned on a portrait handset.
-     Rounded to 4 places so sub-pixel viewport jitter can never
-     move the background. */
+  /* CB-1 (29 Dec 2026) — fitStage() is a reporter now, not a
+     scaler. The stage fills the window (position:fixed; inset:0),
+     so there is nothing to scale: this records the window's true
+     size for the boot log and keeps the debounced resize path
+     the rest of the board already calls. */
   function fitStage(){
-    var vw=window.innerWidth||DESIGN_W, vh=window.innerHeight||DESIGN_H;
-    var scale=isRotated()?Math.min(vh/DESIGN_W,vw/DESIGN_H)
-                         :Math.min(vw/DESIGN_W,vh/DESIGN_H);
-    scale=Math.round(scale*10000)/10000;
-    if(scale===stageScale)return;
-    stageScale=scale;
-    document.documentElement.style.setProperty("--stage-scale",String(scale));
-    var fit=DESIGN_W+"×"+DESIGN_H+" AT "+scale;
+    var vw=window.innerWidth||0, vh=window.innerHeight||0;
+    var fit=vw+"×"+vh;
     if(fit!==lastFit){
       var first=!lastFit;
       lastFit=fit;
@@ -11189,19 +11185,19 @@ bayApply();
   function regGrowClearTimers(){ regGrow.timers.forEach(clearTimeout); regGrow.timers=[]; }
   function regGrowSetRect(el,r){ el.style.left=r.left+"px"; el.style.top=r.top+"px";
     el.style.width=r.width+"px"; el.style.height=r.height+"px"; }
-  /* #stage is transform-scaled (the board fits itself to the
-     glass), so a rendered rect is not a style rect: convert
-     through the stage's own scale before writing px. */
-  function regStageK(){ var stg=document.getElementById("stage"); if(!stg)return 1;
-    var sr=stg.getBoundingClientRect(), w=stg.offsetWidth||sr.width;
-    return w?sr.width/w:1; }
+  /* CB-1 (29 Dec 2026): the stage is no longer transform-scaled,
+     so a rendered rect IS a style rect — these helpers are the
+     identity conversions they always reduced to at k=1, kept
+     under their Stage 2 names so the growth grammar's call
+     sites are untouched. */
+  function regStageK(){ return 1; }
   function regStageLocal(r){ var stg=document.getElementById("stage");
-    var sr=stg.getBoundingClientRect(), k=regStageK();
-    return {left:(r.left-sr.left)/k, top:(r.top-sr.top)/k,
-      width:r.width/k, height:r.height/k}; }
-  function regPaneDelta(inner,outer){ var k=regStageK();
-    return {left:(inner.left-outer.left)/k, top:(inner.top-outer.top)/k,
-      width:inner.width/k, height:inner.height/k}; }
+    var sr=stg?stg.getBoundingClientRect():{left:0,top:0};
+    return {left:r.left-sr.left, top:r.top-sr.top,
+      width:r.width, height:r.height}; }
+  function regPaneDelta(inner,outer){
+    return {left:inner.left-outer.left, top:inner.top-outer.top,
+      width:inner.width, height:inner.height}; }
   function openRegistryEntry(slug,rowEl){
     var R=regData(); if(!R||!R.entries[slug])return;
     if(window.NEWTON_STATE&&NEWTON_STATE.moving){
