@@ -59,7 +59,11 @@
   }
 
   /* ---------- layout ---------- */
-  .cols{ display:flex; gap:64px; flex:1; min-height:0; padding-top:30px; }
+  /* Columns swapped (Steed, 29 Dec): the wire box stands on the left, the
+     masthead / clock / cities / bulletin cluster on the right. row-reverse
+     flips the two columns whole — each cluster keeps its own width,
+     internal layout and dimensions exactly. */
+  .cols{ display:flex; flex-direction:row-reverse; gap:64px; flex:1; min-height:0; padding-top:30px; }
   .left{ width:55%; display:flex; flex-direction:column; min-width:0; }
   .right{ flex:1; display:flex; min-width:0; }
 
@@ -114,6 +118,29 @@
   .alarm-time{ font-size:36px; font-weight:700; color:var(--phosphor); font-variant-numeric:tabular-nums; }
   .alarm-time.off{ color:var(--ink-dim); font-weight:400; font-size:27px; }
   .alarm-hint{ color:var(--phosphor-faint); font-size:17px; letter-spacing:.12em; text-transform:uppercase; }
+
+  /* noise control — same furniture language as the alarm */
+  .noise-controls{ display:flex; align-items:center; gap:18px; margin-top:10px; }
+  .noise-modes{ display:flex; gap:10px; }
+  .noise-mode{
+    font:inherit; font-size:19px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--phosphor-dim); background:transparent;
+    border:1px solid var(--hairline-bright); padding:9px 18px; cursor:pointer;
+  }
+  .noise-mode.on{ color:#031007; background:var(--phosphor); border-color:var(--phosphor); font-weight:700; }
+  .noise-vol{ display:flex; align-items:center; gap:12px; margin-left:auto; }
+  .noise-vol .lab{ font-size:15px; letter-spacing:.22em; color:var(--phosphor-dim); text-transform:uppercase; }
+  .noise-btn{
+    width:52px; height:46px; font-size:26px; line-height:1; color:var(--phosphor);
+    background:#02120a; border:1px solid var(--hairline-bright); cursor:pointer; font-family:inherit;
+  }
+  .noise-val{ font-size:26px; min-width:44px; text-align:center; }
+  .noise-readout{ margin:-8px 0 26px; }
+  .noise-label{
+    display:flex; justify-content:space-between;
+    font-size:15px; letter-spacing:.22em; color:var(--phosphor-dim); text-transform:uppercase;
+  }
+  #noiseCanvas{ display:block; width:100%; height:56px; margin-top:8px; background:#010a04; border:1px solid var(--hairline); }
   .alarm-count{ color:var(--ink-dim); font-size:20px; letter-spacing:.06em; }
   .wire-rule{ border:none; border-top:1px solid var(--hairline); margin:6px 28px 0; }
   .wire-list{ list-style:none; margin:0; padding:24px 28px 26px; }
@@ -215,6 +242,26 @@
                 <span class="alarm-hint" id="alarmHint">Tap to set →</span>
               </span>
             </button>
+          </div>
+          <div class="glance-row">
+            <div class="k">Noise</div>
+            <div class="noise-controls">
+              <div class="noise-modes" role="group" aria-label="Noise type">
+                <button class="noise-mode on" id="noiseOff" type="button">Off</button>
+                <button class="noise-mode" id="noiseWhite" type="button">White</button>
+                <button class="noise-mode" id="noiseBrown" type="button">Brown</button>
+              </div>
+              <div class="noise-vol">
+                <span class="lab">Vol</span>
+                <button class="noise-btn" id="noiseVolDn" type="button" aria-label="Noise volume down">−</button>
+                <span class="noise-val" id="noiseVolVal">5</span>
+                <button class="noise-btn" id="noiseVolUp" type="button" aria-label="Noise volume up">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="noise-readout">
+            <div class="noise-label"><span id="noiseState">Noise — Off</span><span id="noiseLevel"></span></div>
+            <canvas id="noiseCanvas" width="640" height="56"></canvas>
           </div>
         </div>
 
@@ -403,9 +450,14 @@
   }
 
   /* ---------- audio: the Avengers theme, synthesised ---------- */
-  /* Laurie Johnson's 1965 Avengers main theme, reproduced as a note
-     sequence and played by WebAudio voices — no audio file, no stream,
-     so it sounds offline on the tablet exactly as it does here. */
+  /* Laurie Johnson's Avengers main theme, transcribed from the published
+     theme (MIDKAR transcription by Anne Wallace) and checked against
+     Laurie Johnson's own recording: intro brass figure, driving riff,
+     main melody and harmony are the reference transcription's notes,
+     transposed to the recording's pitch (proof in the build notes);
+     the walking bass is derived from the reference chords. Played by
+     WebAudio voices — no audio file, no stream, so it sounds offline
+     on the tablet exactly as it does here. */
   var actx = null;
   function ensureAudio(){
     if(!actx){
@@ -417,30 +469,46 @@
   }
 
   var BEAT = 60/140; // jaunty tempo, ~140 bpm
-  // The tune: [midi note, length in beats] — the famous rising figure.
+  // The intro brass figure: [midi note, length in beats] (0 = a rest).
+  var INTRO = [
+    [55,.5],[60,.5],[66,1],[67,3],[0,1],
+    [67,.5],[74,.5],[78,1],[79,4]
+  ];
+  // The tune: the soaring main melody, note for note from the reference.
   var THEME = [
-    [64,.5],[67,.5],[72,.5],[76,.5],[79,1.5],[76,.5],
-    [81,1],[79,.5],[76,.5],[74,.5],[76,.5],[72,1],
-    [64,.5],[67,.5],[72,.5],[76,.5],[79,1.5],[76,.5],
-    [81,1],[84,1],[79,.5],[76,.5],[72,1],
-    [77,.5],[81,.5],[79,.5],[77,.5],[76,1],[74,1],
-    [76,.5],[79,.5],[77,.5],[76,.5],[74,1],[71,1],
-    [64,.5],[67,.5],[72,.5],[76,.5],[79,1.5],[76,.5],
-    [84,2],[79,.5],[76,.5],[72,1]
+    [79,3],[76,1],[77,1.5],[82,1.5],[86,1],[84,3],
+    [79,1],[76,1],[77,3],
+    [79,3],[76,1],[77,1.5],[82,1.5],[86,1],[88,3],
+    [84,1],[85,1],[86,3]
   ];
-  // One entry per bar: a walking bass line (four quarters) and the
-  // harpsichord chord tones plucked on the off-beats.
+  // The brass run that closes the pass.
+  var RUN = [
+    [72,.75],[74,.75],[71,.75],[72,.75],[74,.75],[71,.75],[72,.75],[74,.75],[76,2]
+  ];
+  // The driving riff: one four-beat cell, repeated under the melody.
+  var RIFF = [
+    [48,.5],[48,.5],[57,.5],[55,.5],[58,.5],[57,.5],[57,.25],[55,.25],[52,.5]
+  ];
+  // One entry per bar: a walking bass line (four quarters; 0 = rest) and
+  // the chord tones plucked on the off-beats. The harmony is the
+  // reference's own: a G pedal under the intro figure, then C major and
+  // Bb major alternating under the melody, C under the run, G to close.
   var BARS = [
+    { bass:[43,0,0,0],    chord:null },        // intro — G pedal
+    { bass:[43,0,0,0],    chord:null },
+    { bass:[43,0,0,0],    chord:null },
     { bass:[36,43,40,43], chord:[60,64,67] },  // C
-    { bass:[41,48,45,48], chord:[65,69,72] },  // F
+    { bass:[34,41,38,41], chord:[58,62,65] },  // Bb
+    { bass:[36,40,43,45], chord:[60,64,67] },  // C
+    { bass:[34,38,41,43], chord:[58,62,65] },  // Bb
     { bass:[36,43,40,43], chord:[60,64,67] },  // C
-    { bass:[36,43,48,43], chord:[60,64,67] },  // C
-    { bass:[41,48,45,48], chord:[65,69,72] },  // F
-    { bass:[43,50,47,50], chord:[67,71,74] },  // G
-    { bass:[36,43,40,43], chord:[60,64,67] },  // C
-    { bass:[36,43,40,43], chord:[60,64,67] }   // C
+    { bass:[34,41,38,41], chord:[58,62,65] },  // Bb
+    { bass:[36,40,43,46], chord:[60,64,67] },  // C
+    { bass:[34,38,41,45], chord:[58,62,65] },  // Bb
+    { bass:[36,43,36,43], chord:null },        // the run — C bass
+    { bass:[43,0,0,0],    chord:null }         // close — G pedal
   ];
-  var PASS_BEATS = 32; // 8 bars of 4 beats
+  var PASS_BEATS = 52; // 13 bars of 4 beats
 
   function midiHz(m){ return 440*Math.pow(2,(m-69)/12); }
 
@@ -469,16 +537,38 @@
   }
   function schedulePass(startAt){
     var t = startAt, i, n, dur;
+    // the intro brass figure (beats 0-12)
+    for(i=0;i<INTRO.length;i++){
+      n = INTRO[i]; dur = n[1]*BEAT;
+      if(n[0]){ voice(n[0], t, dur, "square", 0.15); voice(n[0], t, dur, "triangle", 0.10); }
+      t += dur;
+    }
+    // the main melody (beats 12-44)
+    t = startAt + 12*BEAT;
     for(i=0;i<THEME.length;i++){
       n = THEME[i]; dur = n[1]*BEAT;
       voice(n[0], t, dur, "square", 0.15);   // bright lead…
       voice(n[0], t, dur, "triangle", 0.10); // …with body underneath
       t += dur;
     }
+    // the brass run (beats 44-52)
+    t = startAt + 44*BEAT;
+    for(i=0;i<RUN.length;i++){
+      n = RUN[i]; dur = n[1]*BEAT;
+      voice(n[0], t, dur, "square", 0.13);
+      voice(n[0], t, dur, "triangle", 0.09);
+      t += dur;
+    }
+    // the driving riff, under the melody (beats 12-44)
+    for(var cell=0; cell<8; cell++){
+      var ct = startAt + (12 + cell*4)*BEAT, off = 0, r;
+      for(r=0;r<RIFF.length;r++){ pluck(RIFF[r][0], ct + off*BEAT); off += RIFF[r][1]; }
+    }
+    // bass + chord plucks, bar by bar
     for(var b=0;b<BARS.length;b++){
       var barStart = startAt + b*4*BEAT, bar = BARS[b], q, s, c;
-      for(q=0;q<4;q++) voice(bar.bass[q], barStart + q*BEAT, BEAT*0.95, "triangle", 0.20);
-      for(s=0;s<4;s++) for(c=0;c<bar.chord.length;c++) pluck(bar.chord[c], barStart + (s+0.5)*BEAT);
+      for(q=0;q<4;q++){ if(bar.bass[q]) voice(bar.bass[q], barStart + q*BEAT, BEAT*0.95, "triangle", 0.20); }
+      if(bar.chord) for(s=0;s<4;s++) for(c=0;c<bar.chord.length;c++) pluck(bar.chord[c], barStart + (s+0.5)*BEAT);
     }
   }
   function playTheme(loop){
@@ -524,6 +614,7 @@
     if(navigator.vibrate){ try{ navigator.vibrate(0); }catch(e){} }
   }
   function startRinging(){
+    noiseDuck(true);
     playTheme(true);
     if(navigator.vibrate){ try{ navigator.vibrate([400,200,400,200,400]); }catch(e){} }
   }
@@ -539,7 +630,147 @@
     ringing = false;
     document.body.classList.remove("ringing");
     stopTheme();
+    noiseDuck(false);
   }
+
+  /* ---------- noise: white / brown, generated live ---------- */
+  var NOISE_LS_KEY = "ministry-night-watch-noise";
+  var noiseState = { mode:"off", vol:5 };
+  try{
+    var nSaved = localStorage.getItem(NOISE_LS_KEY);
+    if(nSaved){
+      var nParsed = JSON.parse(nSaved);
+      if(nParsed && (nParsed.mode==="off" || nParsed.mode==="white" || nParsed.mode==="brown")
+         && typeof nParsed.vol==="number" && nParsed.vol>=1 && nParsed.vol<=10) noiseState = nParsed;
+    }
+  }catch(e){}
+  var noiseBtns = {
+    off: document.getElementById("noiseOff"),
+    white: document.getElementById("noiseWhite"),
+    brown: document.getElementById("noiseBrown")
+  };
+  var noiseVolVal = document.getElementById("noiseVolVal");
+  var noiseStateEl = document.getElementById("noiseState");
+  var noiseLevelEl = document.getElementById("noiseLevel");
+  var noiseCanvas = document.getElementById("noiseCanvas");
+  var noiseSrc = null, noiseGain = null, noiseAnalyser = null;
+  var noiseWhiteBuf = null, noiseBrownBuf = null;
+  var noiseDucked = false, noiseRAF = 0;
+
+  function saveNoise(){ try{ localStorage.setItem(NOISE_LS_KEY, JSON.stringify(noiseState)); }catch(e){} }
+  function noiseVolGain(){ return (noiseState.vol/10) * 0.55; }
+  function makeNoiseBuffers(){
+    var sr = actx.sampleRate, len = 4*sr, i;
+    noiseWhiteBuf = actx.createBuffer(1, len, sr);
+    var wd = noiseWhiteBuf.getChannelData(0);
+    for(i=0;i<len;i++) wd[i] = Math.random()*2-1;
+    noiseBrownBuf = actx.createBuffer(1, len, sr);
+    var bd = noiseBrownBuf.getChannelData(0), last = 0;
+    // brown noise proper: white noise integrated (leaky integrator), so
+    // the energy falls off with frequency as brownian noise should
+    for(i=0;i<len;i++){ var wht = Math.random()*2-1; last = (last + 0.02*wht)/1.02; bd[i] = last*3.5; }
+    // match the two buffers' loudness so switching mode is not a jump
+    function rmsOf(d){ var s=0, cnt=0; for(var j=0;j<d.length;j+=97){ s += d[j]*d[j]; cnt++; } return Math.sqrt(s/cnt); }
+    var k = rmsOf(wd) / rmsOf(bd);
+    for(i=0;i<len;i++) bd[i] *= k;
+  }
+  function noiseRamp(){
+    if(!noiseGain || !actx) return;
+    var target = (noiseState.mode==="off" || noiseDucked) ? 0 : noiseVolGain();
+    noiseGain.gain.cancelScheduledValues(actx.currentTime);
+    noiseGain.gain.setTargetAtTime(target, actx.currentTime, 0.25);
+  }
+  function noiseStart(){
+    if(noiseState.mode==="off") return;
+    if(!ensureAudio()) return;
+    if(!noiseWhiteBuf) makeNoiseBuffers();
+    if(noiseSrc){ noiseRamp(); noiseDrawStart(); return; }
+    noiseSrc = actx.createBufferSource();
+    noiseSrc.buffer = noiseState.mode==="brown" ? noiseBrownBuf : noiseWhiteBuf;
+    noiseSrc.loop = true;
+    noiseGain = actx.createGain(); noiseGain.gain.value = 0;
+    noiseAnalyser = actx.createAnalyser(); noiseAnalyser.fftSize = 1024;
+    noiseSrc.connect(noiseGain); noiseGain.connect(noiseAnalyser); noiseAnalyser.connect(actx.destination);
+    noiseSrc.start();
+    noiseRamp();
+    noiseDrawStart();
+  }
+  function noiseRebuild(){ // mode changed while running: swap the buffer
+    if(noiseSrc){ try{ noiseSrc.stop(); }catch(e){} noiseSrc = null; }
+    if(noiseGain){ try{ noiseGain.disconnect(); }catch(e){} noiseGain = null; noiseAnalyser = null; }
+    noiseStart();
+  }
+  function noiseRender(){
+    noiseBtns.off.classList.toggle("on", noiseState.mode==="off");
+    noiseBtns.white.classList.toggle("on", noiseState.mode==="white");
+    noiseBtns.brown.classList.toggle("on", noiseState.mode==="brown");
+    noiseVolVal.textContent = noiseState.vol;
+    if(noiseState.mode==="off"){ noiseStateEl.textContent = "Noise — Off"; noiseLevelEl.textContent = ""; }
+    else noiseStateEl.textContent = "Noise — " + noiseState.mode.toUpperCase() + (noiseDucked ? " · Ducked — Alarm" : " · On");
+  }
+  function noiseSetMode(mode){
+    noiseState.mode = mode; saveNoise(); noiseRender();
+    if(mode==="off"){
+      noiseRamp();
+      if(noiseSrc){ var s = noiseSrc; noiseSrc = null; setTimeout(function(){ try{ s.stop(); }catch(e){} }, 600); }
+      noiseDrawFlat();
+    } else if(noiseSrc) noiseRebuild();
+    else noiseStart();
+  }
+  function noiseDuck(on){ // the alarm cuts through: noise ducks while it rings
+    if(noiseDucked === on) return;
+    noiseDucked = on;
+    noiseRamp(); noiseRender();
+  }
+  noiseBtns.off.addEventListener("click", function(){ noiseSetMode("off"); });
+  noiseBtns.white.addEventListener("click", function(){ noiseSetMode("white"); });
+  noiseBtns.brown.addEventListener("click", function(){ noiseSetMode("brown"); });
+  document.getElementById("noiseVolDn").addEventListener("click", function(){
+    noiseState.vol = Math.max(1, noiseState.vol-1); saveNoise(); noiseRender(); noiseRamp();
+  });
+  document.getElementById("noiseVolUp").addEventListener("click", function(){
+    noiseState.vol = Math.min(10, noiseState.vol+1); saveNoise(); noiseRender(); noiseRamp();
+  });
+  // A saved noise setting starts on the first tap anywhere — autoplay rules
+  // keep all audio silent until then; the same tap takes the fullscreen.
+  document.addEventListener("pointerdown", function(){
+    if(noiseState.mode!=="off" && !noiseSrc) noiseStart();
+  }, true);
+
+  /* readout: a small, dim trace of the actual noise signal, tapped from
+     the real chain through the analyser — what it shows is what is playing */
+  function noiseDrawFlat(){
+    if(noiseRAF){ cancelAnimationFrame(noiseRAF); noiseRAF = 0; }
+    var c2 = noiseCanvas.getContext("2d"), W = noiseCanvas.width, H = noiseCanvas.height;
+    c2.fillStyle = "#010a04"; c2.fillRect(0,0,W,H);
+    c2.strokeStyle = "rgba(61,255,142,0.28)"; c2.lineWidth = 1;
+    c2.beginPath(); c2.moveTo(0, H/2); c2.lineTo(W, H/2); c2.stroke();
+  }
+  function noiseDrawStart(){
+    if(noiseRAF || noiseState.mode==="off" || !noiseAnalyser) return;
+    var c2 = noiseCanvas.getContext("2d"), W = noiseCanvas.width, H = noiseCanvas.height;
+    var data = new Uint8Array(noiseAnalyser.fftSize);
+    var frame = function(){
+      noiseRAF = 0;
+      if(noiseState.mode==="off" || !noiseAnalyser){ noiseDrawFlat(); return; }
+      noiseAnalyser.getByteTimeDomainData(data);
+      c2.fillStyle = "#010a04"; c2.fillRect(0,0,W,H);
+      c2.strokeStyle = "rgba(61,255,142,0.55)"; c2.lineWidth = 1.5;
+      c2.beginPath();
+      var step = Math.floor(data.length/W), sum = 0, x2, v;
+      for(x2=0;x2<W;x2++){
+        v = data[x2*step]/255;
+        sum += (v-0.5)*(v-0.5);
+        if(x2===0) c2.moveTo(x2, v*H); else c2.lineTo(x2, v*H);
+      }
+      c2.stroke();
+      noiseLevelEl.textContent = "Level " + Math.round(Math.sqrt(sum/W)*200) + "%";
+      noiseRAF = requestAnimationFrame(frame);
+    };
+    noiseRAF = requestAnimationFrame(frame);
+  }
+  noiseRender();
+  noiseDrawFlat();
 
   /* ---------- wake lock ---------- */
   var wakeLock = null;
