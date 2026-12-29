@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v39-20261229a">
+<meta name="newton-version" content="v41-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -4315,6 +4315,7 @@ body.nav-turn-on #pipBay{z-index:30}
 <script src="world-coast.js"></script>
 <script src="tle-snapshot.js"></script>
 <script src="cameras-data.js"></script>
+<script src="env-pack.js"></script>
 <script>
 (function(){
   "use strict";
@@ -6028,7 +6029,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v39-20261229a";
+  var NEWTON_VERSION="v41-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -11783,6 +11784,332 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       getProj:function(){ return {sx:carSX, sy:carSY, dep:carDEP}; }};
   }
 
+  /* ================= LOCATION-AWARE ATTRACT ENVIRONMENT —
+     the five-scene horizon (v40 — Steed's build order, 29 Dec
+     2026; design: location-attract-design.md Part A + the
+     Chair's decisions) =================
+     A thin offline classifier watches the tablet's own GNSS
+     (the Geolocation API — design A1, route 1) and answers one
+     question: what sort of place is Newton in? Its answer is a
+     SCENE — one of the Chair's five — expressed as 36 city
+     weights, one per 10° of bearing around the car in the
+     direction of travel (bin 0 = dead ahead, bearings increase
+     to the car's LEFT, matching the screensaver world's own
+     axes: +x ahead, +y to the left). The screensaver's horizon
+     city and its countryside trees read these weights every
+     frame and crossfade toward them (eased in ssFrame, ~25 s
+     class), so the horizon breathes between scenes; it never
+     cuts, and the car, the road and the orbit are untouched —
+     the scenery serves the car.
+     The five scenes: CITY (inside a settlement: weights all 1)
+     · LEAVING (the place just left, painted behind, fading with
+     the miles) · BETWEEN (settlements painted in their true
+     sectors, country at the sides) · APPROACHING (a settlement
+     ahead within ~8 km and closing: its sector strengthens as
+     it nears) · COUNTRYSIDE (nothing within its reach — a
+     size-scaled 4 km + 2.5× radius, ~15 km for a city, ~5 km
+     for a village: no city at all — trees instead).
+     The classifier NEVER draws and NEVER guesses. With no
+     position it holds the last true thing it knew — a restored
+     last-known state, else the v39 static ring (weights all 1)
+     — labelled HELD, source "none": the board never pretends
+     to know where it is when it doesn't. Anti-flap, per design
+     A2: re-evaluate at most every 500 m travelled or 60 s; a
+     new scene must win two consecutive evaluations before it is
+     adopted (geometry WITHIN an adopted scene still refreshes
+     every evaluation, so sectors narrow and strengthen as you
+     drive); within ±750 m of a settlement's edge the current
+     scene is held outright.
+     Data: env-pack.js — OSM settlement points for the board's
+     east-midlands region (Leicestershire + the road-test
+     counties), radii population-scaled defaults per A2,
+     38.6 KB baked. If the pack is absent the classifier stays
+     inert and the ring stands (hasPack:false). The design's
+     coarse land-use raster is NOT baked: the boundary band
+     does its fringe work, and the pack stays points-only.
+     Position sources feed one internal object and are
+     interchangeable (A1): the tablet's GNSS via watchPosition
+     (source "gnss"), or NEWTON_ENV.inject({...}) — the test
+     harness drives it that way, and the phone-relay fallback
+     (A1 route 2) will feed it the same way when built.
+     Last-known state persists in localStorage (A4) and is
+     restored on a cold start rather than defaulting.
+     EVENTS — the contract Welcome Moments consume in their
+     own build (NOT built here): on adoption the classifier
+     emits entered(place) / exited(place) with
+     place={name,lat,lon,radiusM}, and classChanged({from,to,
+     place}). Subscribe via NEWTON_ENV.on(type,fn), listen for
+     the window CustomEvents "newton:entered" /
+     "newton:exited" / "newton:classChanged", or read the
+     capped log (100) at NEWTON_ENV.events. */
+  var NEWTON_ENV=(function(){
+    var BINS=36, LS_KEY="newton-env-v1";
+    var pack=(typeof window!=="undefined"&&window.NEWTON_ENV_PACK)
+             ||null;
+    var settlements=pack?pack.settlements:[];
+    var pos=null, lastPos=null, lastHeading=0;
+    var lastEvalAt=0, distSinceEval=0, prevEdge={};
+    var scene="HELD", place=null, insidePlace=null;
+    var candScene=null, candBins=null, candCount=0;
+    var exitInfo=null;               /* {place, dist} — LEAVING */
+    var geoError=null;
+    var targetBins=[], curBins=[], i;
+    for(i=0;i<BINS;i++){ targetBins.push(1); curBins.push(1); }
+    var listeners={}, evLog=[];
+
+    function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+    function pub(s){ return s?{name:s.name, lat:s.lat, lon:s.lon,
+                               radiusM:s.radiusM}:null; }
+    function emit(type,detail){
+      var ev={type:type, at:new Date().toISOString(),
+              detail:detail||{}};
+      evLog.push(ev); if(evLog.length>100)evLog.shift();
+      var fns=(listeners[type]||[]).slice(), j;
+      for(j=0;j<fns.length;j++){ try{ fns[j](ev); }catch(e){} }
+      try{ window.dispatchEvent(new CustomEvent("newton:"+type,
+             {detail:detail||{}})); }catch(e){}
+    }
+    function distM(a,b){
+      var p1=a.lat*Math.PI/180, p2=b.lat*Math.PI/180,
+          dp=(b.lat-a.lat)*Math.PI/180,
+          dl=(b.lon-a.lon)*Math.PI/180,
+          h=Math.sin(dp/2)*Math.sin(dp/2)
+           +Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+      return 2*6371000*Math.asin(Math.min(1,Math.sqrt(h)));
+    }
+    function bearingDeg(a,b){
+      var p1=a.lat*Math.PI/180, p2=b.lat*Math.PI/180,
+          dl=(b.lon-a.lon)*Math.PI/180,
+          y=Math.sin(dl)*Math.cos(p2),
+          x=Math.cos(p1)*Math.sin(p2)
+           -Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+      return (Math.atan2(y,x)*180/Math.PI+360)%360;
+    }
+    /* compass relative bearing: 0 ahead, + right, ±180 behind */
+    function relBrg(p,s,heading){
+      var rb=bearingDeg(p,s)-heading;
+      return ((rb+540)%360)-180;
+    }
+    function binsFromLobes(lobes){
+      var bins=[], b, j;
+      for(b=0;b<BINS;b++)bins.push(0);
+      for(j=0;j<lobes.length;j++){
+        var L=lobes[j], centre=-L.rel;   /* to scene deg: + = left */
+        for(b=0;b<BINS;b++){
+          var phi=b*10, d=Math.abs(((phi-centre+540)%360)-180);
+          if(d<L.half){
+            var v=L.strength*(0.5+0.5*Math.cos(Math.PI*d/L.half));
+            if(v>bins[b])bins[b]=v;
+          }
+        }
+      }
+      return bins;
+    }
+    function fillBins(v){
+      var bins=[]; for(var b=0;b<BINS;b++)bins.push(v); return bins;
+    }
+    function rawEval(p){
+      var near=[], j, s, d;
+      for(j=0;j<settlements.length;j++){
+        s=settlements[j];
+        d=distM(p,{lat:s[1],lon:s[2]});
+        near.push({name:s[0], lat:s[1], lon:s[2], radiusM:s[3],
+                   dist:d, edge:d-s[3]});
+      }
+      near.sort(function(a,b){ return a.edge-b.edge; });
+      var n0=near[0];
+      /* boundary band (A2): within ±750 m of the governing
+         settlement's edge the current scene is held outright */
+      if(n0&&Math.abs(n0.edge)<750)return {hold:true, near:near};
+      var heading=lastHeading;
+      function lobeFor(st,strength){
+        var half=clamp(Math.atan2(st.radiusM,Math.max(st.dist,1))
+                       *180/Math.PI,13,75);
+        return {rel:relBrg(p,st,heading), half:half,
+                strength:strength};
+      }
+      if(n0&&n0.edge<0){
+        return {scene:"CITY", place:pub(n0), inside:pub(n0),
+                bins:fillBins(1), near:near};
+      }
+      var lobes=[], exitLobe=null, aheadLobe=false,
+          behindLobe=false, approaching=null;
+      var exitedName=(exitInfo&&exitInfo.dist<3000)
+                     ?exitInfo.place.name:null;
+      if(exitedName){
+        for(j=0;j<near.length;j++)if(near[j].name===exitedName){
+          if(near[j].edge>0){
+            exitLobe=lobeFor(near[j],
+              clamp(1.05-exitInfo.dist/3000,0.15,1));
+            lobes.push(exitLobe); behindLobe=true;
+          }
+          break;
+        }
+      }
+      for(j=0;j<near.length&&j<60;j++){
+        s=near[j];
+        if(exitedName&&s.name===exitedName)continue;
+        var rb=relBrg(p,s,heading);
+        if(s.edge<8000&&Math.abs(rb)<=75&&s.radiusM>=850
+           &&prevEdge[s.name]!==undefined
+           &&s.edge<prevEdge[s.name]-25)approaching=s;
+        /* a place paints the horizon within a reach scaled to
+           its size — 4 km + 2.5× its radius: a city reaches
+           ~15 km, a village ~5 km, so the Vale's villages do
+           not turn open country into a ring of towns */
+        var reach=4000+2.5*s.radiusM;
+        if(s.edge>=reach)continue;
+        var str=(s===approaching)
+          ?clamp(1.1-s.edge/8000,0.25,1)
+          :clamp(1.05-s.edge/reach,0.22,0.95);
+        lobes.push(lobeFor(s,str));
+        if(Math.abs(rb)<=70)aheadLobe=true;
+        if(Math.abs(rb)>=110)behindLobe=true;
+      }
+      var sc;
+      if(!lobes.length)sc="COUNTRYSIDE";
+      else if(exitLobe&&exitInfo.dist<1500&&!approaching)
+        sc="LEAVING";
+      else if(approaching)sc="APPROACHING";
+      else if(aheadLobe&&behindLobe)sc="BETWEEN";
+      else if(exitLobe)sc="LEAVING";
+      else sc="BETWEEN";
+      return {scene:sc, place:pub(n0), inside:null,
+              bins:lobes.length?binsFromLobes(lobes):fillBins(0),
+              near:near};
+    }
+    function persist(){
+      try{
+        localStorage.setItem(LS_KEY,JSON.stringify({
+          scene:scene, place:place, inside:insidePlace,
+          lat:pos?pos.lat:null, lon:pos?pos.lon:null,
+          at:Date.now()}));
+      }catch(e){}
+    }
+    function adopt(raw){
+      var wasIn=insidePlace?insidePlace.name:null,
+          nowIn=raw.inside?raw.inside.name:null, from=scene;
+      if(wasIn&&wasIn!==nowIn){
+        emit("exited",{place:insidePlace});
+        exitInfo={place:insidePlace, dist:0};
+      }
+      if(nowIn&&nowIn!==wasIn)emit("entered",{place:raw.inside});
+      if(nowIn)exitInfo=null;
+      insidePlace=raw.inside||null;
+      scene=raw.scene; place=raw.place||place;
+      targetBins=raw.bins;
+      candScene=null; candBins=null; candCount=0;
+      if(from!==scene)
+        emit("classChanged",{from:from, to:scene, place:place});
+      persist();
+    }
+    function evaluate(){
+      if(!settlements.length||!pos)return;
+      var raw=rawEval(pos), j;
+      for(j=0;j<raw.near.length;j++)
+        prevEdge[raw.near[j].name]=raw.near[j].edge;
+      if(raw.hold){ candScene=null; candBins=null; candCount=0;
+        return; }
+      var rawIn=raw.inside?raw.inside.name:null,
+          curIn=insidePlace?insidePlace.name:null;
+      if(raw.scene===scene){
+        /* same scene: geometry refreshes at once — sectors
+           narrow and strengthen as you drive — and an inside
+           place change under an unchanged CITY is adopted for
+           the events' sake */
+        targetBins=raw.bins;
+        if(rawIn!==curIn)adopt(raw);
+        candScene=null; candBins=null; candCount=0;
+        return;
+      }
+      if(candScene===raw.scene){ candCount++; candBins=raw.bins; }
+      else{ candScene=raw.scene; candBins=raw.bins; candCount=1; }
+      if(candCount>=2)adopt(raw);
+    }
+    function onPosition(p){
+      var np={lat:+p.lat, lon:+p.lon,
+        heading:(p.heading===null||p.heading===undefined
+                 ||isNaN(p.heading))?null:+p.heading,
+        speed:(p.speed===null||p.speed===undefined||isNaN(p.speed))
+              ?null:+p.speed,
+        accuracy:(p.accuracy===null||p.accuracy===undefined)
+                 ?null:+p.accuracy,
+        source:p.source||"inject", at:Date.now()};
+      if(!isFinite(np.lat)||!isFinite(np.lon))return;
+      if(np.heading!==null)lastHeading=np.heading;
+      if(lastPos){
+        var seg=distM(lastPos,np);
+        distSinceEval+=seg;
+        if(exitInfo)exitInfo.dist+=seg;
+      }
+      lastPos=np; pos=np;
+      var now=Date.now();
+      if(!lastEvalAt||distSinceEval>=500||now-lastEvalAt>=60000){
+        lastEvalAt=now; distSinceEval=0; evaluate();
+      }
+    }
+    /* restore the last-known state (A4) rather than defaulting */
+    try{
+      var saved=JSON.parse(localStorage.getItem(LS_KEY)||"null");
+      if(saved&&saved.scene&&saved.scene!=="HELD"){
+        scene=saved.scene; place=saved.place||null;
+        insidePlace=saved.inside||null;
+        var canon={CITY:fillBins(1), COUNTRYSIDE:fillBins(0),
+          LEAVING:binsFromLobes([{rel:180,half:55,strength:0.8}]),
+          BETWEEN:binsFromLobes([{rel:0,half:45,strength:0.8},
+                                 {rel:180,half:45,strength:0.8}]),
+          APPROACHING:binsFromLobes([{rel:0,half:40,
+                                      strength:0.7}])};
+        if(canon[scene]){ targetBins=canon[scene];
+          curBins=targetBins.slice(); }
+      }
+    }catch(e){}
+    /* position, route 1: the tablet's own GNSS (A1) */
+    try{
+      if(navigator.geolocation&&navigator.geolocation.watchPosition){
+        navigator.geolocation.watchPosition(function(g){
+          var c=g.coords||{};
+          onPosition({lat:c.latitude, lon:c.longitude,
+            heading:c.heading, speed:c.speed,
+            accuracy:c.accuracy, source:"gnss"});
+        },function(err){ geoError=err?err.code:null; },
+        {enableHighAccuracy:true, maximumAge:30000,
+         timeout:27000});
+      }
+    }catch(e){}
+    var api={
+      version:"v40",
+      on:function(t,f){ (listeners[t]=listeners[t]||[]).push(f); },
+      inject:function(p){ if(p)onPosition(p); },
+      events:evLog,
+      tick:function(dt){
+        var k=1-Math.exp(-dt/7.5), j, d;
+        for(j=0;j<BINS;j++){
+          d=targetBins[j]-curBins[j];
+          curBins[j]=Math.abs(d)<0.0005?targetBins[j]
+                                       :curBins[j]+d*k;
+        }
+      },
+      snap:function(){ curBins=targetBins.slice(); },
+      cityWeightAt:function(phiDeg){
+        var x=(((phiDeg%360)+360)%360)/10,
+            i0=Math.floor(x)%BINS, i1=(i0+1)%BINS, f=x-Math.floor(x),
+            c=0.5-0.5*Math.cos(Math.PI*f);
+        return curBins[i0]*(1-c)+curBins[i1]*c;
+      },
+      bins:function(){ return curBins.slice(); },
+      targetBins:function(){ return targetBins.slice(); },
+      state:function(){
+        return {scene:scene, place:place, inside:insidePlace,
+          position:pos, source:pos?pos.source:"none",
+          hasPack:!!pack, settlements:settlements.length,
+          geoError:geoError, exitDist:exitInfo?exitInfo.dist:null};
+      }
+    };
+    if(typeof window!=="undefined")window.NEWTON_ENV=api;
+    return api;
+  })();
+
   /* ================= SCREENSAVER — the CAR window, full-screen
      (Steed, 29 Dec 2026) =================
      Not a novelty mode and not a film: this is the board's own 3D
@@ -12053,6 +12380,14 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         prof:Math.floor(rnd()*4) });
     }
   }
+  /* the environment's say in the skyline (v40): how much city
+     stands at a world bearing, 0..1. Without the classifier the
+     answer is the v39 ring entire: 1 everywhere. */
+  function ssEnvCityW(phiDeg){
+    if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
+      return NEWTON_ENV.cityWeightAt(phiDeg);
+    return 1;
+  }
   function ssDrawCity(ctx){
     if(!ssCity)ssMakeCity();
     ctx.lineWidth=1.1;
@@ -12066,7 +12401,9 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
          the span's end — it would fade the town to nothing.
          The ridges' own treatment instead: a steady, quiet
          half-strength line. */
-      ctx.strokeStyle="rgba(61,255,142,0.50)";
+      var ssWgt=ssEnvCityW(b.a*180/Math.PI);
+      if(ssWgt<0.02)continue;
+      ctx.strokeStyle="rgba(61,255,142,"+(0.50*ssWgt).toFixed(3)+")";
       var h=b.h;
       ssLine3(ctx,lx,ly,0,rx,ry,0);             /* base */
       if(b.prof===0){                            /* flat */
@@ -12091,6 +12428,72 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         ssLine3(ctx,lx,ly,0,lx,ly,h);
         ssLine3(ctx,lx,ly,h,rx,ry,h*0.72);
         ssLine3(ctx,rx,ry,h*0.72,rx,ry,0);
+      }
+    }
+  }
+  /* ----- COUNTRYSIDE TREES (v40) — the other half of the
+     horizon. Where the city is not, the country is: a sparse
+     ring of line-drawn trees in the same phosphor discipline —
+     trunk, two branches, and a canopy drawn as two crossed
+     jittered outlines (the wireframe idiom the car itself is
+     drawn in, so the tree reads from every orbit angle),
+     nothing filled — standing on the ground plane at
+     55–125 m, seeded once so they are a place, not wallpaper
+     (design A3). Never on the road: any seed that lands
+     within 8 m of the road's band is re-thrown. Each tree's
+     strength is the COMPLEMENT of the city weight at its
+     bearing (NEWTON_ENV.cityWeightAt), eased by the same
+     crossfade, so as a town's sector rises the trees in it
+     quietly give way, and as it falls they return. Drawn
+     with the city, before the near grid, so the field stays
+     in front of them. ----- */
+  var ssTrees=null;
+  function ssMakeTrees(){
+    ssTrees=[]; var seed=1357911;
+    function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff;
+      return seed/0x7fffffff; }
+    var tries=0;
+    while(ssTrees.length<26&&tries<400){
+      tries++;
+      var a=rnd()*Math.PI*2, r=55000+rnd()*70000;
+      var x=r*Math.cos(a), y=r*Math.sin(a);
+      if(Math.abs(y-SS_ROAD_CY)<8000)continue;  /* never on the road */
+      var jit=[], j;
+      for(j=0;j<9;j++)jit.push(0.78+rnd()*0.44);
+      ssTrees.push({a:a, x:x, y:y,
+        h:5200+rnd()*3800,            /* 5.2–9.0 m of line */
+        cr:2500+rnd()*1800,           /* canopy radius */
+        lean:(rnd()-0.5)*1000, jit:jit});
+    }
+  }
+  function ssDrawTrees(ctx){
+    if(!ssTrees)ssMakeTrees();
+    ctx.lineWidth=1.1;
+    for(var i=0;i<ssTrees.length;i++){
+      var t=ssTrees[i];
+      var wgt=1-ssEnvCityW(t.a*180/Math.PI);
+      if(wgt<0.03)continue;
+      var dep=ssCam(t.x,t.y,0).dep, df=ssFade(dep)+0.25;
+      if(df>1)df=1;
+      ctx.strokeStyle="rgba(61,255,142,"+(0.52*wgt*df).toFixed(3)+")";
+      var bx=t.x, by=t.y, top=t.h*0.52, cxm=bx+t.lean, cz=t.h*0.80,
+          j, an, jr, vx, vy, vz, px, py, pz;
+      ssLine3(ctx,bx,by,0,bx+t.lean*0.35,by,top);            /* trunk */
+      ssLine3(ctx,bx+t.lean*0.35,by,top,cxm-t.cr*0.55,by,cz); /* branch */
+      ssLine3(ctx,bx+t.lean*0.35,by,top,cxm+t.cr*0.55,by,cz); /* branch */
+      for(var plane=0;plane<2;plane++){          /* crossed canopy */
+        px=null;
+        for(j=0;j<=9;j++){
+          an=j/9*Math.PI*2; jr=t.jit[j%9];
+          if(plane===0){
+            vx=cxm+Math.cos(an)*t.cr*jr; vy=by;
+          }else{
+            vx=cxm; vy=by+Math.cos(an)*t.cr*jr;
+          }
+          vz=cz+Math.sin(an)*t.cr*0.82*jr;
+          if(j>0)ssLine3(ctx,px,py,pz,vx,vy,vz);
+          px=vx; py=vy; pz=vz;
+        }
       }
     }
   }
@@ -12133,6 +12536,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
        drawn before the near grid so the field stays in front
        of the town, never the other way round */
     if(SS_CITY)ssDrawCity(ctx);
+    if(SS_CITY)ssDrawTrees(ctx);
     /* ground grid: longitudinal lines, fixed in y */
     ctx.lineWidth=1;
     for(i=0;i<SS_GRID_Y.length;i++){
@@ -12325,6 +12729,8 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     var dt=ssLastTs?Math.min(0.1,(ts-ssLastTs)/1000):0.016;
     ssLastTs=ts; ssT+=dt;
     ssViewTick(dt);
+    if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
+      NEWTON_ENV.tick(dt);   /* the horizon crossfade (v40) */
     var wr=carDriveOn?carWheelRate():(SS_SPEED_MS/0.315);
     if(wr>0){
       carWheelAng=(carWheelAng+wr*dt)%(Math.PI*2);
@@ -12387,6 +12793,10 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     if(ssActive||!ssEl)return;
     ssActive=true; window.__ssOn=true;
     ssProgAtEntry=(typeof current!=="undefined")?current:null;
+    if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
+      NEWTON_ENV.snap();   /* entering shows the current scene
+                              at once; transitions are for the
+                              drive, not for the door (v40) */
     ssSavedHighlight=carHighlight; carHighlight=-1;
     ssView.mode="drift"; ssView.zoom=1;
     ssView.zoomX=null; ssView.zoomY=null;
@@ -12584,7 +12994,11 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
               document.webkitFullscreenElement),
         fsOwned:ssFsOwned,
         fit:ssFit?{s:ssFit.s, ox:ssFit.ox, oy:ssFit.oy}:null,
-        horizon:(ssActive&&ssFit)?ssHorizonY():null};
+        horizon:(ssActive&&ssFit)?ssHorizonY():null,
+        env:(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
+            ?NEWTON_ENV.state():null,
+        bins:(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
+             ?NEWTON_ENV.bins():null};
     };
     var q=window.location.search||"";
     if(/[?&](screensaver|attract)(=|&|$)/.test(q))ssEnter();
@@ -16351,7 +16765,14 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       for(var i=lo;i<=hi;i++){ sum+=freq[i]; cnt++; }
       return cnt?(sum/cnt)/255:0;
     }
-    var vbLvl=[0,0,0], vbRel=[0.055,0.10,0.17], vbPageLive=false;
+    /* vbRel — the rack's release per band (v41: quickened
+       from [0.055,0.10,0.17] toward GPT's half-second rest
+       target; Claude's v1.1 tests put most of the old ~0.8 s
+       tail in this fade. Attack is unchanged, and the low
+       band still releases slowest, so speech reads as
+       movement rather than steps while silence comes to
+       rest in roughly a quarter of a second.) */
+    var vbLvl=[0,0,0], vbRel=[0.10,0.16,0.26], vbPageLive=false;
     /* the feed's synthetic pulse (VOICEBOX LISTENER): while
        the feed says the far end is speaking, a syllabic
        envelope — swells and gaps, the mid band carrying,
@@ -17244,7 +17665,7 @@ window.newtonVoiceMeter=(function(){
 (function(){
 "use strict";
 var m=window.newtonVoiceMeter; if(!m||!m.state)return;
-var URL_="ws://127.0.0.1:8787", own=m.state, last=null, q=[], off=null, HOLD=90, ws=null, want=false, count=0;
+var URL_="ws://127.0.0.1:8787", own=m.state, last=null, q=[], off=null, HOLD=90, ws=null, want=false, count=0, st="", seen=0;
 function clamp(v){ v=Number(v); return isFinite(v)?Math.max(0,Math.min(1,v)):0; }
 /* b = [low, mid, high], each 0 to 1. t = sender's clock in ms, optional.
    With t, levels are replayed at their original spacing, HOLD ms behind the
@@ -17262,7 +17683,7 @@ function play(){
 }
 m.state=function(){
   play();
-  if(last&&Date.now()-last.at<700){
+  if(last&&Date.now()-last.at<400&&st!=="lost"){
     var top=Math.max(last.b[0],last.b[1],last.b[2]);
     return {on:true,live:top>0.04,at:last.at,frames:count,level:top,bands:last.b,armed:true,note:"",source:"WIRE"};
   }
@@ -17271,59 +17692,62 @@ m.state=function(){
 function connect(){ /* call from a tap: Chrome may ask permission */
   want=true; if(ws)return; q=[]; off=null;
   try{ ws=new WebSocket(URL_); }catch(e){ ws=null; return; }
-  ws.onmessage=function(e){ try{ var d=JSON.parse(e.data); feed(d.b,d.t); }catch(x){} };
-  ws.onclose=function(){ ws=null; if(want)setTimeout(connect,2000); };
+  ws.onmessage=function(e){ try{ var d=JSON.parse(e.data); st=String(d.st||""); seen=Date.now(); feed(d.b,d.t); }catch(x){} };
+  ws.onclose=function(){ ws=null; q=[]; off=null; if(want)setTimeout(connect,2000); };
 }
 function disconnect(){ want=false; if(ws)ws.close(); }
+/* THE WIRE KEY. Its own button, kept apart from the microphone meter:
+   opening the wire closes the meter, because a live microphone on this
+   tablet could take the call's. Remembered, so it reconnects next time. */
+var LS="newton-voicewire-v1", row=document.getElementById("vmKeyRow"), key=null;
+function save(v){ try{ localStorage.setItem(LS,v?"1":"0"); }catch(e){} }
+function paint(){
+  if(!key)return; var open=!!ws&&ws.readyState===1;
+  var t="VOICE WIRE \u00b7 "+(!want?"OFF":!open?"WAITING FOR VOICE TAP":Date.now()-seen>1500?"APP NOT RESPONDING":st==="lost"?"SOUND LOST \u2014 RESTART VOICE TAP":st==="mixed"?"LIVE \u00b7 MUSIC TOO":st==="live"?"LIVE":"CONNECTED \u00b7 QUIET");
+  if(key.textContent!==t)key.textContent=t;
+  key.style.color=!want?"":open&&st!=="lost"&&Date.now()-seen<=1500?"#ff8a5c":"#ffc46b"; key.setAttribute("aria-pressed",want?"true":"false");
+}
+if(row){
+  var mk=document.getElementById("vmArmKey"); key=document.createElement("button");
+  key.type="button"; key.id="vwKey";
+  key.style.cssText="flex:1 1 auto;font:inherit;font-size:max(12px,.78cqw);letter-spacing:.2em;color:rgba(125,255,184,.8);background:transparent;border:0;min-height:44px;padding:.5cqh .4cqw;cursor:pointer;pointer-events:auto";
+  row.insertBefore(key,mk||null);
+  key.addEventListener("click",function(){
+    if(want){ save(false); disconnect(); } else { if(m.disarm)m.disarm(); save(true); connect(); } paint(); });
+  setInterval(paint,500);
+  try{ if(localStorage.getItem(LS)==="1"){ if(m.disarm)m.disarm(); connect(); } }catch(e){}
+  paint();
+}
 window.newtonVoiceWire={connect:connect,disconnect:disconnect,feed:feed,
   status:function(){ return {open:!!ws&&ws.readyState===1,messages:count,last:last}; }};
 })();
-
-/* ===== NEWTON VOICE BRIDGE — board glue (v39) =====
-   The bridge above is Claude's, verbatim (Round 3, 29 Dec
-   2026): it owns the socket, the timestamped replay and the
-   meter-interface override. This glue owns only WHEN the
-   board asks it to listen, under two rules:
-   (1) THE METER KEY REMAINS THE CONTROL — a tap on it is a
-   fresh instruction to listen and resets the backoff below;
-   it also arms the meter itself, exactly as before.
-   (2) AN ABSENT BRIDGE COSTS THE BOARD NOTHING — if the
-   socket has never opened, the glue stands the bridge's own
-   2 s retry down after a few seconds and re-probes on a
-   widening ladder (30 s, doubling to 4 min), so a missing
-   bridge is a handful of refused handshakes, never a
-   console full of them. Once the bridge has opened even
-   once, the glue steps aside for good: a bridge that
-   exists and drops is re-found by the bridge's own retry,
-   at its own cadence. Nothing here reads levels, and
-   nothing here can throw: every call is guarded. */
+/* ===== NEWTON VOICE BRIDGE — board glue (v41) =====
+   Bridge v1.1 owns the wire's intent: its own VOICE WIRE
+   key, its own remembered preference, its own reconnect
+   every two seconds. So this glue does none of what the
+   v39 glue did — no probing on load, no re-probe on the
+   meter key, no stand-down ladder; an unarmed wire costs
+   the board nothing because it is never chased. One job
+   remains, the mirror of the bridge's own law: the bridge
+   closes the meter when the wire opens (a live microphone
+   on this tablet could take the call's), and the board
+   closes the wire when the meter is opened by hand, so
+   the two never drive at once in either direction. It
+   acts through the wire key's own click, so the bridge's
+   remembered preference and paint remain the bridge's
+   own. The listener sits on the key row in the capture
+   phase, ahead of the meter key's own handler. Nothing
+   here reads levels, and nothing here can throw. */
 (function(){
   "use strict";
-  var wire=window.newtonVoiceWire; if(!wire)return;
-  var opened=false, since=Date.now(), waitUntil=0, backoff=30000;
-  function probe(){ since=Date.now(); waitUntil=0;
-    try{ wire.connect(); }catch(e){} }
-  probe();
-  var key=document.getElementById("vmArmKey");
-  if(key)key.addEventListener("click",function(){ backoff=30000; probe(); });
-  setInterval(function(){
-    var st; try{ st=wire.status(); }catch(e){ return; }
-    if(st&&(st.open||st.messages>0)){ opened=true; return; }
-    if(opened)return;
-    var now=Date.now();
-    if(waitUntil){
-      if(now>=waitUntil){ probe(); return; }
-      /* stand the bridge's retry down for the whole wait:
-         a retry the bridge scheduled just before the
-         stand-down can re-fire once on its own, and a
-         disconnect that lands while its socket is still
-         connecting is what breaks that chain for good */
-      try{ wire.disconnect(); }catch(e){}
-      return;
+  var row=document.getElementById("vmKeyRow"); if(!row)return;
+  row.addEventListener("click",function(e){
+    if(!e||!e.target||e.target.id!=="vmArmKey")return;
+    var wk=document.getElementById("vwKey");
+    if(wk&&wk.getAttribute("aria-pressed")==="true"){
+      try{ wk.click(); }catch(x){}
     }
-    if(now-since>6000){ try{ wire.disconnect(); }catch(e){}
-      waitUntil=now+backoff; backoff=Math.min(backoff*2,240000); }
-  },250);
+  },true);
 })();
 /* ===== END NEWTON VOICE BRIDGE GLUE ===== */
 
