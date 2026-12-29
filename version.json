@@ -1,6 +1,6 @@
 {
-  "version": "v47-20261229a",
-  "revision": "048bf711b260",
-  "previous": "v46-20261229a",
-  "acceptance": "Audit Item 01 (remainder) — reliable entry & honest states: bounded feed wait with ENTER WITHOUT FEED (session marked DEGRADED / NO FEED, contacts gate untouched), build stamp single-sourced from NEWTON_VERSION + source revision, weather refusal honest (never NaN), 'Newton, signals' wired, satellite loading/timeout/snapshot states, synthetic FEED pulse / radar blips / LISTENING counter removed, WIFI/TEL honestly merged, DRIVE fallback labelled illustrative, thumbprint de-claimed. Bench-proven on the exact published bytes (item01 harness); tablet and in-car proof outstanding."
+  "version": "v48-20261229a",
+  "revision": "1b2854d94b52",
+  "previous": "v47-20261229a",
+  "acceptance": "Redesign Stages 0-2 (Chair's reprioritisation, 29 Dec) - WIRE moving card killed (arrivals stand in the panel; the header count remains) and its plain-text store killed (dedupe ids only; pre-kill stores scrubbed on first run); shell + Tokens v1, 68px programme selector, NEWTON_STATE (moving / route / talking from the board's own sources, honest nulls), header badge hairline-dimmed while driving, diagnostics readout in LOG (viewport + stage size + true build + live state); the fourth-wall caption strip (thumbprint PLACE THUMB / IDENTITY REQUIRED per the owner's dictation, ILLUSTRATIVE plot + rate captions, Satellite Eye simulated wordings, radar SWEEP); LINE READY killed (voice strip rests blank, call tag rests at OPEN); Registry growth (frame travels from the row, name rides, contents in the second half; 280/200/120 everywhere; cross-refs swap in place; OPENS WHEN PARKED while moving) with the profile in tabs. Bench-proven on the exact published bytes (stage 0/1/2 harnesses); tablet proof outstanding."
 }
