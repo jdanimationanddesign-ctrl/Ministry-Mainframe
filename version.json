@@ -1,3 +1,6 @@
 {
-  "version": "v46-20261229a"
+  "version": "v47-20261229a",
+  "revision": "048bf711b260",
+  "previous": "v46-20261229a",
+  "acceptance": "Audit Item 01 (remainder) — reliable entry & honest states: bounded feed wait with ENTER WITHOUT FEED (session marked DEGRADED / NO FEED, contacts gate untouched), build stamp single-sourced from NEWTON_VERSION + source revision, weather refusal honest (never NaN), 'Newton, signals' wired, satellite loading/timeout/snapshot states, synthetic FEED pulse / radar blips / LISTENING counter removed, WIFI/TEL honestly merged, DRIVE fallback labelled illustrative, thumbprint de-claimed. Bench-proven on the exact published bytes (item01 harness); tablet and in-car proof outstanding."
 }
