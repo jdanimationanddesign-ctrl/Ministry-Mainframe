@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v46-20261229a">
+<meta name="newton-version" content="v47-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -689,6 +689,12 @@
   @keyframes thumbSweep{from{top:-26%}to{top:100%}}
   #warmup.confirmed #thumbPad{border-color:#e2ffef;
     box-shadow:0 0 34px rgba(61,255,142,.55), inset 0 0 34px rgba(61,255,142,.28)}
+  /* the ENTER WITHOUT FEED key (audit item 01): stands in
+     the warm-up column under the scanner, offered only at
+     the entry deadline; the hidden attribute rules it */
+  #bootNoFeed{display:block; margin:clamp(12px,3cqh,22px) auto 0;
+    min-height:44px; padding:10px 22px; letter-spacing:.3em}
+  #bootNoFeed[hidden]{display:none}
 
 
 
@@ -3699,7 +3705,7 @@ body.nav-turn-on #pipBay{z-index:30}
           <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> satellite</span><span class="gets">SAY &ldquo;NEWTON, MAP PLEASE&rdquo; TO GO BACK TO THE ROAD<br>POSITIONS BY SGP4 FROM CELESTRAK ELEMENTS</span></div>
           <canvas id="satMap" title="Tap for full screen" aria-label="World map with live satellite ground tracks"></canvas>
           <button type="button" id="satClose" aria-label="Exit full screen">✕ MINIMISE</button>
-          <div id="satDataLine">ORBITAL DATA: —</div>
+          <div id="satDataLine">ORBITAL DATA: NOT FETCHED YET — THE ELEMENTS COME DOWN WHEN THIS TAB OPENS</div>
           <div id="satPassLine"></div>
           <div id="satList" aria-label="Tracked satellites"></div>
           <div id="satNote"></div>
@@ -4225,8 +4231,8 @@ body.nav-turn-on #pipBay{z-index:30}
         <div id="voiceLabel">STATUS</div>
         <div id="voiceMain" role="status" aria-live="polite">MODE DRIVE · MAP</div>
       </div>
-      <div id="voiceStatus"><b id="lineStatus">LINE READY</b><span class="vs2">FEED · BUILD v32</span></div>
-      <div id="ministryFoot"><span>PROPERTY OF THE MINISTRY · BUILD v32</span><span>&copy; 1965&ndash;1967 THE MINISTRY</span></div>
+      <div id="voiceStatus"><b id="lineStatus">LINE READY</b><span class="vs2" id="buildStampVs">FEED · BUILD —</span></div>
+      <div id="ministryFoot"><span id="buildStampFoot">PROPERTY OF THE MINISTRY · BUILD —</span><span>&copy; 1965&ndash;1967 THE MINISTRY</span></div>
     </section>
   </div>
 
@@ -4273,6 +4279,7 @@ body.nav-turn-on #pipBay{z-index:30}
         <div class="scan"><i></i></div>
         <div class="prompt">PLACE THUMB</div>
       </div>
+      <button type="button" class="key" id="bootNoFeed" hidden>ENTER WITHOUT FEED</button>
     </div>
     <div id="qScreen" aria-hidden="true">
       <div id="qStack">
@@ -6063,10 +6070,34 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v46-20261229a";
+  var NEWTON_VERSION="v47-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
+  /* audit item 01 — release integrity: the two static
+     build strings that stood in the voice strip and
+     the Ministry foot, three versions stale, are gone.
+     Both stamps are now written from NEWTON_VERSION (and
+     the source revision below) by renderBuildLine, so the
+     glass can never again carry a build number the publish
+     did not set. NEWTON_BUILD_REV is stamped at publish
+     time with the first 12 hex of the sha256 of this file
+     (computed with the rev slot holding the placeholder);
+     version.json carries the same pair, plus the previous
+     version and the acceptance note. */
+  var NEWTON_BUILD_REV="048bf711b260";
+  function renderBuildLine(){
+    var b=NEWTON_VERSION.toUpperCase()+
+      (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
+        ?" · REV "+NEWTON_BUILD_REV.toUpperCase():"");
+    var vs=document.getElementById("buildStampVs");
+    if(vs)vs.textContent=
+      ((typeof feedDegraded!=="undefined"&&feedDegraded)
+        ?"NO FEED":"FEED")+" · BUILD "+b;
+    var mf=document.getElementById("buildStampFoot");
+    if(mf)mf.textContent="PROPERTY OF THE MINISTRY · BUILD "+b;
+  }
+  renderBuildLine();
   function freshUrl(extra){
     return window.location.pathname+"?nwt="+Date.now()+
       (extra?"&"+extra:"")+(window.location.hash||"");
@@ -7367,10 +7398,13 @@ bayApply();
   /* every operation presents inside Newton, summoned by voice —
      nothing links out, so nothing can drop the screen */
 
-  /* ---------- radar (simulated display sweep) ---------- */
-  function makeBlips(){var b=[];for(var i=0;i<9;i++)b.push({a:Math.random()*6.283,r:.18+Math.random()*.76,hit:-9});return b;}
-  var radarScreens=[{c:$("radar"),blips:makeBlips(),cyFrac:.5},
-    {c:$("pipRadar"),blips:makeBlips(),cyFrac:.5}];
+  /* ---------- radar (display sweep) ----------
+     The sweep and rings are scenery. The random blips
+     that once lit under it are gone (audit item 01):
+     contacts a sweep invents are readings with nothing
+     behind them, and this board does not file those. */
+  var radarScreens=[{c:$("radar"),cyFrac:.5},
+    {c:$("pipRadar"),cyFrac:.5}];
   radarScreens.forEach(function(sc){sc.ctx=sc.c.getContext("2d");});
   var sweep=0, lastT=performance.now();
   function drawRadar(t){
@@ -7380,7 +7414,7 @@ bayApply();
     requestAnimationFrame(drawRadar);
   }
   function drawSweep(sc,t){
-    var rctx=sc.ctx, blips=sc.blips;
+    var rctx=sc.ctx;
     var W=sc.c.width,H=sc.c.height,cx=W/2,cy=H*sc.cyFrac,R=Math.min(W,H)/2-14;
     if(R<20)return;
     rctx.clearRect(0,0,W,H);
@@ -7405,18 +7439,6 @@ bayApply();
     rctx.strokeStyle="rgba(200,255,222,.95)";rctx.lineWidth=2;
     rctx.beginPath();rctx.moveTo(cx,cy);
     rctx.lineTo(cx+Math.cos(sweep)*R,cy+Math.sin(sweep)*R);rctx.stroke();
-    blips.forEach(function(b){
-      var diff=((sweep-b.a)%6.283+6.283)%6.283;
-      if(diff<0.05) b.hit=t;
-      var age=(t-b.hit)/2600;
-      if(age<1){
-        var x=cx+Math.cos(b.a)*R*b.r, y=cy+Math.sin(b.a)*R*b.r;
-        rctx.fillStyle="rgba(169,255,200,"+(0.95*(1-age)).toFixed(3)+")";
-        rctx.beginPath();rctx.arc(x,y,5,0,6.283);rctx.fill();
-        rctx.strokeStyle="rgba(61,255,142,"+(0.5*(1-age)).toFixed(3)+")";
-        rctx.beginPath();rctx.arc(x,y,5+age*20,0,6.283);rctx.stroke();
-      }
-    });
     rctx.fillStyle="#a9ffc8";
     rctx.beginPath();rctx.arc(cx,cy,4,0,6.283);rctx.fill();
   }
@@ -8180,6 +8202,21 @@ bayApply();
     if(typeof w==="number"&&w>=40)dress+=" + WINDPROOF";
     return "SUGGESTED ATTIRE · "+dress;
   }
+  /* one honest failure shape for the sky (audit item
+     01): unreachable and refused read the same way on the
+     glass — no figure stands that the service did not
+     give, and the temperature never reads NaN */
+  function wxFail(msg){
+    wxLoaded=false;
+    var t=$("wxTemp"); if(t)t.textContent="—";
+    $("wxCond").textContent=msg;
+    $("wxIco").innerHTML="";
+    $("wxCast").textContent="NOWCAST NOT AVAILABLE FROM THE FEED";
+    $("wxAttire").textContent="SUGGESTED ATTIRE · —";
+    var m=$("wxMeta"); if(m)m.textContent="WIND — · FEELS —";
+    var dy=$("wxDays"); if(dy)dy.innerHTML="";
+    log("WEATHER — "+msg);
+  }
   function loadWeather(){
     if(wxLoaded)return;
     wxLoaded=true;
@@ -8190,7 +8227,15 @@ bayApply();
         "&minutely_15=precipitation,weather_code"+
         "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5";
       fetch(url).then(function(r){ return r.json(); }).then(function(d){
-        var c=d.current||{};
+        var c=(d&&d.current)||{};
+        if(!d||d.error||typeof c.temperature_2m!=="number"||
+           !isFinite(c.temperature_2m)||typeof c.weather_code!=="number"){
+          /* the service answered but gave no reading — an
+             error body rides a 200 often enough. Refusal
+             gets its honest state, never NaN° UNSETTLED */
+          wxFail("WEATHER SERVICE RETURNED NO READING — OPEN WEATHER TO RETRY");
+          return;
+        }
         $("wxTemp").textContent=Math.round(c.temperature_2m)+"°";
         $("wxCond").textContent=wxText(c.weather_code);
         $("wxIco").innerHTML=wxIcon(c.weather_code);
@@ -8199,24 +8244,24 @@ bayApply();
         $("wxMeta").textContent="WIND "+Math.round(c.wind_speed_10m)+" KM/H · FEELS "+
           Math.round(c.apparent_temperature)+"°";
         var names=["SUN","MON","TUE","WED","THU","FRI","SAT"], html="";
-        var days=(d.daily&&d.daily.time)||[];
+        var days=(d.daily&&d.daily.time)||[],
+            dcode=(d.daily&&d.daily.weather_code)||[],
+            dmin=(d.daily&&d.daily.temperature_2m_min)||[],
+            dmax=(d.daily&&d.daily.temperature_2m_max)||[];
         days.forEach(function(t,ix){
+          if(typeof dmin[ix]!=="number"||typeof dmax[ix]!=="number")return;
           var dt=new Date(t+"T12:00:00");
           html+='<div class="wxDay"><span>'+(ix===0?"TODAY":names[dt.getDay()])+
-            '</span><span>'+wxIcon(d.daily.weather_code[ix],1)+wxText(d.daily.weather_code[ix])+'</span><b>'+
-            Math.round(d.daily.temperature_2m_min[ix])+"° / "+
-            Math.round(d.daily.temperature_2m_max[ix])+"°</b></div>";
+            '</span><span>'+wxIcon(dcode[ix],1)+wxText(dcode[ix])+'</span><b>'+
+            Math.round(dmin[ix])+"° / "+
+            Math.round(dmax[ix])+"°</b></div>";
         });
         $("wxDays").innerHTML=html;
         $("wxPlace").textContent=label+" · OPEN-METEO";
         log("WEATHER — "+wxText(c.weather_code)+", "+
           Math.round(c.temperature_2m)+"° ("+label+")");
       }).catch(function(){
-        wxLoaded=false;
-        $("wxCond").textContent="SKY UNREACHABLE — OPEN WEATHER TO RETRY";
-        $("wxIco").innerHTML="";
-        $("wxCast").textContent="NOWCAST NOT AVAILABLE FROM THE FEED";
-        $("wxAttire").textContent="SUGGESTED ATTIRE · —";
+        wxFail("SKY UNREACHABLE — OPEN WEATHER TO RETRY");
       });
     };
     if(navigator.geolocation){
@@ -9664,6 +9709,15 @@ bayApply();
       heard(); showProgram("registry",true);
       tpPrint("NEWTON","The agency registry, Steed \u2014 every name the Ministry keeps, filed and pending alike.");
     }
+    else if(t==="signals"||t==="the wire"||
+            /^(?:show |open |bring up )(?:the )?(signals|wire)$/.test(t)){
+      /* the WIRE pane's own banner has advertised "Newton,
+         signals" since the pane was built, and no pattern
+         claimed the words (audit item 01) — the phrase
+         list and the advertisement agree from here */
+      heard(); showProgram("signals",true);
+      tpPrint("NEWTON","The Wire, Steed \u2014 cast calls and messages for you alone.");
+    }
     else if(m=t.match(/^(?:bring me|open|show|get me) (?:the |a )?file on\s+(.+)$/)){
       heard(); openRegistryFileByName(m[1]);
     }
@@ -9780,6 +9834,28 @@ bayApply();
      last programme, dossier and paper. */
   var feedInFlight=false, feedSeen=false, feedTimer=null;
   var lastSnapshotTs=0, nostrLive=false;
+  /* audit item 01 — the session's feed state, in GPT's
+     three terms: CORE NEWTON always stands; the feed is
+     either LIVE or the session is marked DEGRADED / NO
+     FEED. feedDegraded is set only by Steed's own tap on
+     ENTER WITHOUT FEED at the boot deadline (see the boot
+     ceremony). It touches nothing else: the passphrase is
+     neither set nor read by it, and the contacts book —
+     which answers only to its own key via the contacts
+     module's unlocked() — stays exactly as locked or as
+     open as the passphrase alone makes it. Network
+     availability and access control are separate doors. */
+  var feedDegraded=false;
+  function feedEnterWithout(){
+    if(feedDegraded||feedSeen)return;
+    feedDegraded=true;
+    setFeedStatus("NO FEED — DEGRADED SESSION");
+    updateNostrStatus();
+    renderBuildLine();
+    log("ENTERED WITHOUT FEED — SESSION MARKED DEGRADED / NO FEED");
+    log("CORE NEWTON STANDS — MAP, REGISTRY, SATELLITES, CAR; FEED-BORNE PANES WILL SAY THE FEED IS ABSENT");
+    log("CONTACTS UNTOUCHED — THE BOOK STILL ANSWERS ONLY TO ITS PASSPHRASE");
+  }
   /* ts of the newest feed command already fired (see applyFeed);
      kept in localStorage so a page refresh or the version-check
      reload can never re-fire a command from a parked feed */
@@ -10316,6 +10392,15 @@ bayApply();
   function updateNostrStatus(){
     nostrLive=!!(nostrConnected&&nostrDecrypted&&feedPass);
     feedCryptoLive=nostrLive;
+    if(feedDegraded&&nostrLive){
+      /* the feed found its way back after a degraded
+         entry: the session restores itself and says so */
+      feedDegraded=false;
+      renderBuildLine();
+      log("FEED CONNECTED — SESSION RESTORED FROM DEGRADED / NO FEED");
+    }
+    window.boardFeedState=nostrLive?"FEED LIVE":
+      (feedDegraded?"NO FEED":"FEED PENDING");
     renderFeedCryptoStatus();
   }
   function showFeedKey(error,focus){
@@ -11462,7 +11547,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   function carGpsUi(){
     var el=$("carGpsLine"); if(!el)return;
     el.textContent="GPS "+(carGps.mph==null?"—":carGps.mph.toFixed(0))+" MPH"
-      +(carDriveOn?((carGps.v==null||carGps.v===0)?" · DRIVE (FALLBACK RATE)":" · DRIVE"):" · PARKED");
+      +(carDriveOn?((carGps.v==null||carGps.v===0)?" · DRIVE — ILLUSTRATIVE RATE (NO GPS FIX)":" · DRIVE"):" · PARKED");
   }
   function carGpsFeed(lat,lon,t,speedMs){
     var v=(typeof speedMs==="number"&&isFinite(speedMs))?speedMs:null;
@@ -13836,6 +13921,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      available the tab admits it and plots nothing.
      Positions are never invented. */
   var satInited=false, satMode="", satSats=[], satTimer=null;
+  var satSettled=false; /* item 01: live fetch vs watchdog, first settler wins */
   /* build p: the follow — one bird held centred on the
      atlas. satFollowId is its NORAD number or null; the
      state is the page's own, so it stands across programme
@@ -13898,8 +13984,24 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     var snap=window.NEWTON_TLE_SNAPSHOT;
     var defs=(snap&&snap.sats)?snap.sats:[];
     if(!defs.length||!window.satellite||!window.fetch){ satTrySnapshot(); return; }
+    /* honest states (audit item 01): the pane says it is
+       fetching while it fetches — the old behaviour stood
+       silent at "ORBITAL DATA: —" for the whole fetch —
+       and a fetch that hangs is given a bounded wait of
+       fifteen seconds, after which the dated snapshot
+       stands in, labelled as ever. Failure was already
+       honest (satNoData); silence was the fault. */
+    satSettled=false;
+    var dl0=$("satDataLine");
+    if(dl0)dl0.textContent="ORBITAL DATA: FETCHING LIVE ELEMENTS FROM CELESTRAK — "+defs.length+" OBJECTS REQUESTED";
+    var satWatch=setTimeout(function(){
+      if(satSettled)return; satSettled=true;
+      log("SATELLITE — LIVE FETCH TIMED OUT AT 15S; THE SNAPSHOT STANDS IN");
+      satTrySnapshot();
+    },15000);
     var got={}, done=0, total=defs.length;
     function finish(){
+      if(satSettled)return; satSettled=true; clearTimeout(satWatch);
       var list=[];
       defs.forEach(function(d){ var g=got[d.id];
         if(g){ var s=satMakeRec(d,g.l1,g.l2); if(s)list.push(s); } });
@@ -16929,9 +17031,6 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     var sats=[];
     for(var i=0;i<6;i++)sats.push({orb:i%3, a:rnd()*6.283,
       sp:(0.018+rnd()*0.026)*(i%2?1:-1), col:COLS[i%COLS.length], trail:[]});
-    var blips=[];
-    for(var j=0;j<9;j++)blips.push({a:rnd()*6.283, r:0.22+rnd()*0.68,
-      col:COLS[j%COLS.length], glow:0});
     var sweep=0, last=0;
     function angDiff(a,b){ var d=a-b; while(d>Math.PI)d-=6.283; while(d<-Math.PI)d+=6.283; return Math.abs(d); }
     /* ---- the voicebox signal: page-audio tap ---- */
@@ -16966,21 +17065,16 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
        movement rather than steps while silence comes to
        rest in roughly a quarter of a second.) */
     var vbLvl=[0,0,0], vbRel=[0.10,0.16,0.26], vbPageLive=false;
-    /* the feed's synthetic pulse (VOICEBOX LISTENER): while
-       the feed says the far end is speaking, a syllabic
-       envelope — swells and gaps, the mid band carrying,
-       the highs fluttering — so the box breathes like
-       speech without inventing a word of it. The caller
-       gates it on freshness, so a parked feed cannot hold
-       it open. */
-    function vbFeedPulse(){
-      var t=performance.now()/1000;
-      var syl=0.5+0.5*Math.sin(t*2.3)+0.35*Math.sin(t*5.7+1.3);
-      var gate=(Math.sin(t*0.9)+Math.sin(t*1.7+0.5))>-0.55?1:0.22;
-      var l=Math.max(0,Math.min(1,(0.30+0.45*syl)*gate));
-      var fl=0.75+0.25*Math.sin(t*11.3);
-      return [l*0.82,l,l*0.55*fl];
-    }
+    /* the feed's speaking flag (VOICEBOX LISTENER):
+       the feed's snapshot carries a real state — the far
+       end is reported speaking — and the state line below
+       says exactly that while it is fresh. What it no
+       longer does (audit item 01) is invent a syllabic
+       waveform to move the bars: a pulse drawn from sine
+       waves was a measured-looking reading with nothing
+       measured behind it. The bars answer only to sound
+       this glass can back: the meter ear and the page's
+       own audio tap. */
     function vbStep(){
       var pb=[0,0,0], pl=false;
       if(vbAn||vbTapInit()){
@@ -16993,23 +17087,24 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       if(window.__vbMic&&window.__vbMic.bands)mb=window.__vbMic.bands;
       /* VOICEBOX LISTENER — the drive, in order: (a) the
          level-meter ear, while its samples are fresh;
-         (b) the feed's speaking state, as the synthetic
-         pulse; (c) today's sources (the page tap, the af
-         ear) exactly as before. A source that drops out
-         simply stops offering a target and the levels
-         release to rest — the box never freezes. */
+         (b) today's sources (the page tap, the af ear).
+         The feed's speaking flag names itself on the state
+         line when fresh, but offers no level — see the
+         note at the head of this section. A source that
+         drops out simply stops offering a target and the
+         levels release to rest — the box never freezes. */
       var vmBands=null;
       var vm=window.newtonVoiceMeter;
       if(vm&&vm.state){ var vmSt=vm.state();
         if(vmSt&&vmSt.on&&vmSt.at&&Date.now()-vmSt.at<700)vmBands=vmSt.bands; }
-      var feedPulse=null;
+      var feedSpeaking=false;
       if(!vmBands){
         var fsSt=window.__vbFeedSpeaking;
-        if(fsSt&&fsSt.on&&Date.now()-fsSt.at<20000)feedPulse=vbFeedPulse();
+        if(fsSt&&fsSt.on&&Date.now()-fsSt.at<20000)feedSpeaking=true;
       }
-      window.__vbDrive=vmBands?"METER":(feedPulse?"FEED":"LOCAL");
+      window.__vbDrive=vmBands?"METER":(feedSpeaking?"FEED":"LOCAL");
       for(var c=0;c<3;c++){
-        var target=vmBands?vmBands[c]:(feedPulse?feedPulse[c]:Math.max(pb[c],mb[c]));
+        var target=vmBands?vmBands[c]:Math.max(pb[c],mb[c]);
         if(target>vbLvl[c])vbLvl[c]+=(target-vbLvl[c])*0.55;
         else vbLvl[c]+=(target-vbLvl[c])*vbRel[c]*2.2;
         if(vbLvl[c]<0.004)vbLvl[c]=0;
@@ -17057,7 +17152,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       var drv=window.__vbDrive||"LOCAL";
       if(drv==="METER"){ var mst=window.newtonVoiceMeter?window.newtonVoiceMeter.state():null;
         txt=(mst&&mst.live)?"VOICEBOX · LIVE AUDIO":"VOICEBOX · LIVE AUDIO · NO SIGNAL"; colr="#ff8a5c"; }
-      else if(drv==="FEED"){ txt="VOICEBOX · FEED"; colr="#ff8a5c"; }
+      else if(drv==="FEED"){ txt="VOICEBOX · FEED REPORTS SPEECH — NO AUDIO MEASURED HERE"; colr="#ff8a5c"; }
       else if(!mic.on&&mic.note){ txt=mic.note; colr="rgba(255,138,92,.75)"; }
       else if(mic.on){ txt=mic.apmLine||(mic.live?"VOICEBOX · LISTENING":"VOICEBOX · LISTENING · NO SIGNAL"); if(mic.apmLine&&!mic.live)txt+=" · NO SIGNAL"; colr="#ff8a5c"; }
       else if(vbPageLive){ txt="VOICEBOX · PAGE SOUND"; colr="#ff8a5c"; }
@@ -17099,19 +17194,6 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         ctx.beginPath(); ctx.ellipse(cx,cy,R,R*0.40,rot,0,6.283);
         ctx.strokeStyle="rgba(61,255,142,.22)"; ctx.stroke();
       });
-      blips.forEach(function(b){
-        if(angDiff(sweep,b.a)<0.07)b.glow=1;
-        b.glow*=Math.exp(-dt*0.7);
-        var x=cx+b.r*R*Math.cos(b.a), y=cy+b.r*R*Math.sin(b.a);
-        if(b.glow>0.03){
-          ctx.beginPath(); ctx.arc(x,y,3+8*b.glow,0,6.283);
-          ctx.fillStyle=b.col; ctx.globalAlpha=0.30*b.glow; ctx.fill();
-          ctx.globalAlpha=1;
-        }
-        ctx.beginPath(); ctx.arc(x,y,2,0,6.283);
-        ctx.fillStyle=b.col; ctx.globalAlpha=0.30+0.70*b.glow; ctx.fill();
-        ctx.globalAlpha=1;
-      });
       var passBoost=0;
       sats.forEach(function(sat){
         sat.a+=sat.sp*dt;
@@ -17131,19 +17213,20 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         ctx.fillStyle="#eafff2"; ctx.fill();
         if(y<cy-R*0.15)passBoost=Math.max(passBoost,0.35);
       });
-      /* the tumbling counter */
+      /* the rack's lower plot is scenery and says so
+         (audit item 01): the seeded traffic below is an
+         illustrative plot — the live instrument is the
+         SATELLITE programme, whose birds fly on real
+         CelesTrak elements. The tumbling counter that
+         once stood here (a fixed start plus elapsed
+         time, dressed as a reading) is removed: a number
+         that only counts the clock is not a measurement,
+         and the all-bands listening claim it carried
+         was a watch nobody was keeping. */
       ctx.textAlign="center";
       ctx.font="600 "+Math.max(9,Math.round(H*0.02))+"px 'IBM Plex Mono',monospace";
       ctx.fillStyle="rgba(127,255,184,.55)";
-      ctx.fillText("LISTENING · ALL BANDS", cx, H*0.90);
-      var val=48151623+Math.floor(t*2.5);
-      var txt=String(val); while(txt.length<9)txt="0"+txt;
-      txt=txt.slice(0,3)+" "+txt.slice(3,6)+" "+txt.slice(6);
-      ctx.font="700 "+Math.max(12,Math.round(H*0.042))+"px 'IBM Plex Mono',monospace";
-      ctx.shadowColor="rgba(61,255,142,.85)"; ctx.shadowBlur=10;
-      ctx.fillStyle="#3dff8e";
-      ctx.fillText(txt, cx, H*0.955);
-      ctx.shadowBlur=0;
+      ctx.fillText("ILLUSTRATIVE PLOT — LIVE TRACKING UNDER SATELLITE", cx, H*0.90);
     }
     function frame(ts){
       requestAnimationFrame(frame);
@@ -17202,12 +17285,32 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     } else battOff();
     function link(){
       var on=navigator.onLine!==false;
-      wifi.textContent="WIFI "+(on?"LINK":"DOWN");
-      wifi.classList.toggle("dcOff",!on);
-      cell.textContent="TEL "+(on?"LINK":"DOWN");
-      cell.classList.toggle("dcOff",!on);
       var c=navigator.connection,
+          type=c&&c.type?String(c.type):"",
           t=c&&c.effectiveType?String(c.effectiveType).toUpperCase():"";
+      /* audit item 01: WIFI and TEL once both read the
+         one navigator.onLine flag and presented as two
+         independent lamps — the classic honest-data
+         violation. The platform offers a page exactly
+         one link fact (onLine) and, on some glasses, the
+         bearer's name (connection.type). So: where the
+         bearer is named, the lamps follow it and the
+         other bearer says it is not the path; where it
+         is not named, the pair honestly merges — the
+         wifi slot carries the single LINK reading and
+         TEL says it cannot be read apart from it. */
+      if(type==="wifi"){
+        wifi.textContent="WIFI LINK"; wifi.classList.toggle("dcOff",!on);
+        cell.textContent="TEL — NOT THE PATH"; cell.classList.add("dcOff");
+      }else if(type==="cellular"){
+        wifi.textContent="WIFI — NOT THE PATH"; wifi.classList.add("dcOff");
+        cell.textContent="TEL LINK"; cell.classList.toggle("dcOff",!on);
+      }else{
+        wifi.textContent="LINK "+(on?"UP":"DOWN");
+        wifi.classList.toggle("dcOff",!on);
+        cell.textContent="TEL — NOT READABLE APART FROM LINK";
+        cell.classList.add("dcOff");
+      }
       data.textContent="DATA "+(on?(t||"—"):"DOWN");
       data.classList.toggle("dcOff",!on||!t);
     }
@@ -17248,7 +17351,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      once the feed has delivered its first state, and
      waits there for Steed's thumb. The press is the
      gesture that unlocks the audio; the scan sweep runs;
-     IDENTITY CONFIRMED, the theme plays, and the board reveals
+     the touch is taken, the theme plays, and the board reveals
      as the music ends — never before the feed has
      spoken (the relay's first state counts, as ever). */
   var bootStart=Date.now(), bootStage=1, bootConfirmed=false,
@@ -17474,9 +17577,16 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      flip this one flag to true and the questions return to
      the boot exactly as they were, on Steed's word. */
   var QUOTES_ON_BOOT=false;
+  /* audit item 01 — the entry deadline: LOADING is a
+     bounded wait, never a life sentence. Twelve seconds
+     from LOADING's start with no decrypted snapshot, the
+     glass offers ENTER WITHOUT FEED (and keeps waiting —
+     a late feed still takes the normal road). */
+  var FEED_ENTRY_WAIT_MS=12000;
+  var bootStage2At=0, bootNoFeedOffered=false;
   function bootStage2(){
     if(bootStage!==1)return;
-    bootStage=2; bootSetLine("LOADING");
+    bootStage=2; bootStage2At=Date.now(); bootSetLine("LOADING");
     if(QUOTES_ON_BOOT){
       warm.classList.add("stage-questions");
       mantraStart();
@@ -17498,10 +17608,20 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   var bootTimer=setInterval(function(){
     if(bootRevealed)return;
     if(frontGate&&bootStage===1&&Date.now()-frontGateAt>=2400)bootStage2();
-    if(bootStage===2&&feedSeen&&mantraDone&&Date.now()-frontGateAt>=3600){
+    if(bootStage===2&&!feedSeen&&!feedDegraded&&bootStage2At&&
+       Date.now()-bootStage2At>=FEED_ENTRY_WAIT_MS&&!bootNoFeedOffered){
+      bootNoFeedOffered=true;
+      bootSetLine("FEED NOT ANSWERING — ENTER WITHOUT FEED, OR KEEP WAITING");
+      var bf=$("bootNoFeed"); if(bf)bf.hidden=false;
+      log("FEED ENTRY TIMEOUT — NO SNAPSHOT IN "+(FEED_ENTRY_WAIT_MS/1000)+"S; ENTER WITHOUT FEED OFFERED");
+    }
+    if(feedSeen&&bootNoFeedOffered){
+      var bf2=$("bootNoFeed"); if(bf2)bf2.hidden=true;
+    }
+    if(bootStage===2&&(feedSeen||feedDegraded)&&mantraDone&&Date.now()-frontGateAt>=3600){
       bootStage=3;
       warm.classList.remove("stage-questions");
-      bootSetLine("BIOMETRIC SECURITY — ENTER THUMBPRINT");
+      bootSetLine("PLACE THUMB — A COURTESY, NOT A CREDENTIAL");
       warm.classList.add("stage-print");
     }
   },200);
@@ -17536,7 +17656,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       pr.style.opacity="1";
     }
     warm.classList.add("scanning");
-    log("THUMB ON THE GLASS — SCANNING");
+    log("THUMB ON THE GLASS — SWEEP RUNNING");
     scanTimer=setTimeout(scanComplete,2450);
   }
   function scanComplete(){
@@ -17544,7 +17664,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     bootConfirmed=true;
     warm.classList.remove("scanning");
     warm.classList.add("confirmed");
-    bootSetLine("IDENTITY CONFIRMED");
+    bootSetLine("TOUCH TAKEN — THE BOARD OPENS");
     /* the confirmed screen holds until the theme has
        finished — the board reveals on the music's last
        note, not before it. Should the theme fail to
@@ -17555,7 +17675,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     playBootTheme(function(){ themeDone=true; });
     setTimeout(function(){ themeDone=true; },9000);
     var wait=setInterval(function(){
-      if(!feedSeen||!themeDone)return;
+      if(!(feedSeen||feedDegraded)||!themeDone)return;
       clearInterval(wait);
       bootRevealed=true;
       window.boardLive=true;
@@ -17566,13 +17686,19 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         window.renderIncoming();
       clearInterval(bootTimer);
       warm.classList.add("gone");
-      log("BOOT COMPLETE — IDENTITY CONFIRMED, BOARD REVEALED");
+      log("BOOT COMPLETE — BOARD REVEALED");
     },200);
   }
   if(thumbPad){
     thumbPad.addEventListener("touchstart",scanStart,{passive:true});
     thumbPad.addEventListener("pointerdown",scanStart);
   }
+  var bootNoFeedBtn=$("bootNoFeed");
+  if(bootNoFeedBtn)bootNoFeedBtn.addEventListener("click",function(){
+    feedEnterWithout();
+    bootNoFeedBtn.hidden=true;
+    bootSetLine("LOADING — WITHOUT THE FEED");
+  });
 })();
 </script>
 <script>
