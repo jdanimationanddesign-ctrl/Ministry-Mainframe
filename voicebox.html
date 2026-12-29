@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Newton Voicebox</title>
+<meta name="description" content="Newton Voicebox — a phone voicebox. It hears the room through the phone microphone and makes the sound visible.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voicebox">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#020604">
+<link rel="manifest" href="voicebox.webmanifest">
+<link rel="icon" sizes="192x192" href="newton-crest-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="newton-crest-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --phos:#3dff8e; --soft:#7dffb8; --dim:rgba(125,255,184,.55);
+    --line:rgba(61,255,142,.30); --bg:#020604; --rack:#020a05;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--soft);
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+    overflow:hidden;
+  }
+  /* the instrument: a portrait column — header furniture, the
+     rack canvas (voicebox over scope, as on the board), the
+     meter key, the wake line, and the maker's plate at the foot */
+  #vbUnit{
+    height:100dvh; display:flex; flex-direction:column;
+    background:var(--rack);
+    padding:env(safe-area-inset-top) env(safe-area-inset-right)
+            env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #vbHead{
+    flex:none; text-align:center; padding:14px 12px 8px;
+    border-bottom:1px solid rgba(61,255,142,.18);
+  }
+  #vbHeadMain{
+    font-size:15px; font-weight:700; letter-spacing:.22em; color:var(--phos);
+    text-shadow:0 0 10px rgba(61,255,142,.55);
+  }
+  #vbHeadSub{
+    margin-top:5px; font-size:10px; letter-spacing:.18em; color:var(--dim);
+    line-height:1.5;
+  }
+  #vbCanvas{flex:1 1 auto; width:100%; min-height:0; display:block}
+  /* the meter key — transplanted from the board's rack
+     (#vmKeyRow / #vmArmKey), restated at phone size */
+  #vmKeyRow{flex:none; display:flex; background:#020a05;
+    border-top:1px solid rgba(61,255,142,.18)}
+  #vmArmKey{flex:1 1 auto; font:inherit; font-size:13px; letter-spacing:.22em;
+    color:rgba(125,255,184,.55); background:transparent; border:0;
+    padding:16px 10px; cursor:pointer; text-align:center}
+  #vmArmKey.on{color:#ff8a5c}
+  #vmArmKey.wait{color:#ffc46b}
+  #vbWakeLine{
+    flex:none; text-align:center; font-size:10px; letter-spacing:.20em;
+    color:var(--dim); padding:7px 10px 9px;
+    border-top:1px solid rgba(61,255,142,.10);
+  }
+  /* the maker's plate, as at the foot of the board's rack */
+  #vbPlate{flex:none; height:44px; display:flex; align-items:center;
+    justify-content:center; gap:10px;
+    background:linear-gradient(180deg,#1b1f26,#090b0e);
+    border-top:1px solid rgba(170,190,210,.25)}
+  #vbPlate img{height:30px; width:auto; display:block}
+  #vbPlate span{font-size:11px; letter-spacing:.32em; color:#a7bccf}
+</style>
+</head>
+<body>
+<div id="vbUnit">
+  <div id="vbHead">
+    <div id="vbHeadMain">VOICEBOX — PHONE · ROOM AUDIO</div>
+    <div id="vbHeadSub">A PHONE VOICEBOX. IT HEARS THE ROOM THROUGH THIS
+      PHONE'S MICROPHONE AND MAKES THE SOUND VISIBLE — EVERY SOUND,
+      NOT ONE VOICE. NOTHING IS RECORDED OR UNDERSTOOD.</div>
+  </div>
+  <canvas id="vbCanvas"></canvas>
+  <div id="vmKeyRow"><button id="vmArmKey" type="button" aria-pressed="false">VOICEBOX · TAP TO START</button></div>
+  <div id="vbWakeLine">SCREEN AWAKE · NOT REQUESTED YET</div>
+  <div id="vbPlate"><img alt="" src="newton-crest-120.png"><span>PEEL &amp; STEED</span></div>
+</div>
+
+<script>
+"use strict";
+/* small helpers, standing in for the board's page-wide ones */
+function $(id){ return document.getElementById(id); }
+function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
+</script>
+
+<script>
+/* ===== VOICEBOX LISTENER — newtonVoiceMeter =====
+   Transplanted from the Newton board (build aq) for the
+   phone voicebox page, 29 Dec 2026. The board's own note
+   stands, because it is the whole law of this module:
+
+   The level-meter ear. This meter hears the ROOM — every
+   sound in it, speakers included — and hands the voicebox
+   the real loud-and-quiet of it. It is a SOUND meter, not
+   a voice: it reacts to everything.
+
+   THE FIREWALL, stated once and kept by construction:
+   this module opens one microphone stream into one
+   analyser and reads levels from it. That is all it can
+   do. It keeps no recording, produces no transcript,
+   runs no recognition of any kind, and has no path to
+   any command surface: nothing in here can place a
+   transcript anywhere, because nothing in here can make
+   one. Its state is read by exactly one consumer — the
+   voicebox visual on this page, which takes bands from
+   it the way the board's rack took them from the page's
+   own audio tap.
+
+   THE CONSTRAINTS ARE THE POINT: no echo cancellation,
+   no noise suppression, no automatic gain. That
+   processing exists to remove or reshape exactly what
+   this meter is here to measure — the room's sound,
+   speakers included; a canceller fed the room would
+   erase the room. The stream is therefore requested
+   with echoCancellation, noiseSuppression and
+   autoGainControl all OFF, by name.
+
+   MEASUREMENT: the stream feeds three filtered branches
+   (lowpass 300, bandpass ~750, highpass 1200 — the rack's
+   own three bands), each into its own analyser, and the
+   level is the TIME-DOMAIN RMS of each branch. Linear,
+   deliberately: the byte-frequency scale is a decibel
+   scale, on which a whisper and a shout sit a few points
+   apart and no gate can tell them apart; RMS can.
+
+   ENVELOPE CRAFT, per band: an adaptive noise floor
+   sets a gate, so a quiet room cannot make the box
+   jitter; a slow-decaying peak normalises, so a quiet
+   sound still moves the box and a loud one does not pin
+   it; attack is fast, release gentle. state() reports
+   freshness (at = the last analysed frame) so the
+   visual can stop trusting the meter the moment samples
+   stop, and settle to rest — never frozen mid-pose.
+   If the sound stops arriving (track ended, stream
+   stalled, device switched) the meter says MICROPHONE
+   LOST plainly and the box rests.
+
+   Adaptations for this page, and only these: the
+   remembered-preference key is this page's own
+   (newton-voicebox-phone-v1, so the phone instrument
+   keeps its own counsel and not the board's); the key
+   labels are restated for the phone (SOUND / LISTENING
+   wording — this meter is never labelled as one person's
+   voice); the board's ear-guard permit door does not
+   exist here and its guarded call is simply absent. */
+window.newtonVoiceMeter=(function(){
+  var LSKEY="newton-voicebox-phone-v1";
+  var stream=null, ac=null, ans=null, tds=null, raf=0;
+  var on=false, starting=false, frames=0, lastAt=0;
+  var live=false, liveAt=0, errNote="";
+  var env=[0,0,0], floorB=[0.002,0.002,0.002], peakEnv=0.12;
+  var REL=[0.055,0.09,0.15];
+  function prefArmed(){ try{ var p=JSON.parse(lsGet(LSKEY)||"null");
+    return !!(p&&p.armed===true); }catch(e){ return false; } }
+  function setPref(a){ lsSet(LSKEY,JSON.stringify({armed:!!a})); }
+  function frame(){
+    if(!on)return;
+    raf=requestAnimationFrame(frame);
+    if(document.hidden)return; /* samples pause with the
+      page; the freshness stamp ages honestly meanwhile */
+    if(stream){ var tr=stream.getAudioTracks()[0];
+      if(!tr||tr.readyState!=="live"){ halt("MICROPHONE LOST — VOICEBOX OFF"); return; } }
+    var raw=[0,0,0], out=[0,0,0], top=0;
+    for(var b=0;b<3;b++){
+      ans[b].getFloatTimeDomainData(tds[b]);
+      var s=0, n=0;
+      for(var i=0;i<tds[b].length;i+=4){ var v=tds[b][i]; s+=v*v; n++; }
+      raw[b]=Math.sqrt(s/Math.max(1,n));
+    }
+    for(var c=0;c<3;c++){
+      var r=raw[c], f=floorB[c];
+      if(r<f)f+=(r-f)*0.03; else f+=(r-f)*0.0006;
+      floorB[c]=f;
+      var gate=Math.min(0.05,f*3+0.004);
+      var g=r<=gate?0:(r-gate)/Math.max(0.05,1-gate);
+      out[c]=g; if(g>top)top=g;
+    }
+    if(top>peakEnv)peakEnv=top; else peakEnv=Math.max(0.045,peakEnv*0.9995);
+    for(var c2=0;c2<3;c2++){
+      var nrm=Math.min(1,out[c2]/peakEnv);
+      if(nrm>env[c2])env[c2]+=(nrm-env[c2])*0.6;
+      else env[c2]+=(nrm-env[c2])*REL[c2]*2.0;
+      if(env[c2]<0.004)env[c2]=0;
+    }
+    frames++; lastAt=Date.now();
+    if(top/Math.max(peakEnv,0.045)>0.06){ live=true; liveAt=lastAt; }
+    else if(lastAt-liveAt>350)live=false;
+  }
+  function halt(why){
+    if(raf)cancelAnimationFrame(raf); raf=0;
+    if(stream){ try{ stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} stream=null; }
+    if(ac){ try{ ac.close(); }catch(e){} ac=null; }
+    ans=null; tds=null; on=false; live=false; env=[0,0,0];
+    if(why)errNote=why;
+    paint();
+  }
+  function start(){
+    if(on||starting)return;
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      errNote="NO MICROPHONE IN THIS BROWSER"; paint(); return; }
+    starting=true; paint();
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,
+      noiseSuppression:false,autoGainControl:false}})
+    .then(function(s){
+      starting=false;
+      stream=s;
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC){ halt("NO AUDIO CONTEXT"); return; }
+      ac=new AC();
+      if(ac.state==="suspended"&&ac.resume)ac.resume();
+      /* three filtered branches, one analyser each — the
+         analysers are the end of the line: the stream is
+         connected to them and to nothing else, ever */
+      var srcNode=ac.createMediaStreamSource(stream);
+      ans=[]; tds=[];
+      [["lowpass",300],["bandpass",750],["highpass",1200]].forEach(function(d){
+        var f=ac.createBiquadFilter(); f.type=d[0]; f.frequency.value=d[1];
+        if(d[0]==="bandpass")f.Q.value=0.6;
+        var a=ac.createAnalyser(); a.fftSize=2048;
+        srcNode.connect(f); f.connect(a);
+        ans.push(a); tds.push(new Float32Array(a.fftSize));
+      });
+      on=true; errNote=""; frames=0; lastAt=Date.now(); live=false; liveAt=0;
+      var tr=stream.getAudioTracks()[0];
+      if(tr)tr.onended=function(){ halt("MICROPHONE LOST — VOICEBOX OFF"); };
+      paint();
+      frame();
+    })
+    .catch(function(err){
+      starting=false; on=false;
+      errNote=(err&&err.name==="NotAllowedError")?"MIC REFUSED — VOICEBOX OFF":"MIC UNAVAILABLE — VOICEBOX OFF";
+      paint();
+    });
+  }
+  var key=$("vmArmKey");
+  function paint(){
+    if(!key)return;
+    var label;
+    if(on)label="VOICEBOX · LISTENING — ROOM AUDIO";
+    else if(starting)label="VOICEBOX · OPENING";
+    else if(errNote)label="VOICEBOX · "+errNote;
+    else if(prefArmed())label="VOICEBOX · ARMED — TAP TO START";
+    else label="VOICEBOX · TAP TO START";
+    key.textContent=label;
+    key.className=on?"on":(prefArmed()?"wait":"");
+    key.setAttribute("aria-pressed",on?"true":"false");
+  }
+  if(key)key.addEventListener("click",function(){
+    if(on){ setPref(false); errNote=""; halt(""); }
+    else { setPref(true); errNote=""; start(); }
+  });
+  function state(){
+    return { on:on, live:live, at:lastAt, frames:frames,
+      level:Math.max(env[0],env[1],env[2]),
+      bands:[env[0],env[1],env[2]],
+      armed:prefArmed(), note:errNote };
+  }
+  /* an armed preference from a previous visit reopens the
+     meter on its own where the platform allows; where it
+     wants a fresh gesture, the key stands at ARMED — TAP
+     TO START and waits for the finger. One tap is the
+     designed start: before it, nothing moves. */
+  if(prefArmed())start();
+  paint();
+  return { state:state, start:start,
+    stop:function(){ halt(""); },
+    arm:function(){ setPref(true); errNote=""; start(); },
+    disarm:function(){ setPref(false); errNote=""; halt(""); } };
+})();
+/* ===== END VOICEBOX LISTENER ===== */
+</script>
+
+<script>
+/* ---------- the voicebox rack, phone form ----------
+   Transplanted from the Newton board's listening rack
+   (builds e/f/y/aq), 29 Dec 2026: the same canvas unit —
+   the VOICEBOX over the phosphor satellite plot — at
+   roughly its board proportions, turned portrait for the
+   phone. Two changes of substance, both the owner's:
+
+   (1) CENTRE-OUT BARS (Steed's standing correction, KITT
+   grammar): the board read its three bands left-to-right
+   across the three columns, so the pulse chased across.
+   Here the meter's band data is unchanged as INPUT, but
+   the display mapping is remapped: the primary level
+   (the strongest band, the meter's own level) drives the
+   CENTRE column, and the two side columns mirror each
+   other exactly, at a reduced height (×0.72) — the pulse
+   blooms from the middle outwards, symmetric, never a
+   chase. The remap is a pure function of the centre
+   envelope each frame, so left == right by construction
+   and neither side can ever lead or exceed the centre.
+
+   (2) HONEST STILLNESS: the board's rack idled behind
+   the frame, scope sweeping whether or not anything was
+   heard. This page is an instrument whose only subject
+   is room sound, so before the mic is opened — and
+   whenever it is refused, lost or closed — the whole
+   unit stands still: the bars rest on the centre line
+   and the scope is drawn once, frozen. The board's
+   tumbling counter is NOT transplanted: it was a
+   synthetic counter, and this page shows no invented
+   numbers. The furniture line where it stood names the
+   instrument instead — VOICEBOX — PHONE · ROOM AUDIO.
+
+   The drive is the meter alone: while its samples are
+   fresh the box follows them; the moment they stop, the
+   levels release to rest and the state line says
+   MICROPHONE LOST if the stream has gone, or NO SIGNAL
+   if it is merely quiet. Silence rests the bars; the
+   box never freezes mid-pose and never invents motion. */
+(function(){
+  var cv=document.getElementById("vbCanvas"); if(!cv)return;
+  var ctx=cv.getContext("2d"); if(!ctx)return;
+  var W=0,H=0,dpr=1;
+  function size(){
+    var w=cv.clientWidth||0, h=cv.clientHeight||0;
+    if(!w||!h)return;
+    dpr=Math.min(2,window.devicePixelRatio||1);
+    W=w; H=h;
+    cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  }
+  size();
+  window.addEventListener("resize",size);
+  var seed=19621117;
+  function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
+  var COLS=["#3dff8e","#2bd873","#7dffb8","#1fae5f","#baffd9","#57e695"];
+  var ORBITS=[-0.32,0.21,0.70];
+  var sats=[];
+  for(var i=0;i<6;i++)sats.push({orb:i%3, a:rnd()*6.283,
+    sp:(0.018+rnd()*0.026)*(i%2?1:-1), col:COLS[i%COLS.length], trail:[]});
+  var blips=[];
+  for(var j=0;j<9;j++)blips.push({a:rnd()*6.283, r:0.22+rnd()*0.68,
+    col:COLS[j%COLS.length], glow:0});
+  var sweep=0, last=0;
+  function angDiff(a,b){ var d=a-b; while(d>Math.PI)d-=6.283; while(d<-Math.PI)d+=6.283; return Math.abs(d); }
+  /* ---- the centre-out drive ---- */
+  var SIDE=0.72;             /* the side columns' height
+    against the centre's — reduced, mirrored, by the
+    owner's KITT grammar */
+  var cEnv=0;                /* the centre envelope */
+  var vbLvl=[0,0,0];         /* [left, centre, right] */
+  var driveLive=false;       /* meter samples arriving */
+  function vbStep(){
+    var target=0; driveLive=false;
+    var vm=window.newtonVoiceMeter;
+    if(vm&&vm.state){ var st=vm.state();
+      if(st&&st.on&&st.at&&Date.now()-st.at<700){
+        target=Math.max(st.bands[0],st.bands[1],st.bands[2]);
+        driveLive=true;
+      } }
+    /* the board's envelope craft: fast attack (0.55),
+       the mid band's release (vbRel 0.16 × 2.2), rest
+       below 0.004 — silence comes to rest in roughly
+       half a second and never hangs mid-pose */
+    if(target>cEnv)cEnv+=(target-cEnv)*0.55;
+    else cEnv+=(target-cEnv)*0.352;
+    if(cEnv<0.004)cEnv=0;
+    /* the remap: centre carries the primary level; the
+       sides are the centre, mirrored, at SIDE height */
+    vbLvl[1]=cEnv;
+    vbLvl[0]=cEnv*SIDE;
+    vbLvl[2]=cEnv*SIDE;
+    window.__vbLvl=vbLvl;
+    window.__vbDrive=driveLive?"METER":"REST";
+  }
+  function vbColour(p,lit){
+    if(!lit)return "rgba(255,64,32,.07)";
+    if(p<0.22)return "#fff3e2";
+    if(p<0.45)return "#ffc46b";
+    if(p<0.68)return "#ff7a2e";
+    if(p<0.87)return "#f22e12";
+    return "#a3120a";
+  }
+  function meterState(){
+    var vm=window.newtonVoiceMeter;
+    return (vm&&vm.state)?vm.state():null;
+  }
+  function drawVoicebox(t){
+    var cy=H*0.235, SEGS=10, segH=H*0.0155, gap=H*0.0048;
+    var colW=W*0.155, xs=[W*0.235,W*0.50,W*0.765];
+    /* the centre line */
+    ctx.fillStyle="rgba(255,120,70,.28)";
+    ctx.fillRect(W*0.08,cy-0.7,W*0.84,1.4);
+    for(var c=0;c<3;c++){
+      var lvl=Math.min(1,vbLvl[c]);
+      var litF=lvl*SEGS, x=xs[c]-colW/2;
+      for(var s=0;s<SEGS;s++){
+        var frac=litF-s; if(frac<=0)frac=0; if(frac>1)frac=1;
+        var col=vbColour(s/(SEGS-1),frac>0);
+        var yOff=(s+1)*(segH+gap)-gap;
+        ctx.globalAlpha=frac>0?0.35+0.65*frac:1;
+        ctx.fillStyle=col;
+        if(frac>0){ ctx.shadowColor=col; ctx.shadowBlur=frac>0.9?7:3; } else ctx.shadowBlur=0;
+        ctx.fillRect(x,cy-yOff-segH,colW,segH);
+        ctx.fillRect(x,cy+yOff,colW,segH);
+        ctx.shadowBlur=0; ctx.globalAlpha=1;
+      }
+      /* centre segment: the brightest, always lit */
+      ctx.fillStyle="#fff6ec"; ctx.shadowColor="#ffc46b"; ctx.shadowBlur=6;
+      ctx.fillRect(x,cy-segH/2,colW,segH);
+      ctx.shadowBlur=0;
+    }
+    /* state line — named truthfully from the meter's own
+       state: LISTENING only while samples are actually
+       arriving; a stream that has stopped says so */
+    var st=meterState(), txt, colr;
+    if(st&&st.on&&driveLive){
+      txt=st.live?"VOICEBOX · LISTENING":"VOICEBOX · LISTENING · NO SIGNAL";
+      colr="#ff8a5c";
+    }
+    else if(st&&st.on){
+      txt="VOICEBOX · MICROPHONE LOST"; colr="#ff8a5c";
+    }
+    else if(st&&st.note){ txt="VOICEBOX · "+st.note; colr="rgba(255,138,92,.75)"; }
+    else if(st&&st.armed){ txt="VOICEBOX · ARMED — TAP TO START"; colr="rgba(255,138,92,.75)"; }
+    else { txt="VOICEBOX · MIC OFF — TAP TO START"; colr="rgba(255,138,92,.55)"; }
+    window.__vbStateLine=txt;
+    ctx.textAlign="center";
+    ctx.font="600 "+Math.max(8,Math.round(H*0.017))+"px 'IBM Plex Mono',monospace";
+    ctx.fillStyle=colr;
+    ctx.fillText(txt, W/2, H*0.475);
+  }
+  function draw(dt,t){
+    if(!W)size(); if(!W)return;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    vbStep();
+    drawVoicebox(t);
+    /* the satellite plot, below the voicebox as on the
+       board. It turns only while the meter is live —
+       an instrument at rest stands still. */
+    var cx=W/2, cy=H*0.70, R=Math.min(W*0.44,H*0.155);
+    if(driveLive){
+      for(var s=0;s<26;s++){
+        var a0=sweep-s*0.021-0.021, a1=sweep-s*0.021;
+        ctx.beginPath(); ctx.moveTo(cx,cy);
+        ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
+        ctx.fillStyle="rgba(80,255,170,"+(0.085*(1-s/26)).toFixed(3)+")";
+        ctx.fill();
+      }
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.lineTo(cx+R*Math.cos(sweep),cy+R*Math.sin(sweep));
+      ctx.strokeStyle="rgba(150,255,205,.9)"; ctx.lineWidth=1.4; ctx.stroke();
+      ctx.lineWidth=1;
+    }
+    [1,0.66,0.33].forEach(function(f){
+      ctx.beginPath(); ctx.arc(cx,cy,R*f,0,6.283);
+      ctx.strokeStyle="rgba(61,255,142,.30)"; ctx.stroke();
+    });
+    ctx.beginPath();
+    ctx.moveTo(cx-R,cy); ctx.lineTo(cx+R,cy);
+    ctx.moveTo(cx,cy-R); ctx.lineTo(cx,cy+R);
+    ctx.strokeStyle="rgba(61,255,142,.14)"; ctx.stroke();
+    ORBITS.forEach(function(rot){
+      ctx.beginPath(); ctx.ellipse(cx,cy,R,R*0.40,rot,0,6.283);
+      ctx.strokeStyle="rgba(61,255,142,.22)"; ctx.stroke();
+    });
+    blips.forEach(function(b){
+      if(driveLive&&angDiff(sweep,b.a)<0.07)b.glow=1;
+      if(driveLive)b.glow*=Math.exp(-dt*0.7);
+      var x=cx+b.r*R*Math.cos(b.a), y=cy+b.r*R*Math.sin(b.a);
+      if(b.glow>0.03){
+        ctx.beginPath(); ctx.arc(x,y,3+8*b.glow,0,6.283);
+        ctx.fillStyle=b.col; ctx.globalAlpha=0.30*b.glow; ctx.fill();
+        ctx.globalAlpha=1;
+      }
+      ctx.beginPath(); ctx.arc(x,y,2,0,6.283);
+      ctx.fillStyle=b.col; ctx.globalAlpha=0.30+0.70*b.glow; ctx.fill();
+      ctx.globalAlpha=1;
+    });
+    sats.forEach(function(sat){
+      var rot=ORBITS[sat.orb], ca=Math.cos(sat.a), sa=Math.sin(sat.a);
+      var x=cx+R*ca*Math.cos(rot)-R*0.40*sa*Math.sin(rot);
+      var y=cy+R*ca*Math.sin(rot)+R*0.40*sa*Math.cos(rot);
+      if(driveLive){
+        sat.a+=sat.sp*dt;
+        sat.trail.push({x:x,y:y});
+        if(sat.trail.length>7)sat.trail.shift();
+      }
+      sat.trail.forEach(function(p,idx){
+        ctx.beginPath(); ctx.arc(p.x,p.y,1.3,0,6.283);
+        ctx.fillStyle=sat.col; ctx.globalAlpha=0.10+0.30*(idx/sat.trail.length); ctx.fill();
+      });
+      ctx.globalAlpha=1;
+      ctx.beginPath(); ctx.arc(x,y,2.6,0,6.283);
+      ctx.fillStyle=sat.col; ctx.fill();
+      ctx.beginPath(); ctx.arc(x,y,1.2,0,6.283);
+      ctx.fillStyle="#eafff2"; ctx.fill();
+    });
+    /* the furniture line where the board's tumbling
+       counter stood — no invented numbers here; the line
+       names the instrument, and above it the listening
+       state, stated only when it is true */
+    ctx.textAlign="center";
+    ctx.font="600 "+Math.max(9,Math.round(H*0.02))+"px 'IBM Plex Mono',monospace";
+    ctx.fillStyle="rgba(127,255,184,.55)";
+    ctx.fillText(driveLive?"LISTENING · ALL BANDS":"EAR CLOSED · ALL BANDS", cx, H*0.90);
+    ctx.font="700 "+Math.max(11,Math.round(H*0.026))+"px 'IBM Plex Mono',monospace";
+    ctx.shadowColor="rgba(61,255,142,.85)"; ctx.shadowBlur=10;
+    ctx.fillStyle="#3dff8e";
+    ctx.fillText("VOICEBOX — PHONE · ROOM AUDIO", cx, H*0.955);
+    ctx.shadowBlur=0;
+  }
+  function frame(ts){
+    requestAnimationFrame(frame);
+    if(document.hidden)return;
+    if(last&&ts-last<33)return;
+    var dt=last?Math.min(0.1,(ts-last)/1000):0.033;
+    last=ts;
+    /* the sweep advances only while the meter is live;
+       vbStep (inside draw) has the freshness word on that */
+    if(driveLive){ sweep+=dt*0.11; if(sweep>6.283)sweep-=6.283; }
+    draw(dt,ts/1000);
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange",function(){ last=0; });
+})();
+
+/* ---------- screen awake (WakeLock) ----------
+   The page asks to keep the phone's screen awake and
+   says, in its own furniture line, no more than it can
+   prove: HELD only while a live wake-lock sentinel says
+   so; NOT HELD when the platform has released it or not
+   yet granted it; NOT OFFERED where the browser has no
+   WakeLock at all. The request is made on the start tap
+   (a user gesture, where platforms want one) and again
+   whenever the page returns to the foreground with the
+   meter running. */
+(function(){
+  var line=$("vbWakeLine"); if(!line)return;
+  var supported=("wakeLock" in navigator);
+  var sentinel=null, wanted=false;
+  function render(){
+    var txt;
+    if(!supported)txt="SCREEN AWAKE · NOT OFFERED BY THIS BROWSER";
+    else if(sentinel)txt="SCREEN AWAKE · HELD";
+    else if(wanted)txt="SCREEN AWAKE · NOT HELD";
+    else txt="SCREEN AWAKE · NOT REQUESTED YET";
+    line.textContent=txt;
+    window.__vbWake={supported:supported, held:!!sentinel, wanted:wanted};
+  }
+  function request(){
+    if(!supported)return;
+    wanted=true;
+    navigator.wakeLock.request("screen").then(function(s){
+      sentinel=s;
+      s.addEventListener("release",function(){ sentinel=null; render(); });
+      render();
+    }).catch(function(){ sentinel=null; render(); });
+  }
+  var key=$("vmArmKey");
+  if(key)key.addEventListener("click",function(){ request(); });
+  document.addEventListener("visibilitychange",function(){
+    if(document.visibilityState==="visible"){
+      var vm=window.newtonVoiceMeter;
+      if(vm&&vm.state&&vm.state().on)request();
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
