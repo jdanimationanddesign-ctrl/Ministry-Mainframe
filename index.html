@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v53-20261229a">
+<meta name="newton-version" content="v54-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -2304,7 +2304,7 @@
     --gutter:1.2cqw;
     height:100%; gap:1.4cqh 1.2cqw;
     padding:1cqh 2cqw 2.4cqh 1.5cqw;
-    grid-template-columns:25.5cqw 43.1cqw 25.5cqw;
+    grid-template-columns:340px minmax(0,1fr) 25.5cqw; /* CB-2: the PRESENCE BAY column struck at the settlement’s 340px exactly (was 25.5cqw — window-relative, drifting); CB-4’s occupants arrive at a fixed column */
     grid-template-rows:6.8cqh 44.4cqh 36.4cqh 4.8cqh; /* v31: bay bottom 53.6cqh, dossier top 55cqh bottom fixed 91.4cqh; avatar contained with margin, no dossier overlap */
     /* 23 Dec 2026, Steed, live on the call: the columns swap
        sides. The bay and the dossier move LEFT into the
@@ -3570,6 +3570,30 @@ body.nav-turn-on #pipBay{z-index:30}
         <!-- OPERATIONS -->
         <div class="state" id="st-ops">
           <div class="tag">OPERATIONS · <b>SAY THE WORD</b></div>
+          <!-- BOARD A (CB-2) — NEXT ENGAGEMENT: the feed's own
+               "engagement" field {title, starts (epoch ms or
+               ISO), travelMins}. The engagement's time is this
+               slot's one large figure; LEAVE BY is the start
+               minus the journey time the feed states, and is
+               shown only when the feed states one. No current
+               engagement: the block rests — the board invents
+               none. -->
+          <style>
+            #engageBlock{border:1px solid var(--line); padding:1.6cqh 1.2cqw; margin-bottom:1.4cqh}
+            #engageBlock .engLab{font-size:17px; letter-spacing:.22em; color:var(--tk-label,#7fcfa2)}
+            #engageBlock .engTime{font-size:54px; font-weight:700; letter-spacing:.06em; color:var(--white); line-height:1.05; margin-top:.4cqh}
+            #engageBlock .engTitle{font-size:21px; letter-spacing:.1em; color:var(--phos); margin-top:.4cqh}
+            #engageBlock .engLeave{font-size:17px; letter-spacing:.14em; color:var(--tk-label,#7fcfa2); margin-top:.4cqh}
+            #opsBoardARow{display:flex; gap:2.4cqw; margin-top:1.2cqh}
+            #opsBoardARow .baCell .baLab{font-size:17px; letter-spacing:.2em; color:var(--tk-label,#7fcfa2)}
+            #opsBoardARow .baCell .baVal{font-size:21px; letter-spacing:.08em; color:var(--white); margin-top:.3cqh}
+          </style>
+          <div id="engageBlock" hidden>
+            <div class="engLab">NEXT ENGAGEMENT</div>
+            <div class="engTime" id="engTime"></div>
+            <div class="engTitle" id="engTitle"></div>
+            <div class="engLeave" id="engLeave"></div>
+          </div>
           <div class="opsTop">
             <div class="opsClock">
               <div class="bigclock" id="bigClock">--:--</div>
@@ -3623,6 +3647,15 @@ body.nav-turn-on #pipBay{z-index:30}
             <div class="wotdWord" id="wotdWord"></div>
             <div class="wotdEtym" id="wotdEtym"></div>
             <div class="wotdMean" id="wotdMean"></div>
+          </div>
+
+          <!-- BOARD A standing row: TODAY · MISSIONS · WEATHER,
+               each from the board's own instruments (the date,
+               the feed's mission count once the feed has spoken,
+               the weather module's figures or its failure). -->
+          <div id="opsBoardARow">
+            <div class="baCell"><div class="baLab">MISSIONS</div><div class="baVal" id="opsMissionsLine">—</div></div>
+            <div class="baCell"><div class="baLab">WEATHER</div><div class="baVal" id="opsWeatherLine">—</div></div>
           </div>
 
           <!-- CAST ACTIVITY — what everyone else is doing.
@@ -5620,6 +5653,7 @@ body.nav-turn-on #pipBay{z-index:30}
       try{ localStorage.removeItem(MSN_REQ_KEY); }catch(e){}
     }
     if(msnSelId&&!msnSelected())msnSelId="";
+    opsMissionsSeen=true;
     renderMissions(); renderOpsMissions(); msnRenderRequest();
     if(changed)log("MISSIONS — "+msnAvailable().length+
       " ON FILE BY THE FEED");
@@ -6166,7 +6200,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v53-20261229a";
+  var NEWTON_VERSION="v54-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6181,7 +6215,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="7832bbdd475b";
+  var NEWTON_BUILD_REV="90c201b9a24f";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -6634,6 +6668,7 @@ body.nav-turn-on #pipBay{z-index:30}
     var fc=$("tpFeedClock"); if(fc)fc.textContent=nowT();
     var bc=$("briefClock"); if(bc)bc.textContent=nowT()+" · "+d.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}).toUpperCase();
     if(typeof wotdRender==="function")wotdRender();
+    if(typeof renderOpsBoardA==="function")renderOpsBoardA();
     $("bigClock").innerHTML=pad(d.getHours())+":"+pad(d.getMinutes())+"<small>"+pad(d.getSeconds())+"</small>";
     var ds=d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).toUpperCase();
     var hd=$("headDate"); if(hd)hd.textContent=ds;
@@ -6889,6 +6924,14 @@ body.nav-turn-on #pipBay{z-index:30}
   function showProgram(kind,announce){
     kind=normalizeProgramKind(kind);
     if(!kind)return false;
+    /* CB-2 — NEW ORDERS is a panel, not a programme: any
+       programme change closes it and stands its key down, so
+       exactly one programme stands at a time (Steed's 17:53
+       observation: the panel "just stays there the whole
+       time" while the programmes changed under it). */
+    var noPanel=$("newOrdersPanel"), noBtn=$("newOrdersBtn");
+    if(noPanel&&!noPanel.hidden)noPanel.hidden=true;
+    if(noBtn)noBtn.setAttribute("aria-expanded","false");
     if(lastProgram!==kind)saveProgramMemory(lastProgram);
     lastProgram=kind;
     if(deptOf[kind])deptLastChild[deptOf[kind]]=kind;
@@ -10455,6 +10498,54 @@ bayApply();
     block.hidden=false;
   }
   window.__newtonWotd=function(raw){ applyFeedWotd(raw); };
+  /* BOARD A (CB-2) — the engagement + the standing row. */
+  var engageCurrent=null, opsMissionsSeen=false;
+  function applyFeedEngagement(raw){
+    if(!raw||typeof raw!=="object"||!raw.title){ engageCurrent=null; engageRender(); return; }
+    var starts=(typeof raw.starts==="number")?raw.starts:Date.parse(raw.starts||"");
+    if(!isFinite(starts)){ engageCurrent=null; engageRender(); return; }
+    engageCurrent={title:String(raw.title), starts:starts,
+      travelMins:(typeof raw.travelMins==="number"&&raw.travelMins>0)?raw.travelMins:null};
+    engageRender();
+  }
+  function engageRender(){
+    var block=$("engageBlock"); if(!block)return;
+    var cur=engageCurrent;
+    /* an engagement stands until half an hour past its start;
+       after that it is history and the block rests */
+    if(!cur||cur.starts<Date.now()-1800000){ block.hidden=true; return; }
+    var d=new Date(cur.starts), p=function(n){return (n<10?"0":"")+n;};
+    $("engTime").textContent=p(d.getHours())+":"+p(d.getMinutes());
+    $("engTitle").textContent=cur.title.toUpperCase();
+    var lv=$("engLeave");
+    if(cur.travelMins){
+      var ld=new Date(cur.starts-cur.travelMins*60000);
+      lv.textContent="LEAVE BY "+p(ld.getHours())+":"+p(ld.getMinutes());
+      lv.style.display="";
+    } else lv.style.display="none";
+    block.hidden=false;
+  }
+  window.__newtonEngagement=function(raw){ applyFeedEngagement(raw); };
+  function renderOpsBoardA(){
+    engageRender();
+    var ml=$("opsMissionsLine");
+    if(ml){
+      var t="—";
+      try{ if(opsMissionsSeen) t=msnAvailable().length+" OPEN"; }catch(e){}
+      if(ml.textContent!==t)ml.textContent=t;
+    }
+    var wl=$("opsWeatherLine");
+    if(wl){
+      var w="—";
+      try{
+        if(typeof wxLoaded!=="undefined"&&wxLoaded){
+          var tt=($("wxTemp")||{}).textContent||"", cc=($("wxCond")||{}).textContent||"";
+          w=(tt+" "+cc).trim()||"—";
+        } else if(typeof wxLoaded!=="undefined"){ w="WEATHER UNAVAILABLE"; }
+      }catch(e){}
+      if(wl.textContent!==w)wl.textContent=w;
+    }
+  }
   function applyFeed(data,tsHint,source){
     if(!data||typeof data!=="object")return false;
     var snapshot=(data.snapshot&&typeof data.snapshot==="object")?data.snapshot:data;
@@ -10473,6 +10564,7 @@ bayApply();
     if("alias" in snapshot)applyFeedAlias(snapshot.alias);
     if("missions" in snapshot)applyFeedMissions(snapshot.missions);
     if("wotd" in snapshot)applyFeedWotd(snapshot.wotd);
+    if("engagement" in snapshot)applyFeedEngagement(snapshot.engagement);
     if("flight" in snapshot)applyFeedFlight(snapshot.flight);
     if("profiles" in snapshot)applyFeedProfiles(snapshot.profiles);
     if("mode" in snapshot)applyFeedMode(snapshot.mode);
