@@ -1,0 +1,54 @@
+{
+  "name": "Newton",
+  "short_name": "Newton",
+  "description": "Newton — Ministry field terminal. Mrs Peel is who you speak to.",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "landscape",
+  "background_color": "#020604",
+  "theme_color": "#020604",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "newton-crest-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "newton-crest-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "180x180",
+      "src": "newton-crest-180.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "167x167",
+      "src": "newton-crest-167.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "152x152",
+      "src": "newton-crest-152.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "120x120",
+      "src": "newton-crest-120.png",
+      "type": "image/png"
+    }
+  ]
+}
