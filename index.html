@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v45-20261229a">
+<meta name="newton-version" content="v46-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -6063,7 +6063,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v45-20261229a";
+  var NEWTON_VERSION="v46-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6318,6 +6318,12 @@ body.nav-turn-on #pipBay{z-index:30}
   }
   function engageFullscreen(fromGesture){
     if(!fsWanted||fsPending||fsElement()||isStandalone())return;
+    if(window.__ssFsBusy)return;
+    /* the attract saver's own fullscreen request from this same
+       tap is already in flight (v45): a second, competing
+       request here is refused by Chrome, and the refusal would
+       latch fsRefused/fsTried below and disarm tap-fullscreen
+       for the rest of the session — the Tab A9 glass fault */
     if(fsRefused&&fromGesture!=="key")return;
     /* one quiet attempt per session from a tap — never a fresh
        fullscreen request (and its flicker) on every press */
@@ -12251,6 +12257,11 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       /* fullscreen the SAVER asked for (v38): tracked separately
          from the board's own standing fullscreen order, so the
          saver releases only what it took */
+  var ssFsLastRefusal=null;
+      /* the last fullscreen refusal, kept honestly (v45): name,
+         message and time of the browser's refusal, exposed in
+         __ssState — the saver never pretends to be full screen
+         when the browser said no */
   window.__ssOn=false;
 
   function ssHomePose(){
@@ -12885,24 +12896,53 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
      asks for the glass itself, navigation UI hidden. A bare page
      load (the ?screensaver route, or the idle fall-in) carries no
      user activation, so that first ask may be refused — it is
-     retried on the first pointer press on the saver canvas, which
-     is a real gesture. If the grant lands after the saver has
+     retried on the first pointer press anywhere while the saver
+     is up, synchronously inside that press's own dispatch (v45:
+     capture-phase listener in ssInit; on the Tab A9 the retry
+     previously raced the board's own tap handler and lost). If
+     the grant lands after the saver has
      already exited (the tap that exits is the same press that
      armed the retry), the saver hands the glass straight back.
      On exit the saver releases fullscreen ONLY if it was the one
      that requested it (ssFsOwned) — the board's own fullscreen
      standing order is not the saver's to cancel. */
   function ssTryFullscreen(){
-    if(ssFsOwned||ssFsPending)return;
+    if(ssFsOwned||ssFsPending||window.__ssFsBusy)return;
+    /* __ssFsBusy in the guard too (v45): a refusal settles in a
+       microtask checkpoint between this press's listeners and
+       clears ssFsPending mid-dispatch — without the flag, the
+       canvas handler would fire a second ask for the same tap */
     if(document.fullscreenElement||document.webkitFullscreenElement)
       return;
     var el=document.documentElement;
     var req=el.requestFullscreen||el.webkitRequestFullscreen;
     if(!req)return;
     ssFsPending=true;
-    var settle=function(granted){
+    window.__ssFsBusy=true;  /* a request from THIS gesture is in
+      flight (v45): the board's own tap handler checks this flag
+      and does not fire a second, competing requestFullscreen —
+      on the Tab A9 the two requests raced, one was refused, and
+      the board latched the refusal (fsRefused/fsTried), leaving
+      Newton windowed for the whole session */
+    var settle=function(granted,err){
       ssFsPending=false;
-      if(!granted)return;
+      /* the busy flag outlives the dispatch, not just the
+         promise: a refusal settles in a microtask checkpoint
+         BETWEEN the tap's listeners, and clearing the flag
+         there would reopen the race for the board's handler
+         later in the same dispatch — so it clears on the next
+         macrotask, when the gesture is certainly over */
+      setTimeout(function(){ window.__ssFsBusy=false; },0);
+      if(!granted){
+        /* refused: say so, keep the receipt, claim nothing */
+        ssFsLastRefusal={at:Date.now(),
+          name:(err&&err.name)||"refused",
+          message:(err&&err.message)||""};
+        if(typeof console!=="undefined"&&console.warn)
+          console.warn("[NEWTON] attract full screen refused: "
+            +ssFsLastRefusal.name+" "+ssFsLastRefusal.message);
+        return;
+      }
       if(document.fullscreenElement||document.webkitFullscreenElement){
         if(ssActive)ssFsOwned=true;
         else if(document.exitFullscreen){
@@ -12916,9 +12956,13 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       try{ p=req.call(el,{navigationUI:"hide"}); }
       catch(e1){ p=req.call(el); }
       if(p&&p.then)p.then(function(){settle(true);},
-                          function(){settle(false);});
+                          function(err){settle(false,err);});
       else settle(true);
-    }catch(e){ ssFsPending=false; }
+    }catch(e){
+      ssFsPending=false; window.__ssFsBusy=false;
+      ssFsLastRefusal={at:Date.now(),name:(e&&e.name)||"error",
+        message:(e&&e.message)||""};
+    }
   }
   function ssRouteLive(){   /* R1 idle guard (29 Dec): a live
        route owns the glass. The board's own test for one — nav
@@ -13102,6 +13146,16 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     },{passive:false});
     cv.addEventListener("contextmenu",function(ev){
       ev.preventDefault(); });
+    /* first press ANYWHERE while the saver is up (v45): the
+       load-time / idle entry carried no user gesture, so its
+       fullscreen ask was refused; this press IS the gesture.
+       Capture phase, so the ask is made synchronously inside
+       the tap's own dispatch — ahead of the canvas handler and
+       ahead of the board's own tap handler — and Chrome's
+       gesture window is still open when it is made. */
+    document.addEventListener("pointerdown",function(){
+      if(ssActive)ssTryFullscreen();
+    },true);
     /* idle fall-in + exit keys */
     document.addEventListener("pointerdown",function(){
       if(!ssActive)ssNoteActivity(); },true);
@@ -13131,7 +13185,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
         zoom:ssView.zoom, fps:ssFps, topUp:carTopUp,
         fs:!!(document.fullscreenElement||
               document.webkitFullscreenElement),
-        fsOwned:ssFsOwned,
+        fsOwned:ssFsOwned, fsRefusal:ssFsLastRefusal,
         fit:ssFit?{s:ssFit.s, ox:ssFit.ox, oy:ssFit.oy}:null,
         horizon:(ssActive&&ssFit)?ssHorizonY():null,
         env:(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
