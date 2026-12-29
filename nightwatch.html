@@ -108,7 +108,7 @@
   .bulletin .small{ color:var(--phosphor-dim); margin-top:12px; letter-spacing:.08em; font-size:21px; }
 
   /* ---------- wire panel ---------- */
-  .wire-panel{ position:relative; border:1px solid var(--hairline); flex:1; display:flex; flex-direction:column; }
+  .wire-panel{ position:relative; border:1px solid var(--hairline); flex:1; display:flex; flex-direction:column; overflow:hidden; }
   .glance{ padding:26px 28px 8px; }
   .glance-row{ margin-bottom:30px; }
   .glance-row .k{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:23px; text-transform:uppercase; }
@@ -143,11 +143,20 @@
   #noiseCanvas{ display:block; width:100%; height:56px; margin-top:8px; background:#010a04; border:1px solid var(--hairline); }
   .alarm-count{ color:var(--ink-dim); font-size:20px; letter-spacing:.06em; }
   .wire-rule{ border:none; border-top:1px solid var(--hairline); margin:6px 28px 0; }
-  .wire-list{ list-style:none; margin:0; padding:24px 28px 26px; }
+  .wire-list{ list-style:none; margin:0; padding:24px 28px 26px; flex:1 1 auto; min-height:0; overflow:hidden; }
   .wire-list li{ display:flex; gap:20px; padding:13px 0; font-size:24px; line-height:1.45; }
   .wire-list .t{ color:var(--phosphor-dim); font-weight:700; flex:0 0 84px; font-variant-numeric:tabular-nums; }
   .wire-list .m{ color:var(--ink-dim); letter-spacing:.03em; }
   .wire-list .m b{ color:var(--ink); font-weight:700; }
+  .panel-head{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; }
+  .wire-state{ color:var(--phosphor-faint); font-size:17px; letter-spacing:.14em; white-space:nowrap; }
+  .wire-list li{ flex-wrap:wrap; }
+  .wire-list li.has-body{ cursor:pointer; }
+  .wire-list .wire-x{ margin-left:auto; color:var(--phosphor-dim); font-weight:700; flex:0 0 auto; }
+  .wire-list .wire-body{ display:none; flex:1 1 100%; margin-top:10px; padding:14px 16px; border:1px solid var(--hairline); color:var(--ink-dim); font-size:22px; line-height:1.55; white-space:pre-wrap; max-height:320px; overflow-y:auto; }
+  .wire-list li.open .wire-body{ display:block; }
+  .wire-list .wire-empty .m{ color:var(--ink-dim); }
+  .wire-list li.open{ max-height:100%; overflow-y:auto; }
 
   /* ---------- alarm editor (overlay inside wire panel) ---------- */
   .editor{ display:none; position:absolute; inset:0; z-index:5; padding:30px 28px; background:#02120a; overflow:hidden; }
@@ -221,7 +230,7 @@
         <div class="panel-head">Bulletin</div>
         <div class="panel-body">
           <div class="big">ALL QUIET.</div>
-          <div class="small">NO EMERGENCIES. NO CALLERS WAITING.</div>
+          <div class="small" id="bulletinLine">NO FEED</div>
         </div>
       </div>
     </section>
@@ -229,10 +238,10 @@
     <!-- RIGHT -->
     <aside class="right">
       <div class="wire-panel" id="wirePanel">
-        <div class="panel-head">The Wire — At a Glance</div>
+        <div class="panel-head"><span>The Wire — At a Glance</span><span class="wire-state" id="wireState">NO FEED</span></div>
         <div class="glance">
-          <div class="glance-row"><div class="k">Messages</div><div class="v">NONE WAITING</div></div>
-          <div class="glance-row"><div class="k">Next Objective</div><div class="v">THE LONG VIEW — SUN 3 JAN</div></div>
+          <div class="glance-row"><div class="k">Messages</div><div class="v" id="msgLine">NO FEED</div></div>
+          <div class="glance-row"><div class="k">Next Objective</div><div class="v" id="objLine">NO FEED</div></div>
           <div class="glance-row">
             <div class="k">Alarm</div>
             <button class="alarm-line" id="alarmLine" type="button" aria-expanded="false" aria-controls="alarmEditor" title="Tap to set the alarm">
@@ -266,13 +275,8 @@
         </div>
 
         <hr class="wire-rule" />
-        <ul class="wire-list">
-          <li><span class="t">21:54</span><span class="m"><b>PEEL</b> — CEDAR GLOVE: LEAVE IT IN THE TRAY</span></li>
-          <li><span class="t">21:34</span><span class="m"><b>NEWTON</b> — ENVELOPE IN THE ATTENDANT'S HUT</span></li>
-          <li><span class="t">21:14</span><span class="m"><b>MOTHER</b> — WHANGEE UMBRELLA, LOST PROPERTY 1965</span></li>
-          <li><span class="t">20:34</span><span class="m"><b>PEEL</b> — THE NAME SPOKEN UNDER COVER</span></li>
-          <li><span class="t">20:14</span><span class="m"><b>STEED</b> — SHOW IT. NEVER SAY IT.</span></li>
-          <li><span class="t">19:54</span><span class="m"><b>MOTHER</b> — BE IN PLACE BEFORE THE TRAY EMPTIES</span></li>
+        <ul class="wire-list" id="wireList">
+          <li class="wire-empty"><span class="m">NO FEED</span></li>
         </ul>
 
         <div class="editor" id="alarmEditor">
@@ -338,6 +342,36 @@
   window.addEventListener("resize", fitStage);
   window.addEventListener("orientationchange", fitStage);
   fitStage();
+
+  /* ---------- wire feed containment ----------
+     The wire list is newest-first. The CSS gives it exactly the height
+     the panel leaves and clips it there; this pass retires whole items
+     from the BOTTOM of the list — the oldest — whenever one would not
+     fit whole inside the box, so the cut never slices a line. An entry
+     opened in place (li.open) is never retired: it is bounded by the
+     list box and scrolls internally (see the li.open rule above), and
+     the panel's own overflow clip encloses everything regardless. */
+  var wireList = document.querySelector(".wire-list");
+  function capWire(){
+    if (!wireList) return;
+    var items = wireList.children, i, j;
+    for (i = 0; i < items.length; i++) items[i].style.display = "";
+    var scale = stage.getBoundingClientRect().width / 1920 || 1;
+    var limit = wireList.getBoundingClientRect().bottom - 26 * scale;
+    for (j = 0; j < items.length; j++) {
+      if (items[j].classList.contains("open")) continue;
+      if (items[j].getBoundingClientRect().bottom > limit + 1) {
+        for (var k = j; k < items.length; k++) {
+          if (!items[k].classList.contains("open")) items[k].style.display = "none";
+        }
+        break;
+      }
+    }
+  }
+  window.addEventListener("resize", capWire);
+  window.addEventListener("orientationchange", capWire);
+  setInterval(capWire, 1000);
+  capWire();
 
   /* ---------- fullscreen: take the whole tablet screen, and keep it ----------
      One attempt per tap, in the capture phase so it rides the same gesture
@@ -887,6 +921,284 @@
     lastFiredKey = "";
     saveAlarm(); renderAlarm(); renderCountdown();
   });
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* ---------- the Wire & Messages — read from the Newton feed ----------
+     The same return the board reads: kind-30078, d=newton-state, from the
+     feed author, AES-GCM under the passphrase held on this glass
+     (localStorage "newton-feed-pass", provisioned once by a
+     #feedkey=<passphrase> link, exactly as on the board). Nothing on
+     this panel is written into the page: the Messages line, the Next
+     Objective line and every Wire entry are rendered from the latest
+     decrypted snapshot, and until one arrives the panel stands at
+     NO FEED. The snapshot's own time stands at the panel head —
+     RETURN HH:MM, RETURN DATED HH:MM once the return is over
+     90 minutes old — so a stale return looks stale. */
+  var NW_RELAYS=["wss://relay.damus.io","wss://nos.lol","wss://relay.snort.social"];
+  var NW_AUTHOR="c8e91cf934c7f9960c1af78e23678ff69cd646c2db7f2ac189fe134893fe9ea3";
+  var NW_PASS_KEY="newton-feed-pass";
+  var NW_DATED_MS=90*60000;
+
+  var msgLine=document.getElementById("msgLine");
+  var objLine=document.getElementById("objLine");
+  var bulletinLine=document.getElementById("bulletinLine");
+  var wireList=document.getElementById("wireList");
+  var wireState=document.getElementById("wireState");
+  if(!msgLine||!wireList)return;
+
+  function nwStorageGet(){
+    try{ var v=window.localStorage.getItem(NW_PASS_KEY); if(v)return v; }catch(e){}
+    var m=document.cookie.match(/(?:^|; )newton-feed-pass=([^;]*)/);
+    if(m){ try{return decodeURIComponent(m[1]);}catch(e){return m[1];} }
+    return null;
+  }
+  function nwStorageSet(value){
+    try{ window.localStorage.setItem(NW_PASS_KEY,value); }catch(e){}
+    try{ document.cookie="newton-feed-pass="+encodeURIComponent(value)+
+      "; max-age=31536000; path=/; SameSite=Lax"; }catch(e){}
+  }
+  /* one-time provisioning link, as on the board: #feedkey=<passphrase>
+     is stored on this glass and stripped from the address bar */
+  (function(){
+    try{
+      var h=window.location.hash||"";
+      var m=h.match(/(?:^#|&)feedkey=([^&]*)/);
+      if(m&&m[1]){
+        var v=decodeURIComponent(m[1]);
+        if(v)nwStorageSet(v);
+        try{ window.history.replaceState(null,"",window.location.pathname+window.location.search); }catch(e){}
+      }
+    }catch(e){}
+  })();
+
+  var nwPass=nwStorageGet();
+  var nwKeyPromise=null;
+  function nwDeriveKey(){
+    if(nwKeyPromise)return nwKeyPromise;
+    var enc=new TextEncoder();
+    nwKeyPromise=window.crypto.subtle.importKey(
+      "raw",enc.encode(nwPass),"PBKDF2",false,["deriveKey"]
+    ).then(function(material){
+      return window.crypto.subtle.deriveKey(
+        {name:"PBKDF2",salt:enc.encode("newton-feed-v1"),
+         iterations:150000,hash:"SHA-256"},
+        material,{name:"AES-GCM",length:256},false,["decrypt"]);
+    });
+    return nwKeyPromise;
+  }
+  function nwB64(b64){
+    var bin=window.atob(String(b64||"").replace(/\s+/g,""));
+    var bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }
+  function nwDecrypt(content){
+    var bytes=nwB64(content);
+    var iv=bytes.slice(0,12), ciphertext=bytes.slice(12);
+    return nwDeriveKey().then(function(key){
+      return window.crypto.subtle.decrypt({name:"AES-GCM",iv:iv},key,ciphertext);
+    }).then(function(plain){
+      return JSON.parse(new TextDecoder().decode(plain));
+    });
+  }
+
+  var nwTimeFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  function nwHHMM(ms){ return nwTimeFmt.format(new Date(ms)).replace(/^24:/,"00:"); }
+  var nwDayFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short"});
+
+  var nwLastTs=0, nwSnap=null, nwOpenItem=null;
+
+  function nwRenderState(){
+    if(!wireState)return;
+    if(!nwSnap){ wireState.textContent=nwPass?"NO FEED":"FEED HELD — NO KEY"; return; }
+    var age=Date.now()-nwSnap.ts;
+    wireState.textContent=(age>NW_DATED_MS?"RETURN DATED ":"RETURN ")+nwHHMM(nwSnap.ts);
+  }
+  setInterval(nwRenderState,30000);
+
+  function nwRenderMessages(snap){
+    var m=snap.messages;
+    if(!m||typeof m.waiting!=="number"){
+      msgLine.textContent="NO RETURN";
+      if(bulletinLine)bulletinLine.textContent="NO RETURN FILED.";
+      return;
+    }
+    if(m.waiting===0){
+      msgLine.textContent="NONE WAITING";
+      if(bulletinLine)bulletinLine.textContent="NO EMERGENCIES. NO CALLERS WAITING.";
+      return;
+    }
+    var latest="";
+    if(m.latest&&m.latest.from){
+      latest=" — LATEST: "+String(m.latest.from).toUpperCase()+
+        (m.latest.subject?": "+String(m.latest.subject):"");
+    }
+    msgLine.textContent=m.waiting+" WAITING"+latest;
+    if(bulletinLine)bulletinLine.textContent="NO EMERGENCIES. "+m.waiting+
+      (m.waiting===1?" CALLER":" CALLERS")+" WAITING.";
+  }
+
+  function nwRenderObjective(snap){
+    var now=Date.now();
+    var eng=snap.engagement;
+    if(eng&&eng.title){
+      var starts=(typeof eng.starts==="number")?eng.starts:Date.parse(eng.starts);
+      if(isFinite(starts)&&now<=starts+30*60000){
+        objLine.textContent=String(eng.title).toUpperCase()+" — "+
+          nwDayFmt.format(new Date(starts)).toUpperCase()+" "+nwHHMM(starts);
+        return;
+      }
+    }
+    var ms=Array.isArray(snap.missions)?snap.missions:[];
+    for(var i=0;i<ms.length;i++){
+      var exp=ms[i].expires?Date.parse(ms[i].expires):NaN;
+      if(ms[i].title&&(!isFinite(exp)||now<=exp)){
+        objLine.textContent=String(ms[i].title).toUpperCase();
+        return;
+      }
+    }
+    objLine.textContent="NONE SET";
+  }
+
+  function nwWireEmpty(text){
+    var li=document.createElement("li");
+    li.className="wire-empty";
+    var mm=document.createElement("span");
+    mm.className="m"; mm.textContent=text;
+    li.appendChild(mm);
+    wireList.appendChild(li);
+  }
+  function nwRenderWire(snap){
+    while(wireList.firstChild)wireList.removeChild(wireList.firstChild);
+    nwOpenItem=null;
+    var items=Array.isArray(snap.wire)?snap.wire:[];
+    var shown=0;
+    items.slice(0,8).forEach(function(it){
+      if(!it||typeof it.at!=="number")return;
+      shown++;
+      var li=document.createElement("li");
+      var t=document.createElement("span");
+      t.className="t"; t.textContent=nwHHMM(it.at);
+      var m=document.createElement("span");
+      m.className="m";
+      var b=document.createElement("b");
+      b.textContent=String(it.from||"—").toUpperCase();
+      m.appendChild(b);
+      m.appendChild(document.createTextNode(" — "+String(it.text||"")));
+      li.appendChild(t); li.appendChild(m);
+      if(it.body&&String(it.body).trim()){
+        /* expandable only because the feed carried the real full text */
+        li.className="has-body";
+        li.setAttribute("role","button");
+        li.setAttribute("tabindex","0");
+        li.setAttribute("aria-expanded","false");
+        var x=document.createElement("span");
+        x.className="wire-x"; x.textContent="+";
+        li.appendChild(x);
+        var body=document.createElement("div");
+        body.className="wire-body"; body.textContent=String(it.body);
+        li.appendChild(body);
+        var toggle=function(){
+          var was=(nwOpenItem===li);
+          if(nwOpenItem){
+            nwOpenItem.classList.remove("open");
+            nwOpenItem.setAttribute("aria-expanded","false");
+            var ox=nwOpenItem.querySelector(".wire-x");
+            if(ox)ox.textContent="+";
+            nwOpenItem=null;
+          }
+          if(!was){
+            li.classList.add("open");
+            li.setAttribute("aria-expanded","true");
+            x.textContent="–";
+            nwOpenItem=li;
+          }
+        };
+        li.addEventListener("click",toggle);
+        li.addEventListener("keydown",function(e){
+          if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); }
+        });
+      }
+      wireList.appendChild(li);
+    });
+    if(!shown)nwWireEmpty("NOTHING ON THE WIRE");
+  }
+
+  function nwApplySnapshot(snap){
+    if(!snap||typeof snap.ts!=="number"||snap.ts<=nwLastTs)return;
+    nwLastTs=snap.ts; nwSnap=snap;
+    nwRenderMessages(snap);
+    nwRenderObjective(snap);
+    nwRenderWire(snap);
+    nwRenderState();
+  }
+  /* the render path, exposed for the bench harness */
+  window.NightWatchFeed={ applySnapshot:nwApplySnapshot };
+
+  /* ---------- relay machinery, the board's pattern ---------- */
+  var nwPeers=NW_RELAYS.map(function(url){
+    return {url:url,socket:null,backoff:1000,timer:null};
+  });
+  var nwChain=Promise.resolve();
+  function nwHandleEvent(event){
+    if(!event||event.kind!==30078||event.pubkey!==NW_AUTHOR||
+       typeof event.content!=="string")return Promise.resolve();
+    var tagged=Array.isArray(event.tags)&&event.tags.some(function(tag){
+      return Array.isArray(tag)&&tag[0]==="d"&&tag[1]==="newton-state";
+    });
+    if(!tagged)return Promise.resolve();
+    return nwDecrypt(event.content).then(function(snapshot){
+      nwApplySnapshot(snapshot);
+    }).catch(function(){ /* unreadable return: hold the last state */ });
+  }
+  function nwSendReq(socket){
+    socket.send(JSON.stringify(["REQ","nightwatch-state",{
+      kinds:[30078],authors:[NW_AUTHOR],"#d":["newton-state"]
+    }]));
+  }
+  function nwScheduleReconnect(peer){
+    if(peer.timer)return;
+    var delay=peer.backoff;
+    peer.backoff=Math.min(peer.backoff*2,30000);
+    peer.timer=setTimeout(function(){ peer.timer=null; nwConnectPeer(peer); },delay);
+  }
+  function nwConnectPeer(peer){
+    if(peer.socket&&(peer.socket.readyState===0||peer.socket.readyState===1))return;
+    var socket;
+    try{ socket=new WebSocket(peer.url); }
+    catch(e){ nwScheduleReconnect(peer); return; }
+    peer.socket=socket;
+    socket.onopen=function(){
+      if(peer.socket!==socket)return;
+      peer.backoff=1000;
+      nwSendReq(socket);
+    };
+    socket.onmessage=function(message){
+      var data;
+      try{ data=JSON.parse(message.data); }catch(e){ return; }
+      if(Array.isArray(data)&&data[0]==="EVENT"&&
+         data[1]==="nightwatch-state"&&data[2]){
+        var event=data[2];
+        nwChain=nwChain.then(function(){ return nwHandleEvent(event); }).catch(function(){});
+      }
+    };
+    socket.onclose=function(){
+      if(peer.socket!==socket)return;
+      peer.socket=null;
+      nwScheduleReconnect(peer);
+    };
+    socket.onerror=function(){ try{ socket.close(); }catch(e){} };
+  }
+  nwRenderState();
+  if(nwPass&&window.WebSocket&&window.crypto&&window.crypto.subtle){
+    nwPeers.forEach(nwConnectPeer);
+    window.addEventListener("online",function(){
+      nwPeers.forEach(function(peer){ peer.backoff=1000; nwConnectPeer(peer); });
+    });
+  }
 })();
 </script>
 </body>
