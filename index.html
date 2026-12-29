@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v43-20261229a">
+<meta name="newton-version" content="v44-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -6063,7 +6063,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v43-20261229a";
+  var NEWTON_VERSION="v44-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -12405,8 +12405,15 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     return x-SS_SPAN/2;
   }
   function ssHorizonY(){
-    var sg=ssCam(1,0,0).dep<0?-1:1;
-    return ssProj(ssCam(sg*1e7,0,0)).y;
+    /* the true horizon of this projection, in closed form:
+       a ground ray at infinity gives k*up -> D*tan(pitch)
+       exactly, so the horizon sits at oy - s*D*tan(pitch).
+       (v44: the old body sampled a ground point 10 km along
+       +x, which reads up to ~3 px low at steep orbit pitches
+       — the closed form is the line the ground, the ridges
+       and the horizon city all converge to, so all three
+       agree to float precision at every azimuth and pitch.) */
+    return ssFit.oy-Math.tan(ssView.pitch)*SS_CAM_D*ssFit.s;
   }
   var ssStars=null;
   function ssMakeStars(w,h){
@@ -12431,33 +12438,101 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     ctx.lineWidth=1.2; ctx.stroke();
   }
   /* ----- THE HORIZON CITY (SS_CITY) — one self-contained
-     block: generation, drawing, and nothing else. A ring of
-     buildings at SS_CITY_R in the world itself, standing on
-     the ground plane at the edge of the world, so they sit
-     on the true horizon from the home view and orbit like a
-     real place — a far skyline is effectively at infinity,
-     and at 135 m against an 11 m camera orbit it behaves as
-     one. Full line-drawn shapes — rooflines, sides, bases —
-     in four profiles (flat, setback, spire, slope), heights
-     and widths from one seeded pass, so the ring never
-     repeats a block. Two narrow gaps are left where the
-     road itself leaves the ring (bearings along ±x), so the
-     road runs out to its own horizon unobstructed. ----- */
+     block: generation, drawing, and nothing else.
+     v44 (Steed's taste verdict, 29 Dec, on his glass): the
+     city is now ONE CONTINUOUS OUTLINE SILHOUETTE — a single
+     unbroken skyline contour stepping building to building
+     all the way around the ring, no separate boxes, no gaps
+     of ground between towers (the only breaks are the two
+     road exits, as before) — and it stands ON THE TRUE
+     HORIZON, not below it.
+     Why the v39 ring sat low: its buildings stood on the
+     ground plane (z=0) at a finite 135 m. In this projection
+     (ssProj: k=D/(D+dep), screenY = oy - s*k*up) a ground
+     point at finite range projects BELOW the horizon line:
+     the horizon is the image of ground directions at
+     infinity, k*up -> D*tan(pitch) (that is what
+     ssHorizonY() measures), while a base at range R ahead
+     gives k*up = D*R*sin(pitch)/(D + R*cos(pitch)) — at
+     R=135 m, pitch 0.22, some 190 units of "up" (~27 px at
+     the home fit) short of the horizon. Two horizon lines,
+     exactly as Steed's eye called it.
+     The fix is exact, not eyeballed: a point at height z
+     projects onto the horizon line iff k*up = D*tan(pitch),
+     i.e. z*cos(p) + yr*sin(p) = tan(p)*(D + yr*cos(p)
+     - z*sin(p)), which reduces to z = D*sin(pitch) — for
+     EVERY bearing, range and azimuth, at whatever pitch
+     the orbit is in (the near-plane clip keeps dep >=
+     SS_DEP_MIN on anything drawn, so the max(900,...)
+     clamp in ssProj never engages). So the silhouette's
+     base line is drawn at z = SS_CAM_D*sin(ssView.pitch),
+     recomputed each frame, and its contour heights ride
+     on that base: the skyline's feet are glued to the same
+     horizon the road runs to, from the chase view and
+     while orbiting.
+     The contour is generated once (seeded, as before):
+     vertices {a, h} around the full ring — vertical steps
+     where one roof meets the next, rooflines flat / sloped /
+     setback / spired as local features of the one outline.
+     The environment's sector fading is unchanged: each
+     contour segment takes NEWTON_ENV.cityWeightAt at its
+     own bearing, exactly as each building did before. ----- */
   var SS_CITY_R=135000, ssCity=null;
+  function ssCityBaseZ(){
+    /* the horizon plane in world height: see the block
+       comment above — z = D*sin(pitch) projects exactly
+       onto ssHorizonY() from anywhere on the ring */
+    return SS_CAM_D*Math.sin(ssView.pitch);
+  }
   function ssMakeCity(){
     ssCity=[]; var seed=987654321;
     function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff;
       return seed/0x7fffffff; }
-    var slots=84, i, a;
-    for(i=0;i<slots;i++){
-      a=(i+0.5)/slots*Math.PI*2;
-      if(Math.abs(Math.sin(a))<0.045)continue;   /* the road's gaps */
-      if(rnd()<0.30)continue;                   /* sparse: air between towers */
-      ssCity.push({ a:a,
-        hw:SS_CITY_R*(0.010+rnd()*0.016),       /* half-width, tangential */
-        h:1100+rnd()*2400,                      /* 1.1–3.5 m of line at 135 m */
-        prof:Math.floor(rnd()*4) });
+    var TAU=Math.PI*2, gapHalf=Math.asin(0.045); /* the road's gaps */
+    ssCity.push({a:0,h:0});
+    var a=gapHalf;                    /* start clear of the road */
+    ssCity.push({a:a,h:0});
+    while(a<TAU-gapHalf-0.02){
+      var wmm=2800+rnd()*4800;        /* building width, mm at the ring */
+      var da=wmm/SS_CITY_R, a1=a+da;
+      var limit=(a<Math.PI)?(Math.PI-gapHalf):(TAU-gapHalf);
+      if(a1>limit){
+        /* step down to the horizon and run along it across
+           the road's exit — the contour's only ground-level
+           breaks. (The wrap gap is closed by the epilogue.) */
+        var resume=(a<Math.PI)?(Math.PI+gapHalf):(TAU-gapHalf);
+        ssCity.push({a:a,h:0});
+        ssCity.push({a:resume,h:0});
+        a=resume; continue;
+      }
+      var h=1100+rnd()*2400, prof=Math.floor(rnd()*4);
+      if(prof===0){                            /* flat */
+        ssCity.push({a:a,h:h});
+        ssCity.push({a:a1,h:h});
+      }else if(prof===1){                      /* setback */
+        var hs=h*0.68, s1=a+da*0.30, s2=a1-da*0.30;
+        ssCity.push({a:a,h:hs});
+        ssCity.push({a:s1,h:hs});
+        ssCity.push({a:s1,h:h});
+        ssCity.push({a:s2,h:h});
+        ssCity.push({a:s2,h:hs});
+        ssCity.push({a:a1,h:hs});
+      }else if(prof===2){                      /* spire */
+        var am=(a+a1)/2, eps=da*0.07;
+        ssCity.push({a:a,h:h});
+        ssCity.push({a:am-eps,h:h});
+        ssCity.push({a:am,h:h*1.38});
+        ssCity.push({a:am+eps,h:h});
+        ssCity.push({a:a1,h:h});
+      }else{                                   /* slope */
+        var h2=h*(0.68+rnd()*0.14);
+        ssCity.push({a:a,h:h});
+        ssCity.push({a:a1,h:h2});
+      }
+      a=a1;
     }
+    ssCity.push({a:TAU-gapHalf,h:0});
+    ssCity.push({a:TAU,h:0});
   }
   /* the environment's say in the skyline (v40): how much city
      stands at a world bearing, 0..1. Without the classifier the
@@ -12470,44 +12545,21 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   function ssDrawCity(ctx){
     if(!ssCity)ssMakeCity();
     ctx.lineWidth=1.1;
-    for(var i=0;i<ssCity.length;i++){
-      var b=ssCity[i];
-      var cx=SS_CITY_R*Math.cos(b.a), cy=SS_CITY_R*Math.sin(b.a);
-      var tx=-Math.sin(b.a), ty=Math.cos(b.a);  /* tangent */
-      var lx=cx-tx*b.hw, ly=cy-ty*b.hw, rx=cx+tx*b.hw, ry=cy+ty*b.hw;
-      /* NOT ssFade: that curve is tuned to vanish road
-         features at the span's end, and the city stands at
-         the span's end — it would fade the town to nothing.
-         The ridges' own treatment instead: a steady, quiet
-         half-strength line. */
-      var ssWgt=ssEnvCityW(b.a*180/Math.PI);
-      if(ssWgt<0.02)continue;
-      ctx.strokeStyle="rgba(61,255,142,"+(0.50*ssWgt).toFixed(3)+")";
-      var h=b.h;
-      ssLine3(ctx,lx,ly,0,rx,ry,0);             /* base */
-      if(b.prof===0){                            /* flat */
-        ssLine3(ctx,lx,ly,0,lx,ly,h);
-        ssLine3(ctx,lx,ly,h,rx,ry,h);
-        ssLine3(ctx,rx,ry,h,rx,ry,0);
-      }else if(b.prof===1){                      /* setback */
-        var ix=tx*b.hw*0.45, iy=ty*b.hw*0.45, h1=h*0.68;
-        ssLine3(ctx,lx,ly,0,lx,ly,h1);
-        ssLine3(ctx,lx,ly,h1,lx+ix,ly+iy,h1);
-        ssLine3(ctx,lx+ix,ly+iy,h1,lx+ix,ly+iy,h);
-        ssLine3(ctx,lx+ix,ly+iy,h,rx-ix,ry-iy,h);
-        ssLine3(ctx,rx-ix,ry-iy,h,rx-ix,ry-iy,h1);
-        ssLine3(ctx,rx-ix,ry-iy,h1,rx,ry,h1);
-        ssLine3(ctx,rx,ry,h1,rx,ry,0);
-      }else if(b.prof===2){                      /* spire */
-        ssLine3(ctx,lx,ly,0,lx,ly,h);
-        ssLine3(ctx,lx,ly,h,rx,ry,h);
-        ssLine3(ctx,rx,ry,h,rx,ry,0);
-        ssLine3(ctx,cx,cy,h,cx,cy,h*1.38);
-      }else{                                     /* slope */
-        ssLine3(ctx,lx,ly,0,lx,ly,h);
-        ssLine3(ctx,lx,ly,h,rx,ry,h*0.72);
-        ssLine3(ctx,rx,ry,h*0.72,rx,ry,0);
-      }
+    /* NOT ssFade: that curve is tuned to vanish road
+       features at the span's end, and the city stands at
+       the span's end — it would fade the town to nothing.
+       The ridges' own treatment instead: a steady, quiet
+       half-strength line. */
+    var zb=ssCityBaseZ(), i, p, q, am, wgt;
+    for(i=0;i<ssCity.length-1;i++){
+      p=ssCity[i]; q=ssCity[i+1];
+      am=(p.a+q.a)/2;
+      wgt=ssEnvCityW(am*180/Math.PI);
+      if(wgt<0.02)continue;
+      ctx.strokeStyle="rgba(61,255,142,"+(0.50*wgt).toFixed(3)+")";
+      ssLine3(ctx,
+        SS_CITY_R*Math.cos(p.a),SS_CITY_R*Math.sin(p.a),zb+p.h,
+        SS_CITY_R*Math.cos(q.a),SS_CITY_R*Math.sin(q.a),zb+q.h);
     }
   }
   /* ----- COUNTRYSIDE TREES (v40) — the other half of the
