@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v49-20261229a">
+<meta name="newton-version" content="v50-20261229a">
 <title>Newton</title>
 <script>
 /* v28 deterministic fit, before first paint: the stage is a fixed
@@ -6137,7 +6137,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v49-20261229a";
+  var NEWTON_VERSION="v50-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6152,7 +6152,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="c5c591fce0f3";
+  var NEWTON_BUILD_REV="d237bec8022e";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -11911,6 +11911,38 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       DRIVE turns the wheels regardless; PARK stills them
       (Steed, 26 Dec 2026 — the DRIVE key's whole point) */
   }
+  function boardSpeedMs(){
+    /* SPEED-SYNC source (Steed, 29 Dec 2026): the one place
+       the scene's speed comes from — measured, or honestly
+       nothing. Precedence:
+       (1) OBD — the board's Web Bluetooth ELM327 client polls
+           Mode-01 PID 010D (vehicle speed) and publishes each
+           reading at window.__obdSpeedMs (m/s) with
+           window.__obdSpeedAt (Date.now()); a reading older
+           than 10 s is stale and does not speak. The same feed
+           read in scope (obd.linked with a polled spdKmh)
+           answers identically.
+       (2) GPS — carGps.v, the board's own fix speed
+           (coords.speed via carGpsFeed), while the last fix
+           is fresh (<= 10 s).
+       (3) null — nothing measured: callers rest at their calm
+           defaults and no speed is claimed anywhere. */
+    var now=Date.now();
+    if(typeof window!=="undefined"
+       &&typeof window.__obdSpeedMs==="number"
+       &&isFinite(window.__obdSpeedMs)
+       &&now-(window.__obdSpeedAt||0)<=10000)
+      return {v:window.__obdSpeedMs, src:"obd"};
+    try{
+      if(typeof obd!=="undefined"&&obd&&obd.linked
+         &&obd.vals&&typeof obd.vals.spdKmh==="number")
+        return {v:obd.vals.spdKmh/3.6, src:"obd"};
+    }catch(e){}
+    if(carGps.v!=null&&carGps.lastFix
+       &&now-carGps.lastFix.t<=10000)
+      return {v:carGps.v, src:"gps"};
+    return {v:null, src:null};
+  }
   function carGpsUi(){
     var el=$("carGpsLine"); if(!el)return;
     el.textContent="GPS "+(carGps.mph==null?"—":carGps.mph.toFixed(0))+" MPH"
@@ -12078,8 +12110,14 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     var dt=carLastTs?Math.min(0.1,(ts-carLastTs)/1000):0.016;
     carLastTs=ts;
     carViewTick(carView,dt);
-    if(carDriveOn){ var wr=carWheelRate();
-      if(wr>0)carWheelAng=(carWheelAng+wr*dt)%(Math.PI*2); }
+    var bwr=carDriveOn?carWheelRate()
+      :(function(){ var q=boardSpeedMs();
+          return q.v!=null?q.v/0.315:0; })();
+    if(bwr>0)carWheelAng=(carWheelAng+bwr*dt)%(Math.PI*2);
+    /* SPEED-SYNC in the bay too: a measured speed turns the
+       wheels at the true rate whether or not DRIVE is keyed
+       (presence); DRIVE keeps its own semantics from 26 Dec,
+       illustrative rate and all, labelled on the GPS line */
     carViewShowLabel();
     carEnsureOccluder();
     var b=carProjectAll(carView.az,carView.pitch);
@@ -12268,7 +12306,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       carBuildDepth:carBuildDepth, carCollectBands:carCollectBands,
       carBandStyles:carBandStyles, carDepthAt:carDepthAt,
       carSetHighlight:carSetHighlight, carSetTop:carSetTop,
-      carSetDrive:carSetDrive, carGpsFeed:carGpsFeed,
+      carSetDrive:carSetDrive, carGpsFeed:carGpsFeed, boardSpeedMs:boardSpeedMs,
       matchCarStatePhrase:matchCarStatePhrase,
       carState:function(){ return {topUp:carTopUp, highlight:carHighlight,
         drive:carDriveOn, ang:carWheelAng, gpsMph:carGps.mph, rate:carWheelRate()}; },
@@ -13325,7 +13363,15 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
     ssViewTick(dt);
     if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
       NEWTON_ENV.tick(dt);   /* the horizon crossfade (v40) */
-    var wr=carDriveOn?carWheelRate():(SS_SPEED_MS/0.315);
+    var bs=boardSpeedMs();
+    var wr=bs.v!=null?bs.v/0.315
+      :(carDriveOn?carWheelRate():(SS_SPEED_MS/0.315));
+    /* SPEED-SYNC: a measured speed (boardSpeedMs — dongle,
+       then GPS) drives the wheel angle and the world scroll
+       exactly, a measured standstill included: wr 0 stills
+       both. With nothing measured the scene keeps its calm
+       defaults — the bay's DRIVE rate while that key is on,
+       else the long-standing gentle 9 m/s stream. */
     if(wr>0){
       carWheelAng=(carWheelAng+wr*dt)%(Math.PI*2);
       ssScroll+=wr*0.315*dt;
@@ -13432,6 +13478,10 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
                               drive, not for the door (v40) */
     ssSavedHighlight=carHighlight; carHighlight=-1;
     ssView.mode="drift"; ssView.zoom=1;
+    if(typeof carGpsStart==="function")carGpsStart();
+    /* the saver wakes the board's own GPS speed feed (the CAR
+       bay's watch, idempotent) so a measured speed can drive
+       the scene's wheels and world while the saver is up */
     ssView.zoomX=null; ssView.zoomY=null;
     ssFit=null; ssLastTs=0;
     ssEl.classList.add("on");
@@ -13635,6 +13685,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       return {active:ssActive, t:ssT, scroll:ssScroll,
         az:ssView.az, pitch:ssView.pitch, mode:ssView.mode,
         zoom:ssView.zoom, fps:ssFps, topUp:carTopUp,
+        speed:boardSpeedMs(), wheelAng:carWheelAng,
         fs:!!(document.fullscreenElement||
               document.webkitFullscreenElement),
         fsOwned:ssFsOwned, fsRefusal:ssFsLastRefusal,
@@ -13815,7 +13866,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
       if(b){ obd.vals.thr=Math.round(b[0]*100/255); obdSetField("carThr",obd.vals.thr+" %"); }
     }); }).then(function(){ return step("010D",function(r){
       var b=obdBytes(r,"41","0D");
-      if(b){ obd.vals.spdKmh=b[0]; obdSetField("carSpd",b[0]+" KM/H · "+Math.round(b[0]*0.621371)+" MPH"); }
+      if(b){ obd.vals.spdKmh=b[0]; obdSetField("carSpd",b[0]+" KM/H · "+Math.round(b[0]*0.621371)+" MPH"); try{ window.__obdSpeedMs=b[0]/3.6; window.__obdSpeedAt=Date.now(); }catch(e){} }
     }); }).then(function(){ return step("010F",function(r){
       var b=obdBytes(r,"41","0F");
       if(b){ obd.vals.int=b[0]-40; obdSetField("carInt",obd.vals.int+" °C"); }
@@ -13859,6 +13910,7 @@ var CAR_MESH2_T = [0,1,78,108,16,4,6,9,0,4,15,7,7,10,4,6,10,9,9,11,8,8,153,5,10,
   }
   function obdOnDisconnect(){
     obd.linked=false; obd.wr=null; obd.nt=null; obd.pending=null; obd.vals={};
+    try{ window.__obdSpeedMs=null; window.__obdSpeedAt=0; }catch(e){}
     if(obd.pollTimer){ clearInterval(obd.pollTimer); obd.pollTimer=null; }
     obdClearFields(); obdSetBtns();
     obdSetStatus("STANDING BY — THE LINK HAS GONE QUIET");
