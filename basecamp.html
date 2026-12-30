@@ -226,6 +226,35 @@
   .reg-source{ color:var(--ink-dim); font-size:18px; line-height:1.6; letter-spacing:.02em; overflow-wrap:anywhere; }
   .reg-refs{ margin-top:14px; color:var(--phosphor-dim); font-size:17px; letter-spacing:.1em; }
 
+  /* ---------- THE CACHE: the arsenal and the equipment, house cut ----------
+     The Registry's grammar, for kit: divisions in place of drawers,
+     the plate in place of the photograph (the plates are linework
+     already — they stand plainly, under the scanlines only), and —
+     alone in this house — the acts: LOAD TO NEWTON, UNLOAD, EQUIP,
+     UNEQUIP, performed on the piece's own record and nowhere else. */
+  .cache-plate-frame{ position:relative; border:1px solid var(--hairline-bright); background:#02120a; overflow:hidden; }
+  .cache-plate-frame img{ display:block; width:100%; height:auto; aspect-ratio:1/1; object-fit:cover; }
+  .cache-plate-frame::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+  }
+  .cache-counts{ color:var(--phosphor-dim); font-size:21px; margin-top:16px; letter-spacing:.1em; text-transform:uppercase; }
+  .cache-state-line{ display:flex; justify-content:space-between; align-items:baseline; gap:18px; border:1px solid var(--hairline-bright); padding:14px 20px; margin-top:24px; }
+  .cache-state-k{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.2em; font-size:17px; text-transform:uppercase; flex:0 0 auto; }
+  .cache-state-v{ color:var(--phosphor); font-weight:700; font-size:26px; letter-spacing:.08em; text-transform:uppercase; text-align:right; }
+  .cache-act{
+    background:transparent; border:1px solid var(--phosphor-dim); color:var(--phosphor);
+    font-size:20px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    padding:14px 22px; min-height:60px; margin-top:18px; margin-right:14px;
+  }
+  .cache-act:active{ color:#031007; background:var(--phosphor); }
+  .cache-vessel{ margin-top:34px; border-top:1px solid var(--hairline); padding-top:20px; }
+  .cache-vessel .reg-cover{ margin-top:18px; }
+  /* the preparation list, reflected: a mission line matched to its
+     cache record carries the record's live state as a chip — a
+     reflection of the acts, never a control, never a tick */
+  .prep-state{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.1em; font-size:17px; text-transform:uppercase; white-space:nowrap; }
+
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
 </style>
@@ -259,7 +288,7 @@
         <button class="tab" type="button" data-tab="wire" aria-selected="false">The Wire</button>
         <button class="tab" type="button" data-tab="bulletin" aria-selected="false">Bulletin</button>
         <button class="tab" type="button" data-tab="registry" aria-selected="false">Registry</button>
-        <button class="tab" type="button" data-tab="cache" aria-selected="false">The Cache <span class="stage-no">Stage 4</span></button>
+        <button class="tab" type="button" data-tab="cache" aria-selected="false">The Cache</button>
         <button class="tab" type="button" data-tab="readiness" aria-selected="false">Field Readiness <span class="stage-no">Stage 5</span></button>
       </nav>
 
@@ -354,13 +383,14 @@
         </div>
       </div>
 
-      <!-- THE CACHE (Stage 4) -->
+      <!-- THE CACHE — the agent's arsenal and equipment, read from the
+           houses' published cache-data.js, unaltered; the load acts
+           live on the pieces' own records, here and nowhere else -->
       <div class="tabpane" id="pane-cache">
         <div class="panel">
-          <div class="panel-head"><span>The Cache</span><span class="panel-state">STAGE 4</span></div>
-          <div class="panel-body">
-            <div class="rest-line">THE CACHE OPENS AT STAGE 4, WHEN THE HOUSES' RECORDS LAND — THE ARSENAL AND THE EQUIPMENT, PIECE BY PIECE, EACH WITH ITS LOCATION ON ITS RECORD.</div>
-            <div class="rest-line">THE LISTS ARE THE INVENTORY'S AND NOTHING STANDS HERE BEFORE THEM. KIT NOT HELD IS NOT CACHE AND WILL NOT BE SHOWN.</div>
+          <div class="panel-head"><span>The Cache — Arsenal &amp; Equipment</span><span class="panel-state" id="cacheState">LOADING</span></div>
+          <div class="panel-body" id="cacheBody">
+            <div class="rest-line">THE CACHE IS BEING BROUGHT UP FROM THE HOUSES' OWN RECORDS.</div>
           </div>
         </div>
       </div>
@@ -1259,6 +1289,473 @@
     var watch=setInterval(function(){
       if(regData()){ clearInterval(watch); renderIndex(); }
       else if(++tries>120){ clearInterval(watch); renderIndex(); }
+    },250);
+  }
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* ---------- THE CACHE — the arsenal and the equipment, read whole ----------
+     The houses' records, published as cache-data.js and read as-is:
+     two divisions (WEAPONS, EQUIPMENT — ATTIRE a sub-division of the
+     equipment), every piece's record whole, its plate standing where
+     the Registry carries a photograph (a piece with no plate stands
+     an honest empty frame; nothing is substituted), and its LOCATION
+     standing on the record.
+
+     THE LOAD MECHANIC (annex §5): the acts — LOAD TO NEWTON, UNLOAD,
+     EQUIP, UNEQUIP — are deliberate acts on the piece's own record,
+     performed here and nowhere else; no routine performs them. The
+     published data file carries the filed defaults and is never
+     altered. The acts write to ONE store on this glass (localStorage,
+     a single key), and every read in this house merges the store over
+     the defaults — so a state Steed sets stands on his tablet across
+     visits, and the published file remains the reset truth. (Annex
+     §5.3 filed the state in the caches' database — the Field
+     Readiness space's store, one database two homes. That store has
+     no route to a static page today; the glass's own store is the
+     working answer for a page that must act today. The migration
+     path, when a route exists: the store's contents are a plain map
+     of slot id to state fields, lifted whole into the records, and
+     this page then reads the records alone.)
+     Newton himself is the vessel: he stands in the data as the vessel
+     block and carries no location state — he is not in Newton; he is
+     Newton. The car's side is read-only and is NOT built here: it
+     rides the proposed loadout field in the feed snapshot (annex
+     §5.3), which no publisher writes yet. */
+  var cacheState=document.getElementById("cacheState");
+  var cacheBody=document.getElementById("cacheBody");
+  if(!cacheBody)return;
+
+  function el(tag,cls,text){
+    var e=document.createElement(tag);
+    if(cls)e.className=cls;
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  function clear(node){ while(node.firstChild)node.removeChild(node.firstChild); }
+  function mainCol(){ return document.getElementById("mainCol"); }
+
+  function cacheData(){ return window.NEWTON_CACHE||null; }
+  function allRecords(C){ return C.weapons.concat(C.equipment); }
+  function bySlot(C,slot){
+    var all=allRecords(C);
+    for(var i=0;i<all.length;i++)if(all[i].slot_id===slot)return all[i];
+    return null;
+  }
+  function isAttire(rec){ return rec.equip_state!=null||rec.class==="ATTIRE"; }
+
+  /* ---------- the store: the glass's acts over the filed defaults ---------- */
+  var CACHE_STORE_KEY="basecamp-cache-state-v1";
+  function storeRead(){
+    try{
+      var v=window.localStorage.getItem(CACHE_STORE_KEY);
+      var o=v?JSON.parse(v):null;
+      return (o&&typeof o==="object"&&!Array.isArray(o))?o:{};
+    }catch(e){ return {}; }
+  }
+  function storeWrite(o){
+    try{ window.localStorage.setItem(CACHE_STORE_KEY,JSON.stringify(o)); }catch(e){}
+  }
+  function effLoc(rec){
+    var o=storeRead()[rec.slot_id];
+    return (o&&o.location_state)||rec.location_state;
+  }
+  function effEquip(rec){
+    var o=storeRead()[rec.slot_id];
+    return (o&&o.equip_state)||rec.equip_state;
+  }
+  function cacheAct(slot,field,value){
+    var o=storeRead();
+    var cur=o[slot]||{};
+    cur[field]=value;
+    o[slot]=cur;
+    storeWrite(o);
+    refreshCache();
+    annotatePrep();
+  }
+
+  var cacheView={mode:"index",slot:"",indexScroll:0};
+
+  function metaRow(parent,k,v){
+    if(v==null||String(v).trim()==="")return;
+    var row=el("div","meta-row");
+    row.appendChild(el("span","k",k));
+    row.appendChild(el("span","v",String(v)));
+    parent.appendChild(row);
+  }
+  function docHead(doc,sub){
+    var head=el("div","reg-doc-head");
+    head.appendChild(el("div","reg-eyes","MINISTRY — EYES ONLY"));
+    var st=el("div");
+    st.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    head.appendChild(st);
+    head.appendChild(el("div","reg-doc-sub",sub));
+    doc.appendChild(head);
+  }
+  function section(parent,title){
+    var s=el("div","reg-sec");
+    s.appendChild(el("div","reg-sec-title",title));
+    parent.appendChild(s);
+    return s;
+  }
+
+  /* ---------- the index: two divisions, every piece with its state ---------- */
+  function cacheRow(rec){
+    var row=el("button","reg-row cache-row"); row.type="button";
+    row.setAttribute("data-slot",rec.slot_id);
+    row.appendChild(el("span","reg-name",rec.display_code));
+    row.appendChild(el("span","reg-cat",rec.filed_designation));
+    row.appendChild(el("span","reg-stat cache-row-state",
+      isAttire(rec)?effEquip(rec):effLoc(rec)));
+    row.addEventListener("click",function(){
+      var mc=mainCol();
+      cacheView.indexScroll=mc?mc.scrollTop:0;
+      openPiece(rec.slot_id);
+    });
+    return row;
+  }
+  function division(parent,title,countLine,records,withVacant){
+    var box=el("div","reg-drawer");
+    var dt=el("div","reg-drawer-head");
+    dt.appendChild(el("span","reg-drawer-name",title));
+    dt.appendChild(el("span","reg-drawer-count",countLine));
+    box.appendChild(dt);
+    records.forEach(function(rec){
+      box.appendChild(cacheRow(rec));
+      if(withVacant&&rec.slot_id==="WC-003"){
+        /* the filing itself keeps this slot standing vacant — the
+           S25 was renumbered #003 from the merged roster, and no
+           piece is filed at #004 (the data's own notes say so) */
+        var v=el("div","reg-row cache-row-vacant");
+        v.setAttribute("data-slot","WC-004");
+        v.appendChild(el("span","reg-name","WC-004"));
+        v.appendChild(el("span","reg-cat","SLOT VACANT — NO PIECE FILED"));
+        v.appendChild(el("span","reg-stat pending","VACANT"));
+        box.appendChild(v);
+      }
+    });
+    parent.appendChild(box);
+  }
+  function renderCacheIndex(){
+    var C=cacheData();
+    clear(cacheBody);
+    if(!C){
+      cacheState.textContent="NOT ON THE GLASS";
+      cacheBody.appendChild(el("div","rest-line",
+        "CACHE UNAVAILABLE — cache-data.js IS NOT ON THE GLASS. THE PIECES THEMSELVES REMAIN IN THE HOUSE'S KEEPING."));
+      return;
+    }
+    var all=allRecords(C);
+    cacheState.textContent=all.length+" FILED";
+    var head=el("div");
+    head.appendChild(el("div","reg-title","THE CACHE"));
+    var st=el("div");
+    st.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    head.appendChild(st);
+    head.appendChild(el("div","reg-sub",
+      C.counts.weapons+" PIECES IN THE WEAPONS CACHE · "+C.counts.equipment+" IN THE EQUIPMENT CACHE — "+
+      "EVERY PIECE CARRIES ITS LOCATION ON ITS RECORD. TAP A PIECE TO READ ITS RECORD; THE ACTS ARE PERFORMED ON THE RECORD, HERE AND NOWHERE ELSE."));
+    var nLoaded=0,nEquipped=0;
+    all.forEach(function(r){
+      if(effLoc(r)==="LOADED IN NEWTON")nLoaded++;
+      if(effEquip(r)==="EQUIPPED")nEquipped++;
+    });
+    head.appendChild(el("div","cache-counts",
+      nLoaded+" LOADED IN NEWTON · "+(all.length-nLoaded)+" AT BASE CAMP"+
+      (nEquipped?" · "+nEquipped+" EQUIPPED":"")));
+    cacheBody.appendChild(head);
+    division(cacheBody,
+      C.collections.weapons.title,
+      C.collections.weapons.id+" · "+C.counts.weapons+" PIECES",
+      C.weapons,true);
+    division(cacheBody,
+      C.collections.equipment.title,
+      C.collections.equipment.id+" · "+(C.counts.equipment-C.equipment.filter(isAttire).length)+" PIECES",
+      C.equipment.filter(function(r){ return !isAttire(r); }),false);
+    division(cacheBody,
+      "ATTIRE — A SUB-DIVISION OF THE EQUIPMENT CACHE",
+      C.collections.equipment.id+" · "+C.equipment.filter(isAttire).length+" FILED",
+      C.equipment.filter(isAttire),false);
+    /* the vessel: Newton stands in the data as the vessel block —
+       the place the loaded state points to, never a loadable piece */
+    if(C.vessel){
+      var vb=el("div","cache-vessel");
+      vb.appendChild(el("div","reg-title",C.vessel.designation+" — THE VESSEL"));
+      vb.appendChild(el("div","reg-sub",C.vessel.note));
+      if(C.vessel.linework_asset){
+        var cover=el("div","reg-cover");
+        var meta=el("div","meta");
+        metaRow(meta,"Filed As",C.vessel.filed_designation);
+        metaRow(meta,"Location","— HE IS NEWTON; NO LOCATION STATE STANDS");
+        cover.appendChild(meta);
+        var col=el("div","reg-photo-col");
+        var frame=el("div","cache-plate-frame");
+        var img=document.createElement("img");
+        img.alt="";
+        img.onerror=function(){ if(frame.parentNode)frame.replaceChildren(plateFallback(C.vessel)); };
+        img.src=C.vessel.linework_asset;
+        frame.appendChild(img);
+        col.appendChild(frame);
+        col.appendChild(el("div","reg-photo-cap",
+          (C.vessel.plate_ref||"")+" — PLATE "+C.vessel.plate_state+
+          (C.vessel.plate_verification?" · "+C.vessel.plate_verification:"")));
+        cover.appendChild(col);
+        vb.appendChild(cover);
+      }
+      cacheBody.appendChild(vb);
+    }
+  }
+
+  /* ---------- the piece's record, read whole ---------- */
+  function plateFallback(rec){
+    var fb=el("div","reg-photo-fallback");
+    fb.appendChild(el("div","reg-photo-lab","PLATE"));
+    fb.appendChild(el("div","reg-photo-name",rec.display_code||rec.designation||""));
+    fb.appendChild(el("div","reg-photo-no",rec.slot_id||""));
+    fb.appendChild(el("div","reg-photo-stat","PLATE "+rec.plate_state+" — NO PLATE STANDS FOR THIS PIECE; NONE IS SUBSTITUTED"));
+    return fb;
+  }
+  function backButton(doc){
+    var b=el("button","reg-back","← THE CACHE"); b.type="button";
+    b.addEventListener("click",function(){
+      cacheView.mode="index"; cacheView.slot="";
+      renderCacheIndex();
+      var mc=mainCol();
+      if(mc)mc.scrollTop=cacheView.indexScroll||0;
+    });
+    doc.appendChild(b);
+  }
+  function stateLine(parent,k,v){
+    var line=el("div","cache-state-line");
+    line.appendChild(el("span","cache-state-k",k));
+    line.appendChild(el("span","cache-state-v",v));
+    parent.appendChild(line);
+  }
+  function actButton(parent,label,slot,field,value){
+    var b=el("button","cache-act",label); b.type="button";
+    b.setAttribute("data-act",label);
+    b.setAttribute("data-slot",slot);
+    b.addEventListener("click",function(){ cacheAct(slot,field,value); });
+    parent.appendChild(b);
+    return b;
+  }
+  var STAT_FIELDS=[
+    ["class","CLASS"],["action","ACTION"],["barrel_profile","BARREL PROFILE"],
+    ["capacity_ref","CAPACITY REF"],["feed_system","FEED SYSTEM"],["finish","FINISH"],
+    ["fit_state","FIT STATE"],["cache_state","CACHE STATE"],
+    ["integration_point","INTEGRATION POINT"],["pairing_state","PAIRING STATE"],
+    ["model_ref","MODEL REF"]
+  ];
+  function renderPiece(slot){
+    var C=cacheData(); if(!C)return;
+    var rec=bySlot(C,slot); if(!rec)return;
+    clear(cacheBody);
+    cacheState.textContent=rec.slot_id+" · "+rec.canonical_id;
+    var isW=C.weapons.indexOf(rec)>=0;
+    var doc=el("div");
+    backButton(doc);
+    docHead(doc,"THE CACHE · "+(isW?C.collections.weapons.title+" ("+C.collections.weapons.id+")"
+                                   :C.collections.equipment.title+" ("+C.collections.equipment.id+")")+" — PIECE RECORD");
+    doc.appendChild(el("div","reg-title",rec.display_code));
+    /* the cover: the piece's facts, and its plate standing at the
+       right in a slender column — the Registry's arrangement. The
+       plates are linework already: they stand plainly, under the
+       scanlines only. A piece with no plate stands an empty frame. */
+    var cover=el("div","reg-cover");
+    var meta=el("div","meta");
+    metaRow(meta,"File No.",rec.canonical_id);
+    metaRow(meta,"Call Sign",rec.display_code+(rec.rename_status==="PROPOSED"?" — PROPOSED, NOT YET RULED":" — LOCKED"));
+    metaRow(meta,"Filed As",rec.filed_designation);
+    metaRow(meta,"The Piece",rec.real_piece_designation);
+    metaRow(meta,"Class",rec.class);
+    cover.appendChild(meta);
+    var col=el("div","reg-photo-col");
+    var frame=el("div","cache-plate-frame");
+    if(rec.linework_asset){
+      var img=document.createElement("img");
+      img.alt="";
+      img.onerror=function(){ if(frame.parentNode)frame.replaceChildren(plateFallback(rec)); };
+      img.src=rec.linework_asset;
+      frame.appendChild(img);
+    }else{
+      frame.appendChild(plateFallback(rec));
+    }
+    col.appendChild(frame);
+    col.appendChild(el("div","reg-photo-cap",
+      (rec.plate_ref?rec.plate_ref+" — ":"")+"PLATE "+rec.plate_state+
+      (rec.plate_verification?" · "+rec.plate_verification:"")));
+    cover.appendChild(col);
+    doc.appendChild(cover);
+    /* the uniform stat block, in its filed order */
+    var rows=STAT_FIELDS.filter(function(f){ return rec[f[0]]!=null&&String(rec[f[0]]).trim()!==""; });
+    if(rows.length){
+      var sR=section(doc,"THE RECORD");
+      var t=el("table","reg-idtable");
+      rows.forEach(function(f){
+        var tr=el("tr");
+        tr.appendChild(el("td","k",f[1]));
+        tr.appendChild(el("td","v",String(rec[f[0]])));
+        t.appendChild(tr);
+      });
+      sR.appendChild(t);
+    }
+    if(rec.geometry_notes){
+      var sG=section(doc,"GEOMETRY NOTES");
+      var gp=el("p",null,rec.geometry_notes);
+      sG.appendChild(gp);
+    }
+    /* the state, and the acts — on this record, and nowhere else */
+    var sS=section(doc,"STATE — THE LOAD MECHANIC");
+    var loc=effLoc(rec);
+    stateLine(sS,"LOCATION",loc);
+    if(loc==="AT BASE CAMP"){
+      actButton(sS,"LOAD TO NEWTON",rec.slot_id,"location_state","LOADED IN NEWTON");
+    }else{
+      actButton(sS,"UNLOAD — RETURN TO BASE CAMP",rec.slot_id,"location_state","AT BASE CAMP");
+    }
+    if(rec.equip_state!=null){
+      var eq=effEquip(rec);
+      stateLine(sS,"ON THE PERSON",eq);
+      if(eq==="EQUIPPED"){
+        actButton(sS,"UNEQUIP",rec.slot_id,"equip_state","UNEQUIPPED");
+      }else{
+        actButton(sS,"EQUIP",rec.slot_id,"equip_state","EQUIPPED");
+      }
+    }
+    var foot=el("div","reg-foot");
+    if(rec.source_note)foot.appendChild(el("div","reg-source","SOURCE: "+rec.source_note));
+    if(rec.holdings_status)foot.appendChild(el("div","reg-source","HOLDINGS: "+rec.holdings_status));
+    var st2=el("div");
+    st2.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    foot.appendChild(st2);
+    doc.appendChild(foot);
+    cacheBody.appendChild(doc);
+  }
+  function openPiece(slot){
+    var C=cacheData(); if(!C||!bySlot(C,slot))return;
+    cacheView.mode="piece"; cacheView.slot=slot;
+    renderPiece(slot);
+    var mc=mainCol();
+    if(mc)mc.scrollTop=0;
+  }
+  function refreshCache(){
+    if(cacheView.mode==="piece"&&cacheView.slot)renderPiece(cacheView.slot);
+    else renderCacheIndex();
+  }
+
+  /* ---------- TODAY's preparation list, reflected ----------
+     Stage 4's share of the morning loop (annex §7): the prep panel
+     gains no control and no completion state — OBJECTIVE COMPLETE is
+     Stage 6's to fire. What the acts make true, the list now shows:
+     each named line is matched to its cache record by the record
+     vocabulary (call sign, filed designation, the real piece's
+     designation) and carries the record's live state; a name with no
+     record stands NOT FILED; the vessel's line stands bare, as he
+     carries no state. Attire stands in the mission as a written line,
+     not a list of names: it is annotated only where it names a filed
+     attire piece, and then with that piece's EQUIP state. When the
+     cache is not on the glass, the list stands exactly as the mission
+     states it, unannotated. */
+  function normName(s){
+    return String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").replace(/\s+/g," ").trim();
+  }
+  function recordNames(rec){
+    return [rec.display_code,rec.filed_designation,rec.real_piece_designation]
+      .filter(Boolean).map(normName);
+  }
+  function matchRecord(name){
+    var C=cacheData(); if(!C)return null;
+    var n=normName(name); if(!n)return null;
+    var all=allRecords(C), i, j, names;
+    for(i=0;i<all.length;i++){
+      names=recordNames(all[i]);
+      for(j=0;j<names.length;j++)if(names[j]===n)return all[i];
+    }
+    /* a filed designation may carry a suffix the mission's name does
+       not ("iPhone 11 Pro (paired)") — a prefix match, but only for a
+       name of more than one word: a single word is a word, not a
+       prefix (NEWTON the vessel is not the boot lettering) */
+    if(n.indexOf(" ")<0)return null;
+    for(i=0;i<all.length;i++){
+      names=recordNames(all[i]);
+      for(j=0;j<names.length;j++)if(names[j].length>n.length&&names[j].indexOf(n)===0)return all[i];
+    }
+    return null;
+  }
+  function prepChip(line,text){
+    var chip=el("span","prep-state"," · "+text);
+    line.appendChild(chip);
+  }
+  function annotatePrep(){
+    var C=cacheData(); if(!C)return;
+    var prepBody=document.getElementById("prepBody"); if(!prepBody)return;
+    var blocks=prepBody.querySelectorAll(".prep-block");
+    Array.prototype.forEach.call(blocks,function(block){
+      var k=block.querySelector(".prep-k");
+      var kind=k?k.textContent.trim().toUpperCase():"";
+      Array.prototype.forEach.call(block.querySelectorAll(".prep-line"),function(line){
+        var old=line.querySelector(".prep-state");
+        if(old)old.parentNode.removeChild(old);
+        var text=line.textContent.trim();
+        if(!text)return;
+        if(kind==="ATTIRE"){
+          var attire=C.equipment.filter(isAttire);
+          for(var i=0;i<attire.length;i++){
+            var code=normName(attire[i].display_code);
+            if(code&&(" "+normName(text)+" ").indexOf(" "+code+" ")>=0){
+              prepChip(line,effEquip(attire[i]));
+              break;
+            }
+          }
+          return;
+        }
+        if(normName(text)==="NEWTON")return; /* the vessel: no state stands */
+        var rec=matchRecord(text);
+        prepChip(line,rec?effLoc(rec):"NOT FILED");
+      });
+    });
+  }
+  /* the reflection follows the feed: every snapshot the house renders
+     is annotated once the render has landed */
+  if(window.BaseCampFeed&&window.BaseCampFeed.applySnapshot){
+    var bcApplySnapshot=window.BaseCampFeed.applySnapshot;
+    window.BaseCampFeed.applySnapshot=function(snap){
+      bcApplySnapshot(snap);
+      annotatePrep();
+    };
+  }
+
+  /* the render path, exposed for the bench harness */
+  window.BaseCampCache={
+    loaded:function(){ return !!cacheData(); },
+    view:function(){ return {mode:cacheView.mode,slot:cacheView.slot}; },
+    open:function(slot){ openPiece(slot); },
+    index:function(){ cacheView.mode="index"; cacheView.slot=""; renderCacheIndex(); },
+    state:function(slot){
+      var C=cacheData(); var rec=C?bySlot(C,slot):null;
+      return rec?{location:effLoc(rec),equip:effEquip(rec)}:null;
+    },
+    store:function(){ return storeRead(); },
+    match:function(name){ var r=matchRecord(name); return r?r.slot_id:null; },
+    annotate:function(){ annotatePrep(); }
+  };
+
+  /* ---------- bring the cache up: the data file, as-is ---------- */
+  if(cacheData()){
+    renderCacheIndex();
+    annotatePrep();
+  }else{
+    var s=document.createElement("script");
+    s.src="cache-data.js";
+    s.onload=function(){ renderCacheIndex(); annotatePrep(); };
+    s.onerror=function(){ renderCacheIndex(); };
+    document.body.appendChild(s);
+    var tries=0;
+    var watch=setInterval(function(){
+      if(cacheData()){ clearInterval(watch); renderCacheIndex(); annotatePrep(); }
+      else if(++tries>120){ clearInterval(watch); renderCacheIndex(); }
     },250);
   }
 })();
