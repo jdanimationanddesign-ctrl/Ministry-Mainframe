@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v70-20261229a">
+<meta name="newton-version" content="v71-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6386,7 +6386,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v70-20261229a";
+  var NEWTON_VERSION="v71-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6401,7 +6401,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="7dae8b4303c9";
+  var NEWTON_BUILD_REV="40f73b20ea7d";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -13663,7 +13663,7 @@ bayApply();
       return "car";
     if(current==="briefing"||current==="ops"||
        current==="registry"||current==="contacts"||
-       current==="audio")return "mark-crest";
+       current==="archive"||current==="audio")return "mark-crest";
     if(current==="signals"||current==="nav")return "mark-radar";
     return "car";
   }
