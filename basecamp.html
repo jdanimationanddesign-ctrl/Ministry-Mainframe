@@ -290,6 +290,61 @@
   .gym-mod-m{ color:var(--ink-dim); font-size:18px; letter-spacing:.09em; margin-top:5px; text-transform:uppercase; }
   .gym-mod-m .gym-chip{ color:var(--phosphor-dim); font-weight:700; }
 
+  /* ---------- the programme: the pathway, the branches, the record ----------
+     The Ladder drawn as one chart in the house's phosphor language:
+     the road's shape stands whole from the first day, its names are
+     earned a step at a time — LIT where the record has reached, NEXT
+     the one step ahead, REDACTED everything beyond, its name under a
+     bar and never in the page at all. The chart carries no control:
+     promotions are the board's to rule, never the glass's to claim. */
+  .gym-mod-s{ color:var(--ink-dim); font-size:19px; letter-spacing:.03em; line-height:1.45; margin:2px 0 10px; }
+  .prog-chart{ width:100%; height:auto; display:block; }
+  .prog-chart .road{ fill:none; stroke:var(--phosphor-faint); stroke-width:2; }
+  .prog-chart .road-lit{ fill:none; stroke:var(--phosphor-dim); stroke-width:3; }
+  .prog-chart .riser{ stroke:var(--hairline-bright); stroke-width:1; }
+  .prog-chart .gate{ stroke:var(--phosphor-faint); stroke-width:1; stroke-dasharray:3 5; }
+  .prog-chart .gate-label{ fill:var(--ink-dim); font-size:15px; letter-spacing:.18em; }
+  .prog-chart .stage-label{ fill:var(--phosphor-dim); font-size:16px; font-weight:700; letter-spacing:.22em; }
+  .prog-chart .node{ fill:var(--bg); stroke:var(--phosphor-faint); stroke-width:2; }
+  .prog-chart .node-lit{ fill:var(--phosphor-dim); stroke:var(--phosphor-dim); }
+  .prog-chart .node-current{ fill:var(--phosphor); stroke:var(--phosphor); }
+  .prog-chart .node-next{ fill:var(--bg); stroke:var(--phosphor); stroke-width:2.5; }
+  .prog-chart .node-ring{ fill:none; stroke:var(--phosphor); stroke-width:1.5; }
+  .prog-chart .node-name{ fill:var(--ink); font-size:16.5px; letter-spacing:.12em; }
+  .prog-chart .node-name-lit{ fill:var(--phosphor-dim); }
+  .prog-chart .node-name-current{ fill:var(--phosphor); font-weight:700; }
+  .prog-chart .node-name-next{ fill:var(--phosphor); }
+  .prog-chart .bar{ fill:#000; stroke:var(--hairline-bright); stroke-width:1; }
+  .prog-chart .redact-note{ fill:var(--ink-dim); font-size:15px; letter-spacing:.2em; }
+  .prog-chart .branch-route{ fill:none; stroke:var(--hairline-bright); stroke-width:1.5; }
+  .prog-chart .branch-route.chosen{ stroke:var(--phosphor-dim); stroke-width:3; }
+  .prog-chart .branch-route.not-taken{ stroke:var(--hairline); }
+  .prog-chart .branch-name{ fill:var(--ink-dim); font-size:14.5px; letter-spacing:.16em; }
+  .prog-chart .branch-name.chosen{ fill:var(--phosphor); font-weight:700; }
+  .prog-chart .branch-name.not-taken{ fill:var(--phosphor-faint); }
+  .prog-strip{ border-top:1px solid var(--hairline); margin-top:10px; padding-top:14px; }
+  .prog-strip .meta-row{ margin:5px 0; }
+  .prog-branch{ padding:11px 0; border-bottom:1px solid var(--hairline); }
+  .prog-branch:last-child{ border-bottom:none; padding-bottom:2px; }
+  .prog-branch-t{ color:var(--ink); font-size:22px; letter-spacing:.03em; line-height:1.4; }
+  .prog-branch-t .bnum{ color:var(--phosphor-faint); margin-right:14px; }
+  .prog-branch-m{ color:var(--ink-dim); font-size:18px; letter-spacing:.09em; margin-top:5px; text-transform:uppercase; }
+  .prog-branch.chosen .prog-branch-t{ color:var(--phosphor); }
+  .prog-rec{ padding:11px 0; border-bottom:1px solid var(--hairline); }
+  .prog-rec:last-child{ border-bottom:none; padding-bottom:2px; }
+  .prog-rec-t{ color:var(--phosphor-dim); font-size:22px; letter-spacing:.05em; line-height:1.4; text-transform:uppercase; }
+  .prog-rec-m{ color:var(--ink-dim); font-size:18px; letter-spacing:.09em; margin-top:5px; text-transform:uppercase; }
+  .prog-rec-r{ color:var(--ink); font-size:20px; letter-spacing:.03em; line-height:1.5; margin-top:6px; }
+  .prog-rec-e{ color:var(--ink-dim); font-size:19px; letter-spacing:.03em; line-height:1.5; margin-left:22px; }
+  .prog-rec-e:before{ content:"— "; color:var(--phosphor-faint); }
+  .so-orders{ display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  .so-order{ border:1px solid var(--hairline); padding:14px 18px 16px; }
+  .so-order-t{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:19px; text-transform:uppercase; margin-bottom:8px; }
+  .so-order-b{ color:var(--ink-dim); font-size:20px; letter-spacing:.03em; line-height:1.5; }
+  .so-order.focus{ border-color:var(--hairline-bright); }
+  .so-order.focus .so-order-t{ color:var(--phosphor); }
+  .so-order.focus .so-order-b{ color:var(--ink); }
+
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
 </style>
@@ -440,6 +495,41 @@
           </div>
         </div>
 
+        <!-- THE PROGRAMME — the Ladder, drawn (30 Dec 2026, on
+             Steed's build authorisation of the same evening). The
+             annex's second room: the pathway chart as its
+             centrepiece, the branches beneath it, and the record
+             under the map at the foot. The chart is the settled
+             spine design drawn whole — its shape stands from the
+             first day; its names are earned: LIT where the record
+             has reached, NEXT the one step ahead with its demand as
+             published, REDACTED everything beyond. The secret
+             programme is not a step on the chart: the road simply
+             continues off its top edge. Nothing here is a control —
+             promotion is the board's ruling, never the glass's. -->
+        <div class="panel">
+          <div class="panel-head"><span>The Programme — The Pathway</span><span class="panel-state" id="progState">NO FEED</span></div>
+          <div class="panel-body">
+            <div class="rest-line">THE LADDER, DRAWN WHOLE: CADET TO MAJOR, THE APEX ABOVE IT. THE ROAD'S SHAPE STANDS FROM THE FIRST DAY — ITS NAMES ARE EARNED A STEP AT A TIME.</div>
+            <div id="progChart"></div>
+            <div class="prog-strip" id="progStrip">
+              <div class="rest-line">NO POSITION STANDS POSTED — NO PROGRESSION RETURN HAS REACHED THIS HOUSE.</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Branches — The Seven Routes</span><span class="panel-state" id="progBranchState">NO FEED</span></div>
+          <div class="panel-body" id="progBranchBody">
+            <div class="rest-line">NO BRANCH STANDS POSTED — NO PROGRESSION RETURN HAS REACHED THIS HOUSE.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Record Under The Map</span><span class="panel-state" id="progRecState">NO FEED</span></div>
+          <div class="panel-body" id="progRecBody">
+            <div class="rest-line">NO RECORD FILED — PROMOTIONS ARE RULED BY THE BOARD AND ENTERED HERE, WITH THE EVIDENCE THAT EARNED THEM.</div>
+          </div>
+        </div>
+
         <!-- THE GYMNASIUM — the Programme's training floor (shell,
              30 Dec 2026). A place, walked through in order: the
              entrance and the rank standing, the notice board, the
@@ -451,7 +541,38 @@
           <div class="panel-head"><span>Training — The Gymnasium</span><span class="panel-state" id="gymState">NO FEED</span></div>
           <div class="panel-body">
             <div class="rest-line">THE MINISTRY GYMNASIUM — THE PROGRAMME'S TRAINING FLOOR, WHERE MANDATORY TRAINING IS STOOD, SCHEDULED AND SIGNED OFF.</div>
-            <div class="rest-line">WALK THROUGH: THE ENTRANCE, THE NOTICE BOARD, THE FLOOR AND ITS AREAS, TRAINING CARRIED IN BRIEFING, AND THE RECORD OFFICE AT THE FOOT.</div>
+            <div class="rest-line">WALK THROUGH: THE STANDING ORDERS, THE ENTRANCE, THE NOTICE BOARD, THE FLOOR AND ITS AREAS, TRAINING CARRIED IN BRIEFING, AND THE RECORD OFFICE AT THE FOOT.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Standing Orders — The Mandatory Core</span><span class="panel-state" id="soState">NO FEED</span></div>
+          <div class="panel-body">
+            <div class="rest-line">THE STANDING TRAINING EVERY AGENT OWES THE MINISTRY, MISSIONS OR NO MISSIONS — THE FLOOR UNDER THE WORK. THE BOARD MAY NOT RULE FAVOURABLE ON A PROMOTION WITH THE PERIOD'S TRAINING IN ARREARS AND NO REASON STATED; ARREARS ARE RECORDED, NEVER PUNISHED.</div>
+            <div class="so-orders" id="soOrders">
+              <div class="so-order" data-order="BODY">
+                <div class="so-order-t">The Body</div>
+                <div class="so-order-b">Physical training on a weekly rhythm set by the trainer — the gym, the pool, the walking volume. A missed week is recorded, never punished; the trainer adjusts.</div>
+              </div>
+              <div class="so-order" data-order="CRAFT">
+                <div class="so-order-t">The Craft</div>
+                <div class="so-order-b">One rotating skill practice a week, chosen to serve what is coming — driving craft before a road test, languages before travel, tradecraft before a chain. Small, finishable, evidenced.</div>
+              </div>
+              <div class="so-order" data-order="MIND">
+                <div class="so-order-t">The Mind</div>
+                <div class="so-order-b">The weekly session with Mrs Peel, and the monthly deep review. Attendance is the training; the analyst's brief is its written record.</div>
+              </div>
+              <div class="so-order" data-order="RECORD">
+                <div class="so-order-t">The Record</div>
+                <div class="so-order-b">The Daily Record kept current — the sync, the log, the weigh-in when it happens. An agent whose record is dark is an agent the Ministry cannot read.</div>
+              </div>
+              <div class="so-order" data-order="ROAD">
+                <div class="so-order-t">The Road</div>
+                <div class="so-order-b">Driving exposure on the agent's own terms — A and B roads, the routes that build the confidence. Logged by the drives themselves; Newton is the instrument.</div>
+              </div>
+            </div>
+            <div class="prog-strip" id="soFocus">
+              <div class="rest-line">THE DAY'S FOCUS IS NOT POSTED — IT RIDES THE MORNING BRIEFING AND THE TRAINING RETURN.</div>
+            </div>
           </div>
         </div>
         <div class="panel">
@@ -2196,7 +2317,10 @@
           mine.forEach(function(m){
             gMod(body,String(m.title),
               [deliveryLabel(m.delivery),m.status?String(m.status):"",
-               m.delivery==="SCHEDULED"?windowText(m.window):""],!!m.mandatory);
+               m.delivery==="SCHEDULED"?windowText(m.window):"",
+               m.gate?"OPENS AT "+String(m.gate).toUpperCase():"",
+               m.track?String(m.track).toUpperCase()+" TRACK":""],!!m.mandatory);
+            if(m.summary)body.appendChild(gEl("div","gym-mod-s",String(m.summary)));
           });
         }
         area.appendChild(body);
@@ -2264,6 +2388,359 @@
   window.BaseCampTraining={ render:renderTraining, areas:AREAS };
 })();
 </script>
+<script>
+(function(){
+  "use strict";
+  /* ================= THE PROGRAMME — the pathway, the branches,
+     the record under the map, and the gymnasium's standing orders
+     =================
+     Rendered from the feed snapshot's "progression" field (contract:
+     ~/workspace/newton-feed/README.md) and, for the day's focus, the
+     "training" field's "focus". The chart itself — the spine, the
+     stages, the seven branch routes, the two gates — is the settled
+     design drawn once, in the page. What the return carries decides
+     what is lit: the position as published, the next step's demand
+     as published, the board's rulings and the evidence under them.
+     Beyond the next step the chart shows shapes under bars; the
+     names of redacted steps are not in the page at all. The secret
+     programme is not a step: the road continues off the top edge.
+     Nothing here is a control — a promotion is the board's ruling,
+     announced in the briefing, never claimed on the glass. */
+
+  /* ----- the chart, as designed (spine design v2; the Cadet tier
+     carries the full internal rank set inside itself, Amendment 16,
+     as reconciled 27 Dec 2026) ----- */
+  var STAGES=[
+    { id:"CADETS",       name:"CADETS — THE FREE TIER" },
+    { id:"INDUCTION",    name:"STAGE I — INDUCTION" },
+    { id:"FIELD READY",  name:"STAGE II — FIELD READY" },
+    { id:"COMBAT READY", name:"STAGE III — COMBAT READY" },
+    { id:"COMMISSIONED", name:"STAGE IV — COMMISSIONED" },
+    { id:"APEX",         name:"ABOVE THE SPINE" }
+  ];
+  var NODES=[
+    ["cadet","CADET",0],
+    ["cadet-recruit","CADET RECRUIT",0],
+    ["cadet-lance-corporal","CADET LANCE CORPORAL",0],
+    ["cadet-corporal","CADET CORPORAL",0],
+    ["cadet-sergeant","CADET SERGEANT",0],
+    ["cadet-flight-sergeant","CADET FLIGHT SERGEANT",0],
+    ["cadet-warrant-officer","CADET WARRANT OFFICER",0],
+    ["cadet-lieutenant","CADET LIEUTENANT",0],
+    ["cadet-captain","CADET CAPTAIN",0],
+    ["cadet-major","CADET MAJOR",0],
+    ["cadet-lieutenant-colonel","CADET LIEUTENANT COLONEL",0],
+    ["cadet-colonel","CADET COLONEL",0],
+    ["recruit","RECRUIT",1],
+    ["private","PRIVATE",1],
+    ["lance-corporal","LANCE CORPORAL",2],
+    ["corporal","CORPORAL",2],
+    ["sergeant","SERGEANT",2],
+    ["flight-sergeant","FLIGHT SERGEANT",3],
+    ["warrant-officer-class-2","WARRANT OFFICER CLASS 2",3],
+    ["warrant-officer-class-1","WARRANT OFFICER CLASS 1",3],
+    ["second-lieutenant","SECOND LIEUTENANT",4],
+    ["lieutenant","LIEUTENANT",4],
+    ["captain","CAPTAIN",4],
+    ["major","MAJOR",4],
+    ["military-intelligence-agent","MILITARY INTELLIGENCE AGENT",5],
+    ["kingsman-agent","KINGSMAN AGENT",5],
+    ["ministry-agent","MINISTRY AGENT",5]
+  ];
+  var BRANCHES=[
+    ["B1","FIELD OPERATIONS"],
+    ["B2","MISSION SUPPORT"],
+    ["B3","INTELLIGENCE & ANALYSIS"],
+    ["B4","TECHNICAL — THE MINISTRY WORKSHOPS"],
+    ["B5","LOGISTICS & MOVEMENT"],
+    ["B6","MEDICAL & READINESS"],
+    ["B7","COMMUNICATIONS & COVER"]
+  ];
+  var NODE_INDEX={}; NODES.forEach(function(n,i){ NODE_INDEX[n[0]]=i; });
+  var SPINE_X=900, TOP_Y=1470, STEP=54;
+  function nodeY(i){ return TOP_Y-i*STEP; }
+  var PRIVATE_I=NODE_INDEX["private"], GATE_I=NODE_INDEX["second-lieutenant"];
+
+  function pEl(tag,cls,text){
+    var e=document.createElement(tag);
+    if(cls)e.className=cls;
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  function pClear(node){ while(node.firstChild)node.removeChild(node.firstChild); }
+  var pTimeFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  function pHHMM(ms){ return pTimeFmt.format(new Date(ms)).replace(/^24:/,"00:"); }
+  var pFullFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",day:"numeric",month:"short",year:"numeric"});
+  function pDay(ms){ return (pFullFmt.format(new Date(ms))+" · "+pHHMM(ms)).toUpperCase(); }
+  function pMetaRow(parent,k,v){
+    if(v==null||String(v).trim()==="")return;
+    var row=pEl("div","meta-row");
+    row.appendChild(pEl("span","k",k));
+    row.appendChild(pEl("span","v",String(v)));
+    parent.appendChild(row);
+  }
+  function pRest(parent,text){ parent.appendChild(pEl("div","rest-line",text)); }
+
+  var progState=document.getElementById("progState"),
+      progChart=document.getElementById("progChart"),
+      progStrip=document.getElementById("progStrip"),
+      progBranchState=document.getElementById("progBranchState"),
+      progBranchBody=document.getElementById("progBranchBody"),
+      progRecState=document.getElementById("progRecState"),
+      progRecBody=document.getElementById("progRecBody"),
+      soState=document.getElementById("soState"),
+      soFocus=document.getElementById("soFocus"),
+      soOrders=document.getElementById("soOrders");
+
+  /* ----- the chart: states resolved against the published position.
+     posIdx < 0: no position stands posted — the road stands drawn,
+     every name under a bar. ----- */
+  function chartSVG(posIdx, chosenBranchId){
+    var s=[];
+    s.push('<svg class="prog-chart" viewBox="40 0 1560 1560" role="img" aria-label="The Programme pathway chart">');
+    /* stage rules + labels */
+    var stageFirst={};
+    NODES.forEach(function(n,i){ if(stageFirst[n[2]]===undefined)stageFirst[n[2]]=i; });
+    var redactNoteShown=false;
+    STAGES.forEach(function(st,si){
+      var first=stageFirst[si], y=nodeY(first);
+      if(si>0){
+        var ruleY=y+STEP/2+8;
+        s.push('<line class="riser" x1="480" y1="'+ruleY+'" x2="1330" y2="'+ruleY+'"/>');
+      }
+      var disclosed=posIdx>=0 && first<=posIdx+1;
+      if(disclosed){
+        s.push('<text class="stage-label" x="862" y="'+(y+5)+'" text-anchor="end">'+st.name+'</text>');
+      }else{
+        s.push('<rect class="bar" x="586" y="'+(y-10)+'" width="276" height="20"/>');
+        if(posIdx>=0 && !redactNoteShown){
+          redactNoteShown=true;
+          s.push('<text class="redact-note" x="586" y="'+(y-26)+'">FURTHER PROGRESSION — ON RECORD, NOT YET DISCLOSED</text>');
+        }
+      }
+    });
+    /* the branch routes: out of passing out, under the field and
+       combat terraces, back together at the commission gate — seven
+       waists fanned down the region so every route, and its name,
+       stands clear of the next */
+    var pvtY=nodeY(PRIVATE_I), gateY=nodeY(GATE_I)+34;
+    BRANCHES.forEach(function(b,k){
+      var outX=118+k*54, midY=724-k*43;
+      var cls="branch-route"+(chosenBranchId?(b[0]===chosenBranchId?" chosen":" not-taken"):"");
+      s.push('<path class="'+cls+'" data-branch="'+b[0]+'" d="M '+SPINE_X+' '+pvtY+' C '+(SPINE_X-240)+' '+pvtY+', '+outX+' '+(midY+64)+', '+outX+' '+midY+' C '+outX+' '+(midY-64)+', '+(SPINE_X-240)+' '+gateY+', '+SPINE_X+' '+gateY+'"/>');
+      var nameCls="branch-name"+(chosenBranchId?(b[0]===chosenBranchId?" chosen":" not-taken"):"");
+      s.push('<text class="'+nameCls+'" x="'+(outX+12)+'" y="'+(k===0?midY-14:midY+26)+'">'+b[1]+'</text>');
+    });
+    /* the gates */
+    s.push('<line class="gate" x1="470" y1="'+pvtY+'" x2="1330" y2="'+pvtY+'"/>');
+    s.push('<text class="gate-label" x="570" y="'+(pvtY-12)+'" text-anchor="end">PASSING OUT — THE BRANCH IS CHOSEN HERE</text>');
+    s.push('<line class="gate" x1="470" y1="'+gateY+'" x2="1330" y2="'+gateY+'"/>');
+    s.push('<text class="gate-label" x="570" y="'+(gateY+26)+'" text-anchor="end">THE COMMISSION GATE — THE BRANCHES CONVERGE</text>');
+    /* the road itself: the unlit line whole, the lit stretch over it,
+       and the line away off the top edge — no step stands there */
+    var pts=NODES.map(function(n,i){ return SPINE_X+","+nodeY(i); }).join(" ");
+    s.push('<polyline class="road" points="'+pts+'"/>');
+    if(posIdx>=0){
+      var litPts=NODES.slice(0,posIdx+1).map(function(n,i){ return SPINE_X+","+nodeY(i); }).join(" ");
+      if(posIdx>0)s.push('<polyline class="road-lit" points="'+litPts+'"/>');
+    }
+    var topNodeY=nodeY(NODES.length-1);
+    s.push('<line class="road" x1="'+SPINE_X+'" y1="'+topNodeY+'" x2="'+SPINE_X+'" y2="-8"/>');
+    /* the steps */
+    NODES.forEach(function(n,i){
+      var y=nodeY(i), state, nameHtml;
+      if(posIdx<0)state="unposted";
+      else if(i<posIdx)state="lit";
+      else if(i===posIdx)state="current";
+      else if(i===posIdx+1)state="next";
+      else state="redacted";
+      var g='<g data-rank="'+n[0]+'" data-state="'+state+'">';
+      if(state==="current")g+='<circle class="node-ring" cx="'+SPINE_X+'" cy="'+y+'" r="17"/>';
+      g+='<rect class="node'+(state==="lit"?" node-lit":state==="current"?" node-current":state==="next"?" node-next":"")+'" x="'+(SPINE_X-9)+'" y="'+(y-9)+'" width="18" height="18" transform="rotate(45 '+SPINE_X+' '+y+')"/>';
+      if(state==="lit"||state==="current"||state==="next"){
+        g+='<text class="node-name node-name-'+state+'" x="'+(SPINE_X+42)+'" y="'+(y+5)+'">'+n[1]+'</text>';
+      }else{
+        g+='<rect class="bar" x="'+(SPINE_X+42)+'" y="'+(y-10)+'" width="300" height="20"/>';
+      }
+      g+='</g>';
+      s.push(g);
+    });
+    s.push('</svg>');
+    return s.join("");
+  }
+
+  function renderProgression(snap){
+    var feedState=!snap?"NO FEED":
+      (!snap.progression||typeof snap.progression!=="object"||Array.isArray(snap.progression))?"NO RETURN":null;
+    var P=feedState?null:snap.progression;
+    var position=(P&&P.position&&typeof P.position==="object"&&P.position.rank)?P.position:null;
+    var posIdx=-1, posKnown=false;
+    if(position){
+      if(position.rankId&&NODE_INDEX[position.rankId]!==undefined){ posIdx=NODE_INDEX[position.rankId]; posKnown=true; }
+      else if(position.rank){
+        var want=String(position.rank).toUpperCase();
+        for(var i=0;i<NODES.length;i++){ if(NODES[i][1]===want){ posIdx=i; posKnown=true; break; } }
+      }
+    }
+    var chosenBranchId=(P&&P.branch&&typeof P.branch==="object"&&P.branch.id)?String(P.branch.id):null;
+
+    /* ----- the pathway panel ----- */
+    if(feedState)progState.textContent=feedState;
+    else{
+      var asOf=(typeof P.asOf==="number")?P.asOf:snap.ts;
+      progState.textContent=(Date.now()-asOf>90*60000?"RETURN DATED ":"RETURN ")+pHHMM(asOf);
+    }
+    progChart.innerHTML=chartSVG(posKnown?posIdx:-1, chosenBranchId);
+    pClear(progStrip);
+    if(feedState){
+      pRest(progStrip, feedState==="NO FEED"
+        ? "NO POSITION STANDS POSTED — NO PROGRESSION RETURN HAS REACHED THIS HOUSE."
+        : "NO POSITION STANDS POSTED — THE RETURN CARRIES NO PROGRESSION.");
+    }else if(!position){
+      pRest(progStrip,"THE RETURN CARRIES NO POSITION — THE ROAD STANDS DRAWN, UNWALKED ON THE RECORD.");
+    }else{
+      var meta=pEl("div","meta");
+      pMetaRow(meta,"Position",String(position.rank).toUpperCase()+(position.stage?" · "+String(position.stage).toUpperCase():""));
+      if(typeof position.since==="number"&&isFinite(position.since))
+        pMetaRow(meta,"Standing since",pDay(position.since));
+      if(!posKnown){
+        pMetaRow(meta,"On the chart","THE RETURN NAMES A STEP THIS CHART DOES NOT CARRY — IT STANDS POSTED HERE, UNPLACED");
+      }else if(posIdx<NODES.length-1){
+        var chartNext=NODES[posIdx+1];
+        var pubNext=(P.next&&typeof P.next==="object"&&P.next.rank)?P.next:null;
+        var nextName=pubNext?String(pubNext.rank).toUpperCase():chartNext[1];
+        pMetaRow(meta,"Next step",nextName);
+        pMetaRow(meta,"Its demand",(pubNext&&pubNext.demand)?String(pubNext.demand):"NOT YET PUBLISHED — THE BOARD STATES IT WITH THE RETURN");
+      }else{
+        pMetaRow(meta,"Next step","THE ROAD RUNS ON FROM HERE — NOTHING FURTHER STANDS DISCLOSED");
+      }
+      progStrip.appendChild(meta);
+    }
+
+    /* ----- the branches panel ----- */
+    var branch=(P&&P.branch&&typeof P.branch==="object"&&P.branch.name)?P.branch:null;
+    progBranchState.textContent=feedState?feedState:(branch?String(branch.name).toUpperCase():"NO BRANCH CHOSEN");
+    pClear(progBranchBody);
+    if(feedState){
+      pRest(progBranchBody, feedState==="NO FEED"
+        ? "NO BRANCH STANDS POSTED — NO PROGRESSION RETURN HAS REACHED THIS HOUSE."
+        : "NO BRANCH STANDS POSTED — THE RETURN CARRIES NO PROGRESSION.");
+    }else{
+      BRANCHES.forEach(function(b){
+        var row=pEl("div","prog-branch"+(branch&&((branch.id&&String(branch.id)===b[0])||String(branch.name).toUpperCase()===b[1])?" chosen":""));
+        var t=pEl("div","prog-branch-t");
+        t.appendChild(pEl("span","bnum",b[0]));
+        t.appendChild(document.createTextNode(b[1]));
+        row.appendChild(t);
+        var stateLine;
+        if(!branch)stateLine="UNCHOSEN — THE CHOICE IS MADE AT PASSING OUT, AND THE ROUTE INKS THEN";
+        else if((branch.id&&String(branch.id)===b[0])||String(branch.name).toUpperCase()===b[1])
+          stateLine="CHOSEN"+(typeof branch.since==="number"&&isFinite(branch.since)?" — SINCE "+pDay(branch.since):"");
+        else stateLine="A ROUTE NOT TAKEN — IT STANDS DRAWN, AND A LATER BOARD MAY RE-INK IT";
+        row.appendChild(pEl("div","prog-branch-m",stateLine));
+        progBranchBody.appendChild(row);
+      });
+      var specs=(P&&Array.isArray(P.specialisations))?P.specialisations.filter(function(x){ return x&&x.name; }):[];
+      var specHead=pEl("div","rest-line","SPECIALISATIONS — SIDE-TRACKS WITH THEIR OWN GRADES, RUNNING BESIDE THE RANK AND NEVER BLOCKING IT.");
+      specHead.style.marginTop="16px";
+      progBranchBody.appendChild(specHead);
+      if(!specs.length){
+        pRest(progBranchBody,"NO SPECIALISATION ON RECORD.");
+      }else{
+        specs.forEach(function(sp){
+          var row=pEl("div","prog-branch");
+          row.appendChild(pEl("div","prog-branch-t",String(sp.name).toUpperCase()));
+          row.appendChild(pEl("div","prog-branch-m",
+            [(sp.grade?"GRADE "+String(sp.grade).toUpperCase():""),
+             (sp.basis?"ON "+String(sp.basis).toUpperCase()+" EVIDENCE":"")].filter(Boolean).join(" · ")));
+          progBranchBody.appendChild(row);
+        });
+      }
+    }
+
+    /* ----- the record under the map ----- */
+    var record=(P&&Array.isArray(P.record))?P.record.filter(function(r){ return r&&r.rank&&typeof r.at==="number"; }):[];
+    var board=(P&&P.board&&typeof P.board==="object")?P.board:null;
+    progRecState.textContent=feedState?feedState:
+      (record.length?(record.length===1?"1 ENTRY":""+record.length+" ENTRIES"):"NO RECORD FILED");
+    pClear(progRecBody);
+    if(feedState){
+      pRest(progRecBody,"NO RECORD FILED — PROMOTIONS ARE RULED BY THE BOARD AND ENTERED HERE, WITH THE EVIDENCE THAT EARNED THEM.");
+    }else{
+      var bMeta=pEl("div","meta");
+      if(board&&(board.lastAt||board.ruling||board.nextSits)){
+        if(typeof board.lastAt==="number"&&isFinite(board.lastAt))pMetaRow(bMeta,"The board last sat",pDay(board.lastAt));
+        if(board.ruling)pMetaRow(bMeta,"Its ruling",String(board.ruling));
+        if(board.note)pMetaRow(bMeta,"The board's note",String(board.note));
+        if(typeof board.nextSits==="number"&&isFinite(board.nextSits))pMetaRow(bMeta,"The board sits next",pDay(board.nextSits));
+      }else{
+        pMetaRow(bMeta,"The board","HAS NOT SAT — NO RULING STANDS ON THE RECORD");
+      }
+      progRecBody.appendChild(bMeta);
+      if(!record.length){
+        pRest(progRecBody,"NO RECORD FILED — WHEN THE BOARD RULES A PROMOTION, IT IS ENTERED HERE WITH THE EVIDENCE THAT EARNED IT.");
+      }else{
+        record.slice().sort(function(a,b){ return b.at-a.at; }).forEach(function(r){
+          var row=pEl("div","prog-rec");
+          row.appendChild(pEl("div","prog-rec-t",String(r.rank).toUpperCase()));
+          row.appendChild(pEl("div","prog-rec-m",pDay(r.at)));
+          if(r.ruling)row.appendChild(pEl("div","prog-rec-r",String(r.ruling)));
+          if(Array.isArray(r.evidence))r.evidence.forEach(function(line){
+            if(line)row.appendChild(pEl("div","prog-rec-e",String(line)));
+          });
+          progRecBody.appendChild(row);
+        });
+      }
+    }
+  }
+
+  /* ----- the standing orders: the day's focus, from the training
+     return — the orders themselves are the place's standing signage,
+     printed in the panel; only the focus is the return's to post -- */
+  function renderStanding(snap){
+    var feedState=!snap?"NO FEED":
+      (!snap.training||typeof snap.training!=="object"||Array.isArray(snap.training))?"NO RETURN":null;
+    var focus=(!feedState&&snap.training.focus&&typeof snap.training.focus==="object"&&snap.training.focus.order)
+      ?snap.training.focus:null;
+    soState.textContent=feedState?feedState:(focus?("TODAY: THE "+String(focus.order).toUpperCase()):"FOCUS NOT POSTED");
+    if(soOrders){
+      var orders=soOrders.querySelectorAll(".so-order");
+      for(var i=0;i<orders.length;i++){
+        orders[i].classList.toggle("focus",!!focus&&orders[i].getAttribute("data-order")===String(focus.order).toUpperCase());
+      }
+    }
+    pClear(soFocus);
+    if(feedState){
+      pRest(soFocus,"THE DAY'S FOCUS IS NOT POSTED — NO TRAINING RETURN HAS REACHED THIS HOUSE.");
+    }else if(!focus){
+      pRest(soFocus,"THE DAY'S FOCUS IS NOT POSTED — IT RIDES THE MORNING BRIEFING AND THE TRAINING RETURN.");
+    }else{
+      var meta=pEl("div","meta");
+      pMetaRow(meta,"Today's focus","THE "+String(focus.order).toUpperCase());
+      if(focus.note)pMetaRow(meta,"As posted",String(focus.note));
+      soFocus.appendChild(meta);
+    }
+  }
+
+  function renderAll(snap){ renderProgression(snap); renderStanding(snap); }
+
+  if(window.BaseCampFeed&&window.BaseCampFeed.applySnapshot){
+    var progApplySnapshot=window.BaseCampFeed.applySnapshot;
+    window.BaseCampFeed.applySnapshot=function(snap){
+      progApplySnapshot(snap);
+      renderAll(window.BaseCampFeed.snapshot());
+    };
+  }
+  renderAll(null);
+  setInterval(function(){
+    var F=window.BaseCampFeed;
+    if(F&&F.snapshot)renderAll(F.snapshot());
+  },30000);
+
+  window.BaseCampProgramme={ render:renderAll, nodes:NODES, stages:STAGES, branches:BRANCHES };
+})();
+</script>
 </body>
+
 
 </html>
