@@ -147,6 +147,85 @@
   .wire-list li.open .wire-body{ display:block; }
   .wire-list .wire-empty .m{ color:var(--ink-dim); }
 
+  /* ---------- REGISTRY: the Agency Database, house cut ----------
+     The board's Registry manner — index by drawer, the file in
+     TEMPLATE order — translated to this house's records grammar.
+     The photograph carries the board's own phosphor treatment. */
+  .reg-title{ color:var(--phosphor); font-size:36px; font-weight:700; letter-spacing:.1em; line-height:1.15; }
+  .reg-stamp{ display:inline-block; margin-top:14px; padding:4px 12px; border:1px solid var(--phosphor-dim); color:var(--phosphor-dim); font-size:16px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; }
+  .reg-sub{ color:var(--ink-dim); font-size:20px; line-height:1.55; letter-spacing:.03em; margin-top:14px; }
+  .reg-drawer{ margin-top:30px; border-top:1px solid var(--hairline); padding-top:18px; }
+  .reg-drawer-head{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; margin-bottom:8px; }
+  .reg-drawer-name{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.14em; font-size:20px; text-transform:uppercase; }
+  .reg-drawer-count{ color:var(--phosphor-faint); font-size:15px; letter-spacing:.14em; white-space:nowrap; }
+  .reg-row{
+    display:flex; align-items:baseline; gap:22px; width:100%; text-align:left;
+    background:transparent; border:none; border-bottom:1px solid var(--hairline);
+    padding:13px 6px; min-height:60px; color:var(--ink);
+  }
+  .reg-row:active{ background:var(--hairline); }
+  .reg-name{ color:var(--ink); font-size:23px; font-weight:700; letter-spacing:.05em; flex:0 0 340px; }
+  .reg-cat{ color:var(--ink-dim); font-size:19px; letter-spacing:.04em; flex:1; }
+  .reg-stat{ color:var(--phosphor-dim); font-size:18px; font-weight:700; letter-spacing:.12em; white-space:nowrap; }
+  .reg-stat.pending{ color:var(--phosphor-faint); font-weight:400; }
+  .reg-back{
+    background:transparent; border:1px solid var(--hairline-bright); color:var(--phosphor-dim);
+    font-size:19px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    padding:13px 20px; min-height:60px; margin-bottom:26px;
+  }
+  .reg-doc-head{ border-bottom:1px solid var(--hairline); padding-bottom:16px; margin-bottom:22px; }
+  .reg-eyes{ color:var(--phosphor); font-size:20px; font-weight:700; letter-spacing:.24em; }
+  .reg-doc-sub{ color:var(--phosphor-faint); font-size:16px; letter-spacing:.16em; margin-top:10px; text-transform:uppercase; }
+  .reg-cover{ display:flex; gap:34px; align-items:flex-start; }
+  .reg-cover .meta{ flex:1; margin-top:0; border-top:none; }
+  .reg-cover .meta-row:first-child{ padding-top:0; }
+  .reg-photo-col{ flex:0 0 300px; }
+  .reg-photo-frame{ position:relative; border:1px solid var(--hairline-bright); background:#02120a; overflow:hidden; }
+  .reg-photo-frame img{
+    display:block; width:100%; height:auto; aspect-ratio:3/4; object-fit:cover; object-position:50% 18%;
+    filter:grayscale(1) contrast(1.14) brightness(1.05) sepia(1) hue-rotate(66deg) saturate(2.6) brightness(.97);
+  }
+  .reg-photo-frame::after{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+  }
+  .reg-photo-fallback{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; aspect-ratio:3/4; padding:18px 14px; text-align:center; }
+  .reg-photo-lab{ color:var(--phosphor-dim); font-size:14px; letter-spacing:.26em; }
+  .reg-photo-name{ color:var(--ink); font-size:21px; font-weight:700; letter-spacing:.05em; line-height:1.35; }
+  .reg-photo-no{ color:var(--phosphor); font-size:17px; letter-spacing:.12em; }
+  .reg-photo-stat{ color:var(--ink-dim); font-size:14px; letter-spacing:.08em; line-height:1.5; }
+  .reg-photo-cap{ margin-top:10px; color:var(--ink-dim); font-size:15px; letter-spacing:.06em; line-height:1.5; }
+  .reg-headline{ margin-top:24px; border:1px solid var(--hairline-bright); padding:14px 20px; display:flex; gap:18px; align-items:baseline; }
+  .reg-hl-kind{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.2em; font-size:17px; }
+  .reg-hl-score{ color:var(--phosphor); font-weight:700; font-size:30px; font-variant-numeric:tabular-nums; }
+  .reg-hl-class{ color:var(--ink); font-size:20px; letter-spacing:.05em; }
+  .reg-sec{ margin-top:34px; }
+  .reg-sec-title{ color:var(--ink); font-size:21px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; border-bottom:1px dashed var(--hairline-bright); padding-bottom:8px; margin-bottom:16px; }
+  .reg-sec p{ margin:0 0 16px; color:var(--ink); font-size:22px; line-height:1.6; letter-spacing:.02em; overflow-wrap:anywhere; }
+  .reg-sec ul{ list-style:none; margin:0 0 8px; padding:0; }
+  .reg-sec li{ color:var(--ink); font-size:22px; line-height:1.55; letter-spacing:.02em; padding:7px 0 7px 28px; position:relative; overflow-wrap:anywhere; }
+  .reg-sec li::before{ content:"—"; position:absolute; left:0; color:var(--phosphor-faint); }
+  .reg-subhead{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:17px; text-transform:uppercase; margin:20px 0 8px; }
+  .reg-idtable{ width:100%; border-collapse:collapse; }
+  .reg-idtable td{ padding:9px 0; border-bottom:1px solid var(--hairline); font-size:21px; line-height:1.5; vertical-align:top; }
+  .reg-idtable td.k{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.12em; font-size:16px; text-transform:uppercase; width:300px; padding-top:13px; }
+  .reg-idtable td.v{ color:var(--ink); letter-spacing:.02em; overflow-wrap:anywhere; }
+  .reg-ratings{ width:100%; border-collapse:collapse; }
+  .reg-ratings th{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.14em; font-size:16px; text-transform:uppercase; padding:8px 6px; border-bottom:1px solid var(--hairline-bright); text-align:left; }
+  .reg-ratings td{ color:var(--phosphor); font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; padding:10px 6px; }
+  .reg-xref{
+    background:transparent; border:1px solid var(--hairline-bright); color:var(--phosphor-dim);
+    font-size:17px; font-weight:700; letter-spacing:.08em; padding:3px 10px; margin:2px 3px;
+    text-transform:uppercase; white-space:nowrap;
+  }
+  .reg-xref:active{ color:#031007; background:var(--phosphor); }
+  .reg-threat div{ color:var(--ink); font-size:22px; line-height:1.6; margin-bottom:10px; }
+  .reg-threat .k{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.06em; }
+  .reg-byline{ color:var(--ink-dim); font-size:20px; letter-spacing:.04em; margin-top:4px; }
+  .reg-foot{ margin-top:36px; border-top:1px solid var(--hairline); padding-top:18px; }
+  .reg-source{ color:var(--ink-dim); font-size:18px; line-height:1.6; letter-spacing:.02em; overflow-wrap:anywhere; }
+  .reg-refs{ margin-top:14px; color:var(--phosphor-dim); font-size:17px; letter-spacing:.1em; }
+
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
 </style>
@@ -179,7 +258,7 @@
         <button class="tab on" type="button" data-tab="today" aria-selected="true">Today</button>
         <button class="tab" type="button" data-tab="wire" aria-selected="false">The Wire</button>
         <button class="tab" type="button" data-tab="bulletin" aria-selected="false">Bulletin</button>
-        <button class="tab" type="button" data-tab="registry" aria-selected="false">Registry <span class="stage-no">Stage 3</span></button>
+        <button class="tab" type="button" data-tab="registry" aria-selected="false">Registry</button>
         <button class="tab" type="button" data-tab="cache" aria-selected="false">The Cache <span class="stage-no">Stage 4</span></button>
         <button class="tab" type="button" data-tab="readiness" aria-selected="false">Field Readiness <span class="stage-no">Stage 5</span></button>
       </nav>
@@ -264,13 +343,13 @@
         </div>
       </div>
 
-      <!-- REGISTRY (Stage 3) -->
+      <!-- REGISTRY — the Agency Database at house size, read from the
+           board's own registry-data.js, unaltered -->
       <div class="tabpane" id="pane-registry">
         <div class="panel">
-          <div class="panel-head"><span>Registry</span><span class="panel-state">STAGE 3</span></div>
-          <div class="panel-body">
-            <div class="rest-line">THE REGISTRY OPENS AT STAGE 3 — THE CHARACTER FILES AT HOUSE SIZE, READ FROM THE BOARD'S OWN REGISTRY DATA.</div>
-            <div class="rest-line">UNTIL THEN THE FILES STAND ON THE BOARD, WHERE THEY ARE KEPT.</div>
+          <div class="panel-head"><span>Registry — Agency Database</span><span class="panel-state" id="regState">LOADING</span></div>
+          <div class="panel-body" id="regBody">
+            <div class="rest-line">THE REGISTER IS BEING BROUGHT UP FROM THE BOARD'S OWN DATA.</div>
           </div>
         </div>
       </div>
@@ -840,6 +919,347 @@
     window.addEventListener("online",function(){
       bcPeers.forEach(function(peer){ peer.backoff=1000; bcConnectPeer(peer); });
     });
+  }
+})();
+</script>
+<script>
+(function(){
+  "use strict";
+  /* ---------- REGISTRY — the Agency Database, read whole ----------
+     The board's own registry-data.js, loaded as-is and never altered:
+     the index by drawer, and each filed file in TEMPLATE.md's fixed
+     order, exactly as the board's Registry renders it — translated
+     to this house's records grammar. A reading surface: nothing here
+     writes, edits or invents. If the data file is not on the glass,
+     the pane says so, in the board's own terms. */
+  var regState=document.getElementById("regState");
+  var regBody=document.getElementById("regBody");
+  if(!regBody)return;
+
+  function el(tag,cls,text){
+    var e=document.createElement(tag);
+    if(cls)e.className=cls;
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  function clear(node){ while(node.firstChild)node.removeChild(node.firstChild); }
+  function mainCol(){ return document.getElementById("mainCol"); }
+
+  var regView={mode:"index",slug:"",indexScroll:0};
+
+  function regData(){ return window.NEWTON_REGISTRY||null; }
+
+  function xrefButton(slug){
+    var R=regData(); var e=R?R.entries[slug]:null;
+    var b=el("button","reg-xref","→ "+(e?e.name.toUpperCase():slug.toUpperCase()));
+    b.type="button";
+    b.addEventListener("click",function(){ openFile(slug); });
+    return b;
+  }
+  /* prose with [slug] cross-references made tappable — the board's law */
+  function rich(parent,text){
+    var R=regData();
+    String(text).split(/(\[[a-z0-9][a-z0-9-]*\])/g).forEach(function(part){
+      var m=part.match(/^\[([a-z0-9][a-z0-9-]*)\]$/);
+      if(m&&R&&R.entries[m[1]])parent.appendChild(xrefButton(m[1]));
+      else if(part)parent.appendChild(document.createTextNode(part));
+    });
+  }
+  function section(parent,title){
+    var s=el("div","reg-sec");
+    s.appendChild(el("div","reg-sec-title",title));
+    parent.appendChild(s);
+    return s;
+  }
+  function paras(sec,list){
+    (list||[]).forEach(function(p){ var n=el("p"); rich(n,p); sec.appendChild(n); });
+  }
+  function bullets(sec,items){
+    if(!items||!items.length)return;
+    var ul=el("ul");
+    items.forEach(function(t){ var li=el("li"); rich(li,t); ul.appendChild(li); });
+    sec.appendChild(ul);
+  }
+  function linkedList(sec,items){
+    if(!items||!items.length)return;
+    var ul=el("ul");
+    items.forEach(function(c){
+      var li=el("li"); rich(li,c.text);
+      (c.slugs||[]).forEach(function(sl){ li.appendChild(xrefButton(sl)); });
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+  }
+  function docHead(doc){
+    var head=el("div","reg-doc-head");
+    head.appendChild(el("div","reg-eyes","MINISTRY — EYES ONLY"));
+    var st=el("div");
+    st.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    head.appendChild(st);
+    head.appendChild(el("div","reg-doc-sub","AGENCY DATABASE · PERSONNEL FILE"));
+    doc.appendChild(head);
+  }
+  function metaRow(parent,k,v){
+    if(v==null||String(v).trim()==="")return;
+    var row=el("div","meta-row");
+    row.appendChild(el("span","k",k));
+    row.appendChild(el("span","v",String(v)));
+    parent.appendChild(row);
+  }
+
+  function renderIndex(){
+    var R=regData();
+    clear(regBody);
+    if(!R){
+      regState.textContent="NOT ON THE GLASS";
+      regBody.appendChild(el("div","rest-line",
+        "REGISTRY INDEX UNAVAILABLE — registry-data.js IS NOT ON THE GLASS. THE FILES THEMSELVES REMAIN IN THE AGENCY DATABASE."));
+      return;
+    }
+    regState.textContent=R.counts.filed+" FILED";
+    var head=el("div");
+    head.appendChild(el("div","reg-title","AGENCY REGISTRY"));
+    var st=el("div");
+    st.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    head.appendChild(st);
+    head.appendChild(el("div","reg-sub",
+      R.counts.filed+" FILES OPEN · "+R.counts.rostered+" NAMES ON THE REGISTER · "+
+      R.drawers.length+" DRAWERS — TAP A NAME. FILED FILES OPEN IN FULL; THE REST STAND PENDING, AND THE REGISTRY FILLS BATCH BY BATCH."));
+    regBody.appendChild(head);
+    R.drawers.forEach(function(d,di){
+      var box=el("div","reg-drawer");
+      var dt=el("div","reg-drawer-head");
+      dt.appendChild(el("span","reg-drawer-name",d.title));
+      dt.appendChild(el("span","reg-drawer-count","DRAWER "+(di+1)+" OF "+R.drawers.length));
+      box.appendChild(dt);
+      d.slugs.forEach(function(slug){
+        var e=R.entries[slug]; if(!e)return;
+        var f=R.files[slug];
+        var row=el("button","reg-row"); row.type="button";
+        row.setAttribute("data-slug",slug);
+        row.appendChild(el("span","reg-name",e.name.toUpperCase()));
+        row.appendChild(el("span","reg-cat",e.note||e.cat));
+        row.appendChild(el("span","reg-stat "+(f?"filed":"pending"),
+          f?(String(f.fileNo).split("-").pop()||f.fileNo):"PENDING"));
+        row.addEventListener("click",function(){
+          var mc=mainCol();
+          regView.indexScroll=mc?mc.scrollTop:0;
+          openFile(slug);
+        });
+        box.appendChild(row);
+      });
+      regBody.appendChild(box);
+    });
+  }
+
+  function backButton(doc){
+    var b=el("button","reg-back","← REGISTRY INDEX"); b.type="button";
+    b.addEventListener("click",function(){
+      regView.mode="index"; regView.slug="";
+      renderIndex();
+      var mc=mainCol();
+      if(mc)mc.scrollTop=regView.indexScroll||0;
+    });
+    doc.appendChild(b);
+  }
+
+  function renderPending(R,e){
+    clear(regBody);
+    regState.textContent="PENDING";
+    var doc=el("div");
+    backButton(doc);
+    docHead(doc);
+    var meta=el("div","meta");
+    metaRow(meta,"Name",(e.name||"").toUpperCase());
+    metaRow(meta,"Category",e.cat||"");
+    metaRow(meta,"Drawer",e.drawer||"");
+    doc.appendChild(meta);
+    var p=el("div","rest-line",
+      "FILE PENDING — COMPILATION IN PROGRESS UNDER THE STANDING REMIT. THE REGISTRY GATHERS ITS FILES BATCH BY BATCH; THIS ONE WILL BE COMPLETED AND FILED WITHOUT FURTHER INSTRUCTION.");
+    p.style.marginTop="22px";
+    doc.appendChild(p);
+    regBody.appendChild(doc);
+  }
+
+  function renderFile(R,f){
+    clear(regBody);
+    var e=R.entries[f.slug]||{};
+    regState.textContent=f.fileNo||"FILED";
+    var doc=el("div");
+    backButton(doc);
+    docHead(doc);
+    /* the cover: the file's facts, and its photograph standing at the
+       right in a slender column, the print under the board's own
+       phosphor treatment; a print that cannot load restores the
+       caption frame, as on the board */
+    var cover=el("div","reg-cover");
+    var meta=el("div","meta");
+    metaRow(meta,"File No.",f.fileNo||"—");
+    metaRow(meta,"Category",f.category||e.cat||"");
+    metaRow(meta,"Status",f.statusLine||"FILED");
+    metaRow(meta,"Filed",f.filed||"");
+    cover.appendChild(meta);
+    var col=el("div","reg-photo-col");
+    var frame=el("div","reg-photo-frame");
+    var hasPrint=f.mugshot&&(f.mugshot.data||f.mugshot.image);
+    if(hasPrint){
+      var img=document.createElement("img");
+      img.alt="";
+      img.onerror=function(){
+        if(!frame.parentNode)return;
+        var fb=el("div","reg-photo-fallback");
+        fb.appendChild(el("div","reg-photo-lab","PHOTOGRAPH"));
+        fb.appendChild(el("div","reg-photo-name",(e.name||f.slug).toUpperCase()));
+        fb.appendChild(el("div","reg-photo-no",f.fileNo||""));
+        fb.appendChild(el("div","reg-photo-stat",(f.mugshot?f.mugshot.status:"")+" — PRINT TO BE ATTACHED TO THIS FILE"));
+        frame.replaceChildren(fb);
+      };
+      img.src=f.mugshot.data||f.mugshot.image;
+      frame.appendChild(img);
+    }else{
+      var fb=el("div","reg-photo-fallback");
+      fb.appendChild(el("div","reg-photo-lab","PHOTOGRAPH"));
+      fb.appendChild(el("div","reg-photo-name",(e.name||f.slug).toUpperCase()));
+      fb.appendChild(el("div","reg-photo-no",f.fileNo||""));
+      fb.appendChild(el("div","reg-photo-stat",(f.mugshot?f.mugshot.status:"")+" — PRINT TO BE ATTACHED TO THIS FILE"));
+      frame.appendChild(fb);
+    }
+    col.appendChild(frame);
+    if(f.mugshot&&f.mugshot.caption)col.appendChild(el("div","reg-photo-cap",f.mugshot.caption));
+    cover.appendChild(col);
+    doc.appendChild(cover);
+    if(f.headline){
+      var hl=el("div","reg-headline");
+      hl.appendChild(el("span","reg-hl-kind",f.headline.kind));
+      hl.appendChild(el("span","reg-hl-score",f.headline.score+"/10"));
+      hl.appendChild(el("span","reg-hl-class","— "+f.headline.classWord));
+      doc.appendChild(hl);
+    }
+    /* the body, in TEMPLATE order, read whole down the column */
+    if(f.identity&&f.identity.length){
+      var sId=section(doc,"IDENTITY");
+      var t=el("table","reg-idtable");
+      f.identity.forEach(function(row){
+        var tr=el("tr");
+        tr.appendChild(el("td","k",row[0]));
+        var v=el("td","v"); rich(v,row[1]); tr.appendChild(v);
+        t.appendChild(tr);
+      });
+      sId.appendChild(t);
+    }
+    if(f.summary&&f.summary.length)paras(section(doc,"SERVICE SUMMARY"),f.summary);
+    if(f.skills&&f.skills.length)bullets(section(doc,"KNOWN SKILLS"),f.skills);
+    if(f.equipment&&f.equipment.length)bullets(section(doc,"EQUIPMENT & VEHICLE"),f.equipment);
+    if(f.ratings&&f.ratings.labels){
+      var sR=section(doc,"RATINGS");
+      var rt=el("table","reg-ratings");
+      var trh=el("tr");
+      f.ratings.labels.forEach(function(l){ trh.appendChild(el("th",null,l)); });
+      rt.appendChild(trh);
+      var trv=el("tr");
+      f.ratings.values.forEach(function(v){ trv.appendChild(el("td",null,String(v))); });
+      rt.appendChild(trv);
+      sR.appendChild(rt);
+    }
+    var connSubs=["PEOPLE","AGENCIES","PLACES","EVENTS & MISSIONS"];
+    var hasConn=connSubs.some(function(k){return f.connections&&f.connections[k]&&f.connections[k].length;});
+    if(hasConn){
+      var sC=section(doc,"ASSOCIATES & CONNECTIONS");
+      connSubs.forEach(function(sub){
+        var items=f.connections?f.connections[sub]:null;
+        if(!items||!items.length)return;
+        sC.appendChild(el("div","reg-subhead",sub));
+        linkedList(sC,items);
+      });
+    }
+    if(f.assessment&&f.assessment.length)paras(section(doc,"MINISTRY ASSESSMENT"),f.assessment);
+    if(f.psych&&f.psych.length){
+      var sP=section(doc,"PSYCHOLOGICAL PROFILE");
+      var ps=f.psych.slice(), byline="";
+      if(ps.length&&/^\s*—/.test(ps[ps.length-1]))byline=ps.pop();
+      paras(sP,ps);
+      if(byline)sP.appendChild(el("div","reg-byline",byline));
+    }
+    if(f.handles){
+      var hSubs=["WEAKNESSES","TASTES & INCLINATIONS","BELIEFS","OTHER LEVERAGE"];
+      var hasH=hSubs.some(function(k){return f.handles[k]&&f.handles[k].length;});
+      if(hasH){
+        var sH=section(doc,"HANDLES — WHAT THE SERVICE NOTES");
+        hSubs.forEach(function(sub){
+          var items=f.handles[sub]; if(!items||!items.length)return;
+          sH.appendChild(el("div","reg-subhead",sub));
+          linkedList(sH,items);
+        });
+      }
+    }
+    if(f.discrepancies&&f.discrepancies.length){
+      bullets(section(doc,"DISCREPANCIES ON RECORD — FLAGGED, NOT RESOLVED"),f.discrepancies);
+    }
+    if(f.threat&&f.threat.length){
+      var sT=section(doc,"THREAT / COOPERATION");
+      var tw=el("div","reg-threat");
+      f.threat.forEach(function(row){
+        var d=el("div");
+        d.appendChild(el("span","k",row[0]+" "));
+        rich(d,row[1]);
+        tw.appendChild(d);
+      });
+      sT.appendChild(tw);
+    }
+    if(f.video&&f.video.length)paras(section(doc,"VIDEO EVIDENCE"),f.video);
+    var foot=el("div","reg-foot");
+    if(f.source){
+      var src=el("div","reg-source"); rich(src,"SOURCE: "+f.source);
+      foot.appendChild(src);
+    }
+    if(f.crossRefs&&f.crossRefs.length){
+      var refs=el("div","reg-refs");
+      refs.appendChild(document.createTextNode("CROSS-REFS: "));
+      f.crossRefs.forEach(function(sl){ refs.appendChild(xrefButton(sl)); });
+      foot.appendChild(refs);
+    }
+    var st2=el("div");
+    st2.appendChild(el("span","reg-stamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    foot.appendChild(st2);
+    doc.appendChild(foot);
+    regBody.appendChild(doc);
+  }
+
+  function openFile(slug){
+    var R=regData(); if(!R)return;
+    var f=R.files[slug];
+    regView.mode="file"; regView.slug=slug;
+    if(f)renderFile(R,f);
+    else if(R.entries[slug])renderPending(R,R.entries[slug]);
+    else return;
+    var mc=mainCol();
+    if(mc)mc.scrollTop=0;
+  }
+
+  /* the render path, exposed for the bench harness */
+  window.BaseCampRegistry={
+    open:openFile,
+    index:function(){ regView.mode="index"; regView.slug=""; renderIndex(); },
+    view:function(){ return {mode:regView.mode,slug:regView.slug}; },
+    loaded:function(){ return !!regData(); }
+  };
+
+  /* ---------- bring the register up: the data file, as-is ---------- */
+  if(regData()){
+    renderIndex();
+  }else{
+    var s=document.createElement("script");
+    s.src="registry-data.js";
+    s.onload=function(){ renderIndex(); };
+    s.onerror=function(){ renderIndex(); };
+    document.body.appendChild(s);
+    /* a slow glass is not a missing file: hold the LOADING state
+       until the data stands or the load fails outright */
+    var tries=0;
+    var watch=setInterval(function(){
+      if(regData()){ clearInterval(watch); renderIndex(); }
+      else if(++tries>120){ clearInterval(watch); renderIndex(); }
+    },250);
   }
 })();
 </script>
