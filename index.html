@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v73-20261229a">
+<meta name="newton-version" content="v75-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -452,6 +452,23 @@
   #routeGo{flex:none; pointer-events:auto; cursor:pointer; font:inherit;
     font-size:1.8cqh; letter-spacing:.16em; color:#02120a; font-weight:700;
     background:var(--phos); border:1px solid var(--phos); padding:.6cqh 1.2cqw}
+  /* route options (Phase 2, 30 Dec 2026): the standing
+     order made selectable — five keys at the pane's foot,
+     under the status lines, the chosen one lit, each a
+     full touch tall */
+  #routePolicy{flex:none; display:none; gap:.8cqw; margin-top:clamp(6px,1.8cqh,16px)}
+  #routePolicy.on{display:flex}
+  #routePolicy .polKey{flex:1 1 0; min-width:0; min-height:60px;
+    pointer-events:auto; cursor:pointer; font:inherit;
+    font-size:1.7cqh; letter-spacing:.08em; color:var(--soft);
+    background:#02120a; border:1px solid var(--line);
+    padding:.7cqh .3cqw; text-align:center}
+  #routePolicy .polKey .polSub{display:block; font-size:1.2cqh;
+    letter-spacing:.13em; color:var(--dim); margin-top:.35cqh}
+  #routePolicy .polKey.on{background:#0a2c18; border-color:var(--phos);
+    color:var(--white); box-shadow:inset 0 0 18px rgba(61,255,142,.18)}
+  #routePolicy .polKey.on .polSub{color:var(--phos)}
+  #st-nav.nav-full #routePolicy{display:none}
   .switchrow{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:clamp(6px,1.6cqh,14px)}
   .switchrow .key.on{background:#0a2c18; border-color:var(--phos); color:var(--white);
     box-shadow:inset 0 0 18px rgba(61,255,142,.18)}
@@ -4034,10 +4051,26 @@ body.nav-turn-on #pipBay{z-index:30}
           </div>
           <ol id="navSteps"></ol>
           <div class="statuslines">
-            <div><span class="k">PREFERENCE</span><b>B ROADS PREFERRED · MOTORWAYS AVOIDED · DUAL CARRIAGEWAYS NOT REFUSED — THE SEPARATE ENGINE'S WORK</b></div>
+            <div><span class="k">PREFERENCE</span><b id="prefLine">B ROADS PREFERRED · MOTORWAYS AVOIDED · DUAL CARRIAGEWAYS NOT REFUSED — THE SEPARATE ENGINE'S WORK</b></div>
             <div><span class="k">CENTRE</span><b id="mapNote">WOLLATON, UNTIL THE SATELLITES REPORT</b></div>
             <div><span class="k">MAP DATA</span><b>© OPENSTREETMAP CONTRIBUTORS</b></div>
             <div><span class="k">CAMERAS</span><b id="camStatus">FIXED ENFORCEMENT SITES — LAYER OFF</b><button type="button" id="camToggleBtn">CAMERAS: OFF</button></div>
+          </div>
+          <!-- ROUTE OPTIONS (Phase 2, 30 Dec 2026) — the
+               standing order made selectable. The selected
+               option is an input to every route the engine
+               plots — first plot, line plot and off-route
+               replot alike — and its measured result stands
+               on the glass. DEFAULT is the standing order,
+               preselected; FASTEST, NO MOTORWAYS and NO A
+               ROADS are avoidances, honest by their measured
+               figures; B ROADS ONLY is the one refusal. -->
+          <div id="routePolicy" role="group" aria-label="Route options">
+            <button type="button" class="polKey on" data-policy="default">DEFAULT<span class="polSub">STANDING ORDER</span></button>
+            <button type="button" class="polKey" data-policy="fastest">FASTEST<span class="polSub">TIME ONLY</span></button>
+            <button type="button" class="polKey" data-policy="nomotorways">NO MOTORWAYS<span class="polSub">AVOIDANCE</span></button>
+            <button type="button" class="polKey" data-policy="noaroads">NO A ROADS<span class="polSub">AVOIDANCE</span></button>
+            <button type="button" class="polKey" data-policy="bonly">B ROADS ONLY<span class="polSub">REFUSAL</span></button>
           </div>
         </div>
 
@@ -4190,6 +4223,8 @@ body.nav-turn-on #pipBay{z-index:30}
             <button type="button" id="carTopDownBtn">TOP DOWN</button>
             <button type="button" id="carDriveBtn">DRIVE</button>
             <button type="button" id="carParkBtn">PARK</button>
+            <button type="button" id="carLightsOnBtn">LIGHTS ON</button>
+            <button type="button" id="carLightsOffBtn">LIGHTS OFF</button>
             <span id="carGpsLine">GPS — MPH · PARKED</span>
             <span id="carSecName"></span>
           </div>
@@ -4724,6 +4759,7 @@ body.nav-turn-on #pipBay{z-index:30}
 <script src="cameras-data.js"></script>
 <script src="env-pack.js"></script>
 <script src="car-model-glb-v5.js"></script>
+<script src="car-lamp-fill.js"></script>
 <script>
 (function(){
   "use strict";
@@ -6426,7 +6462,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v73-20261229a";
+  var NEWTON_VERSION="v75-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6441,7 +6477,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="9d7ae1ee15be";
+  var NEWTON_BUILD_REV="1864a0ab9a7a";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -7144,6 +7180,8 @@ body.nav-turn-on #pipBay{z-index:30}
       $("mapPhrase").hidden=false;
       $("routePhrase").hidden=true;
       $("routeForm").classList.add("on");
+      $("routePolicy").classList.add("on");
+      renderPolicyKeys();
       if(programMemory.map.destination)
         $("routeDest").textContent=programMemory.map.destination;
     }
@@ -8968,6 +9006,11 @@ bayApply();
        this board draws can come from anywhere else) */
     return routeEngine(from,to)
       .then(function(res){
+        if(res&&res.policyNoRoute){
+          var pe=new Error("policy-no-route");
+          pe.policyNoRoute=true; pe.packDate=res.packDate;
+          throw pe;
+        }
         var pts=res.pts;
         if(routeLine)map.removeLayer(routeLine);
         poiLayer.clearLayers();
@@ -8981,7 +9024,8 @@ bayApply();
         var miles=(distM/1609.344).toFixed(1);
         var mins=Math.max(1,Math.round((res.totalDur||0)/60));
         return miles+" MILES · ABOUT "+mins+" MINS "+(travelMode==="w"?"ON FOOT":"BY CAR")
-          +(res.source==="byways"?(" · "+bywaysStatusText(res)):"");
+          +(res.source==="byways"?(" · "+policyStatusText(res))
+            :policyNotInForceSuffix());
       });
   }
   var routeDestText="";
@@ -9006,7 +9050,13 @@ bayApply();
         log("ROUTE SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary);
         tpPrint("NEWTON","Route plotted to "+toQ+" \u2014 "+summary.toLowerCase()+". B roads where the map allows.");
       })
-      .catch(function(){
+      .catch(function(err){
+        if(err&&err.policyNoRoute){
+          $("mapNote").textContent=policyNoRouteText(err);
+          log("ROUTE — B ROADS ONLY: NO ROUTE TO "+toQ.toUpperCase());
+          tpPrint("NEWTON","No line to "+toQ+" on B roads and lanes, Steed — the refusal stands on the glass.");
+          return;
+        }
         $("mapNote").textContent="ROUTE NOT FOUND — SAY \u201CNEWTON, ROUTE ME TO \u2026\u201D AGAIN, STEED";
         log("ROUTE NOT FOUND — "+toQ.toUpperCase());
         tpPrint("NEWTON","I could not find "+toQ+" on the map, Steed. Say it another way and I shall try again.");
@@ -9143,7 +9193,11 @@ bayApply();
       bywaysWorker.onmessage=function(ev){
         var m=ev.data||{}, p=bywaysPending[m.id];
         if(!p)return; delete bywaysPending[m.id];
-        p.resolve((m.covered&&m.result)?m.result:null);
+        p.resolve((m.covered&&m.result)?m.result
+          :(m.covered&&m.policyNoRoute)
+            ?{policyNoRoute:true, policy:m.policy||"bonly",
+              packDate:m.packDate}
+            :null);
       };
       bywaysWorker.onerror=function(){
         Object.keys(bywaysPending).forEach(function(k){
@@ -9167,7 +9221,8 @@ bayApply();
         w.postMessage({type:"route", id:id,
           base:new URL("byways/east-midlands/",location.href).href,
           from:{lat:from.lat,lng:from.lng},
-          to:{lat:to.lat,lng:to.lng}});
+          to:{lat:to.lat,lng:to.lng},
+          policy:navPolicy});
       }catch(e){ delete bywaysPending[id]; resolve(null); }
     });
   }
@@ -9187,6 +9242,177 @@ bayApply();
     var km=r.dualM<1000?(r.dualM/1000).toFixed(3):(r.dualM/1000).toFixed(2);
     return "dual carriageways "+km+" kilometres — the least that exists on any line";
   }
+  /* ---------- route options (Phase 2, 30 Dec 2026) ----------
+     Steed's four options beside the standing order, built on
+     the Phase 1 semantics the rig measured against this pack:
+     only B ROADS ONLY refuses — B roads and the unnumbered
+     lanes, A roads, motorways and dual carriageways hard-
+     excluded, NO ROUTE its honest answer. The rest are
+     preference orderings (dual first; time only; motorway,
+     dual, time; A-road, dual, time), and their honesty is the
+     measured disclosure below: the active option and its
+     measured per-class figures stand on the centre line for
+     every plotted route. The selected option is an input to
+     EVERY routeEngine call — first plot, line plot and
+     off-route replot alike — because routeEngine reads the
+     standing navPolicy at call time. It persists across
+     sessions (newton-nav-policy); DEFAULT stands preselected
+     until Steed chooses otherwise. The R3 seam stays closed:
+     if the pack cannot answer and the network engine
+     (Valhalla) plots instead, the glass states the option is
+     NOT IN FORCE — Valhalla cannot honour NO A ROADS or
+     B ROADS ONLY at all. */
+  var NAV_POLICIES={
+    default:{label:"DEFAULT", kind:"THE STANDING ORDER"},
+    fastest:{label:"FASTEST", kind:"TIME ONLY"},
+    nomotorways:{label:"NO MOTORWAYS", kind:"AVOIDANCE"},
+    noaroads:{label:"NO A ROADS", kind:"AVOIDANCE"},
+    bonly:{label:"B ROADS ONLY", kind:"REFUSAL"}};
+  var navPolicy="default";
+  try{ var savedPol=localStorage.getItem("newton-nav-policy");
+    if(savedPol&&NAV_POLICIES[savedPol])navPolicy=savedPol;
+  }catch(e){}
+  function policyKm(m){
+    if(!(m>0))return "0.00";
+    return m<1000?(m/1000).toFixed(3):(m/1000).toFixed(2);
+  }
+  function policyStatusText(r){
+    if(!r||r.source!=="byways")return "";
+    var c=r.classM, P=r.packDate;
+    if(r.policy==="fastest"&&c)
+      return "FASTEST — MOTORWAYS "+policyKm(c.mw)+" KM · DUAL CARRIAGEWAYS "
+        +policyKm(r.dualM)+" KM (MEASURED · PACK "+P+")";
+    if(r.policy==="nomotorways"&&c)
+      return "NO MOTORWAYS — MOTORWAYS "+policyKm(c.mw)+" KM · DUAL CARRIAGEWAYS "
+        +policyKm(r.dualM)+" KM (MEASURED · PACK "+P+")";
+    if(r.policy==="noaroads"&&c)
+      return "NO A ROADS — A ROADS "+policyKm(c.a)+" KM · DUAL CARRIAGEWAYS "
+        +policyKm(r.dualM)+" KM (MEASURED · PACK "+P+")";
+    if(r.policy==="bonly"&&c)
+      return "B ROADS ONLY — B ROADS "+policyKm(c.b)+" KM · LANES "
+        +policyKm(c.minor)+" KM · A ROADS "+policyKm(c.a)+" KM · MOTORWAYS "
+        +policyKm(c.mw)+" KM · DUAL CARRIAGEWAYS "+policyKm(r.dualM)
+        +" KM (MEASURED · PACK "+P+")";
+    return bywaysStatusText(r);
+  }
+  function policyNoRouteText(x){
+    return "B ROADS ONLY — NO ROUTE ON B ROADS AND LANES FROM HERE (MEASURED · PACK "
+      +(x&&x.packDate||"")+")";
+  }
+  function policyNotInForceSuffix(){
+    if(navPolicy==="default")return "";
+    return " · ROUTE OPTION "+NAV_POLICIES[navPolicy].label
+      +" NOT IN FORCE — THE NETWORK ENGINE CANNOT HONOUR IT";
+  }
+  function bywaysSpokenPolicy(r){
+    var c=r.classM;
+    if(r.policy==="fastest"&&c)
+      return "the fastest line, and its cost measured: motorways "
+        +policyKm(c.mw)+" kilometres, dual carriageways "
+        +policyKm(r.dualM)+" kilometres";
+    if(r.policy==="nomotorways"&&c)
+      return "motorways "+policyKm(c.mw)
+        +" kilometres on the whole line, dual carriageways "
+        +policyKm(r.dualM)+" kilometres";
+    if(r.policy==="noaroads"&&c)
+      return "A roads "+policyKm(c.a)
+        +" kilometres on the whole line, dual carriageways "
+        +policyKm(r.dualM)+" kilometres";
+    if(r.policy==="bonly"&&c)
+      return "B roads and lanes only: A roads none, motorways none, "
+        +"dual carriageways none";
+    return bywaysSpokenDual(r);
+  }
+  function policyPrefText(){
+    switch(navPolicy){
+      case "fastest":
+        return "ROUTE OPTION — FASTEST · TIME ONLY · ITS MEASURED COST STANDS ON THE CENTRE LINE";
+      case "nomotorways":
+        return "ROUTE OPTION — NO MOTORWAYS · AN AVOIDANCE, NOT A REFUSAL · MEASURED ON THE CENTRE LINE";
+      case "noaroads":
+        return "ROUTE OPTION — NO A ROADS · AN AVOIDANCE, NOT A REFUSAL · MEASURED ON THE CENTRE LINE";
+      case "bonly":
+        return "ROUTE OPTION — B ROADS ONLY · THE ONE REFUSAL · A ROADS, MOTORWAYS AND DUAL CARRIAGEWAYS REFUSED";
+      default:
+        return "B ROADS PREFERRED · MOTORWAYS AVOIDED · DUAL CARRIAGEWAYS NOT REFUSED — THE SEPARATE ENGINE'S WORK";
+    }
+  }
+  function renderPolicyKeys(){
+    var keys=document.querySelectorAll("#routePolicy .polKey");
+    for(var i=0;i<keys.length;i++)
+      keys[i].classList.toggle("on",
+        keys[i].getAttribute("data-policy")===navPolicy);
+    var pl=$("prefLine"); if(pl)pl.textContent=policyPrefText();
+  }
+  function navSetPolicy(p){
+    if(!NAV_POLICIES[p])p="default";
+    if(p===navPolicy){ renderPolicyKeys(); return; }
+    navPolicy=p;
+    try{ localStorage.setItem("newton-nav-policy",p); }catch(e){}
+    renderPolicyKeys();
+    log("ROUTE OPTION — "+NAV_POLICIES[p].label);
+    /* a change of order re-plots the current journey under
+       the new option — but never yanks the line from under a
+       moving car: while Newton is under way the option is
+       taken and stands for the next plot, and the glass
+       says so */
+    var moving=false;
+    try{ var ms=boardSpeedMs();
+      moving=(ms!==null&&ms!==undefined&&ms>=1.0); }catch(e){}
+    if(nav&&nav.destPoint){
+      if(moving){
+        $("mapNote").textContent="ROUTE OPTION — "
+          +NAV_POLICIES[p].label+" · TAKES FORCE AT THE NEXT PLOT";
+        return;
+      }
+      navReplotForPolicy();
+    }else if(mapRouted&&routeDestText){
+      if(moving){
+        $("mapNote").textContent="ROUTE OPTION — "
+          +NAV_POLICIES[p].label+" · TAKES FORCE AT THE NEXT PLOT";
+        return;
+      }
+      plotRoute(routeDestText);
+    }else{
+      $("mapNote").textContent="ROUTE OPTION — "
+        +NAV_POLICIES[p].label+" · "+NAV_POLICIES[p].kind;
+    }
+  }
+  function navReplotForPolicy(){
+    if(!nav||!nav.destPoint)return;
+    var destName=nav.destName, destPoint=nav.destPoint, seq=++navSeq;
+    var from=lastFix?{lat:+lastFix.lat,lng:+lastFix.lng}
+      :{lat:nav.pts[0][0],lng:nav.pts[0][1]};
+    $("mapNote").textContent="ROUTE OPTION — "
+      +NAV_POLICIES[navPolicy].label+" · REPLOTTING…";
+    routeEngine(from,destPoint)
+      .then(function(result){
+        if(seq!==navSeq||!nav)return;
+        if(result&&result.policyNoRoute){
+          $("mapNote").textContent=policyNoRouteText(result);
+          log("ROUTE OPTION — B ROADS ONLY: NO ROUTE; THE STANDING LINE PREDATES THE OPTION");
+          tpPrint("NEWTON","Under B roads only there is no line from here, Steed — the refusal stands on the glass. The standing line predates the option and remains plotted; say the word and I shall end it, or restore the default.");
+          return;
+        }
+        navSetRoute(result,destName,destPoint);
+        $("mapNote").textContent=(result.source==="byways")
+          ?policyStatusText(result)
+          :("ROUTE TO "+destName.toUpperCase()
+            +" — NAVIGATING · REPLOTTED"+policyNotInForceSuffix());
+      })
+      .catch(function(){
+        if(seq===navSeq&&nav)
+          $("mapNote").textContent="ROUTE OPTION — REPLOT FAILED; THE STANDING LINE HOLDS";
+      });
+  }
+  (function(){
+    var keys=document.querySelectorAll("#routePolicy .polKey");
+    for(var i=0;i<keys.length;i++)
+      keys[i].addEventListener("click",function(){
+        navSetPolicy(this.getAttribute("data-policy"));
+      });
+    renderPolicyKeys();
+  })();
   /* osrmRoute / osrmInstruction — REMOVED in the clean
      republish (founder's remediation, 26 Dec 2026, on
      Claude's audit): OSRM was navigation's fallback
@@ -9263,6 +9489,8 @@ bayApply();
       pts:result.pts, cumLine:cum, steps:result.steps,
       totalDist:cum[cum.length-1], totalDur:result.totalDur||0,
       source:result.source||"valhalla",
+      policy:result.policy||null,
+      classM:result.classM||null,
       dualM:(result.dualM===undefined?null:result.dualM),
       packDate:result.packDate||null,
       idx:0, travelled:0, offCount:0,
@@ -9386,16 +9614,23 @@ bayApply();
       })
       .then(function(bundle){
         if(!bundle||seq!==navSeq)return;
+        if(bundle.result&&bundle.result.policyNoRoute){
+          $("mapNote").textContent=policyNoRouteText(bundle.result);
+          log("NAVIGATION — B ROADS ONLY: NO ROUTE TO "+toQ.toUpperCase());
+          tpPrint("NEWTON","No line to "+toQ+" on B roads and lanes, Steed — the roads the option refuses ring the way. The refusal stands on the glass; the default, or another option, will plot it.");
+          navSpeak("No route to "+toQ+" on B roads only.");
+          return;
+        }
         navSetRoute(bundle.result,toQ,bundle.dest);
         var summary=navFmtDist(nav.totalDist)+" · ABOUT "+navFmtDur(nav.totalDur);
         if(bundle.result.source==="byways"){
-          $("mapNote").textContent=bywaysStatusText(bundle.result);
+          $("mapNote").textContent=policyStatusText(bundle.result);
           log("NAVIGATION SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary+" · BYWAYS PACK");
-          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". This line was measured by the on-board Byways pack: "+bywaysSpokenDual(bundle.result)+". Follow the banner; I shall keep the count.");
+          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". This line was measured by the on-board Byways pack: "+bywaysSpokenPolicy(bundle.result)+". Follow the banner; I shall keep the count.");
         }else{
-          $("mapNote").textContent="ROUTE TO "+toQ.toUpperCase()+" — NAVIGATING · "+summary;
+          $("mapNote").textContent="ROUTE TO "+toQ.toUpperCase()+" — NAVIGATING · "+summary+policyNotInForceSuffix();
           log("NAVIGATION SET IN NEWTON — "+toQ.toUpperCase()+" · "+summary);
-          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". Motorways priced out; B roads where they reach. Follow the banner; I shall keep the count.");
+          tpPrint("NEWTON","Navigation set to "+toQ+", Steed — "+summary.toLowerCase()+". "+(navPolicy==="default"?"Motorways priced out; B roads where they reach.":"The network engine answered this one — it cannot honour "+NAV_POLICIES[navPolicy].label.toLowerCase()+", so the option is not in force on this line.")+" Follow the banner; I shall keep the count.");
         }
         navSpeak("Navigation to "+toQ+". "+navSpeakDist(nav.totalDist)+
           " — about "+navSpeakDur(nav.totalDur)+".");
@@ -9434,10 +9669,16 @@ bayApply();
     routeEngine(from,destPoint)
       .then(function(result){
         if(seq!==navSeq||!nav)return;
+        if(result&&result.policyNoRoute){
+          $("mapNote").textContent=policyNoRouteText(result);
+          log("NAVIGATION — REPLOT REFUSED UNDER B ROADS ONLY; THE STANDING LINE HOLDS");
+          return;
+        }
         navSetRoute(result,destName,destPoint);
         $("mapNote").textContent=(result.source==="byways")
-          ?bywaysStatusText(result)
-          :("ROUTE TO "+destName.toUpperCase()+" — NAVIGATING · REPLOTTED");
+          ?policyStatusText(result)
+          :("ROUTE TO "+destName.toUpperCase()+" — NAVIGATING · REPLOTTED"
+            +policyNotInForceSuffix());
       })
       .catch(function(){ /* the old line stands; a later fix may retry */ });
   }
@@ -10330,6 +10571,23 @@ bayApply();
     }
     else if(/^(stop|end|cancel) (the )?navigation$|^stop navigating$/.test(t)){
       heard(); stopNavigation(true);
+    }
+    else if(m=t.match(/^(b roads only|fastest(?: route)?|quickest(?: route)?|no motorways|no a roads|default route|standing order)$/)){
+      heard();
+      var polKey={"b roads only":"bonly","no motorways":"nomotorways",
+        "no a roads":"noaroads","default route":"default",
+        "standing order":"default"}[m[1]]||"fastest";
+      var polLine={"default":"The standing order: dual carriageways minimised first, time second.",
+        "fastest":"Time only — the saving and its cost stand measured on the glass.",
+        "nomotorways":"An avoidance, not a refusal: motorways minimised first, then dual carriageways, then time.",
+        "noaroads":"An avoidance, not a refusal: A roads minimised first, then dual carriageways, then time.",
+        "bonly":"The one refusal: B roads and lanes only — no A road, no motorway, no dual carriageway; where they cannot reach, the answer is no route."}[polKey];
+      if(polKey===navPolicy)
+        tpPrint("NEWTON","Route option already "+NAV_POLICIES[polKey].label.toLowerCase()+", Steed.");
+      else{
+        navSetPolicy(polKey);
+        tpPrint("NEWTON","Route option — "+NAV_POLICIES[polKey].label+", Steed. "+polLine);
+      }
     }
     else if(m=t.match(/^(?:route me|take me|navigate|directions|drive me|route)\s+to\s+(.+)$/)){
       heard(); startNavigation(m[1].replace(/\s+(please|by b roads?|avoid(ing)? motorways?)$/,""));
@@ -12306,6 +12564,16 @@ bayApply();
     window.CAR_MESH_V=[]; window.CAR_MESH_T=[];
     window.CAR_MESH2_V=[]; window.CAR_MESH2_T=[];
   }
+  /* LIGHTS (30 Dec 2026): the lens-cover fill rides in its own
+     file, car-lamp-fill.js, beside the car data. If it fails to
+     load, the fill draws nothing and the grammar does not claim
+     the phrases — a "lights on" that changed nothing on the
+     glass would be an inert control, which the board's own law
+     bans. CAR_LAMP_OK carries the fact. */
+  var CAR_LAMP_OK=(typeof CAR_LAMP_FILL_V!=="undefined"&&
+    typeof CAR_LAMP_FILL_T!=="undefined"&&
+    CAR_LAMP_FILL_V.length>0&&CAR_LAMP_FILL_T.length>0);
+  if(!CAR_LAMP_OK){ window.CAR_LAMP_FILL_V=[]; window.CAR_LAMP_FILL_T=[]; }
   /* ---------- the view state machine + voice (the interaction
      package, Steed's spec, tested 60/60 standing alone) ----------
      Default: the car always slowly rotates (0.22 rad/s).
@@ -12437,6 +12705,7 @@ bayApply();
   var carSX=new Float32Array(CAR_NV), carSY=new Float32Array(CAR_NV),
       carDEP=new Float32Array(CAR_NV);
   var carOSX=null, carOSY=null, carODEP=null;
+  var carLSX=null, carLSY=null, carLDEP=null;
   var carELEN=new Float32Array(CAR_E.length/2);
   (function(){
     for(var i=0;i<CAR_E.length;i+=2){
@@ -12607,6 +12876,21 @@ bayApply();
       carOSX[i]=ox*ct-oy*st;
       carOSY[i]=oz*tc+oyr*tn;
       carODEP[i]=oyr*tc-oz*tn;
+    }
+    if(CAR_LAMP_OK){
+      var nl=CAR_LAMP_FILL_V.length/3;
+      if(!carLSX||carLSX.length!==nl){
+        carLSX=new Float32Array(nl); carLSY=new Float32Array(nl);
+        carLDEP=new Float32Array(nl);
+      }
+      for(i=0;i<nl;i++){
+        var lx=CAR_LAMP_FILL_V[i*3], ly=CAR_LAMP_FILL_V[i*3+1],
+            lz=CAR_LAMP_FILL_V[i*3+2];
+        var lyr=lx*st+ly*ct;
+        carLSX[i]=lx*ct-ly*st;
+        carLSY[i]=lz*tc+lyr*tn;
+        carLDEP[i]=lyr*tc-lz*tn;
+      }
     }
     return {mnx:mnx, mxx:mxx, mny:mny, mxy:mxy, dmn:dmn, dmx:dmx};
   }
@@ -12825,11 +13109,13 @@ bayApply();
   var SEC_ROOF=(typeof CAR_SECTIONS!=="undefined")?CAR_SECTIONS.indexOf("roof"):-1;
   var SEC_WHEELS=(typeof CAR_SECTIONS!=="undefined")?CAR_SECTIONS.indexOf("wheels"):-1;
   var carTopUp=true, carHighlight=-1, carDriveOn=false, carWheelAng=0;
+  var carLightsOn=false;
   /* v67: the model's roof/drive state survives a page reload (the
      routine version-check reload must not undo an executed order —
      or a state Steed set by touch). */
   try{ if(localStorage.getItem("newton-car-top")==="down")carTopUp=false;
-       if(localStorage.getItem("newton-car-drive")==="on")carDriveOn=true; }catch(e){}
+       if(localStorage.getItem("newton-car-drive")==="on")carDriveOn=true;
+       if(localStorage.getItem("newton-car-lights")==="on")carLightsOn=true; }catch(e){}
   var CAR_WHEEL_CENTRES=[[1227.7,721.4,315.4],[1227.7,-721.4,315.4],
                          [-1082.8,721.4,315.4],[-1082.8,-721.4,315.4]];
   var carWheelVert=null, carOccWheel=null, carVertSec=null;
@@ -12901,6 +13187,19 @@ bayApply();
     if(bD)bD.classList.toggle("on",carDriveOn);
     if(bP)bP.classList.toggle("on",!carDriveOn);
     carGpsUi();
+  }
+  /* LIGHTS (Steed, 30 Dec 2026): a state like the roof's —
+     spoken, keyed or restored, the model and the keys agree,
+     and it survives the routine reload on the same terms as
+     top/drive (v67). The white itself is the lens covers' own
+     geometry (car-lamp-fill.js), drawn by carDrawLampFill
+     under the standing linework on every surface. */
+  function carSetLights(on){
+    carLightsOn=!!on;
+    try{ localStorage.setItem("newton-car-lights",carLightsOn?"on":"off"); }catch(e){}
+    var bOn=$("carLightsOnBtn"), bOff=$("carLightsOffBtn");
+    if(bOn)bOn.classList.toggle("on",carLightsOn);
+    if(bOff)bOff.classList.toggle("on",!carLightsOn);
   }
   /* DRIVE DETECTION (Steed, 30 Dec 2026 — "or if it
      detects that the car's driving"): the DRIVE/PARKED state
@@ -13027,6 +13326,10 @@ bayApply();
       return {action:"top", up:true};
     if(/^((put the|drop the|lower the) )?top down$/.test(t)||/^roof down$/.test(t))
       return {action:"top", up:false};
+    if(CAR_LAMP_OK&&/^(lights on|(turn|switch) the lights on)$/.test(t))
+      return {action:"lights", on:true};
+    if(CAR_LAMP_OK&&/^(lights off|(turn|switch) the lights off)$/.test(t))
+      return {action:"lights", on:false};
     if(/^drive$/.test(t))return {action:"drive", on:true};
     if(/^park$/.test(t))return {action:"drive", on:false};
     return null;
@@ -13037,6 +13340,7 @@ bayApply();
     if(r.action==="highlight")carSetHighlight(r.sec);
     else if(r.action==="top")carSetTop(r.up);
     else if(r.action==="drive")carSetDrive(r.on);
+    else if(r.action==="lights")carSetLights(r.on);
     return true;
   }
   /* hit test for a tap on the car canvas, in css px against the
@@ -13092,7 +13396,11 @@ bayApply();
     if(bD)bD.addEventListener("click",function(){ carSetTop(false); });
     if(bDr)bDr.addEventListener("click",function(){ carSetDrive(true); });
     if(bP)bP.addEventListener("click",function(){ carSetDrive(false); });
-    carSetTop(carTopUp); carSetDrive(carDriveOn); carGpsUi();
+    var bLOn=$("carLightsOnBtn"), bLOff=$("carLightsOffBtn");
+    if(bLOn)bLOn.addEventListener("click",function(){ carSetLights(true); });
+    if(bLOff)bLOff.addEventListener("click",function(){ carSetLights(false); });
+    carSetTop(carTopUp); carSetDrive(carDriveOn);
+    carSetLights(carLightsOn); carGpsUi();
     var cv=$("carCanvas");
     if(cv){
       var downAt=null;
@@ -13144,6 +13452,103 @@ bayApply();
     }
     carMaskCtx.putImageData(carMaskImg,0,0);
     gx.drawImage(carMaskCv,0,0,w,h);
+  }
+  /* LIGHTS: the lens-cover fill (Option A — real geometry,
+     not an invented disc: car-lamp-fill.js carries the covers'
+     own triangles, extracted part-true from the source GLB).
+     The covers are rasterised into a depth scratch over their
+     projected bounds, and a pixel stands white only where the
+     lens surface passes the renderer's own visibility rule —
+     its interpolated depth against carDepthAt (the lenient 3x3
+     max the edges use) plus CAR_TOL. Bodywork in front of a
+     lamp therefore clips the fill exactly as it clips the
+     lines; a lamp turned away, or the far lamp behind the nose,
+     paints nothing. Every surface calls this after its depth
+     build and bloom composite and before its band strokes, so
+     the fill lands UNDER the standing linework. */
+  var carLampCv=null, carLampCtx=null, carLampScr=null, carLampScrKey="";
+  function carLampTri(bx,by,bd,a,b,c,ox,oy,sw,sh){
+    var x0=bx[a], y0=by[a], d0=bd[a],
+        x1=bx[b], y1=by[b], d1=bd[b],
+        x2=bx[c], y2=by[c], d2=bd[c], tmp;
+    if(y0>y1){ tmp=x0;x0=x1;x1=tmp; tmp=y0;y0=y1;y1=tmp; tmp=d0;d0=d1;d1=tmp; }
+    if(y1>y2){ tmp=x1;x1=x2;x2=tmp; tmp=y1;y1=y2;y2=tmp; tmp=d1;d1=d2;d2=tmp; }
+    if(y0>y1){ tmp=x0;x0=x1;x1=tmp; tmp=y0;y0=y1;y1=tmp; tmp=d0;d0=d1;d1=tmp; }
+    if(y2-y0<1e-9)return;
+    var buf=carLampScr;
+    var yLo=Math.max(oy,Math.ceil(y0-0.5)),
+        yHi=Math.min(oy+sh-1,Math.ceil(y2-0.5)-1);
+    for(var y=yLo;y<=yHi;y++){
+      var yc=y+0.5;
+      var t02=(yc-y0)/(y2-y0);
+      var xa=x0+(x2-x0)*t02, da=d0+(d2-d0)*t02, xb, db;
+      if(yc<y1){
+        if(y1-y0<1e-9)continue;
+        var t01=(yc-y0)/(y1-y0);
+        xb=x0+(x1-x0)*t01; db=d0+(d1-d0)*t01;
+      }else{
+        if(y2-y1<1e-9){ xb=x2; db=d2; }
+        else{
+          var t12=(yc-y1)/(y2-y1);
+          xb=x1+(x2-x1)*t12; db=d1+(d2-d1)*t12;
+        }
+      }
+      if(xa>xb){ tmp=xa;xa=xb;xb=tmp; tmp=da;da=db;db=tmp; }
+      var xLo=Math.max(ox,Math.ceil(xa-0.5)),
+          xHi=Math.min(ox+sw-1,Math.ceil(xb-0.5)-1);
+      if(xHi<xLo)continue;
+      var slope=(xb-xa)>1e-9?(db-da)/(xb-xa):0;
+      var d=da+(xLo+0.5-xa)*slope, row=(y-oy)*sw-ox;
+      for(var x=xLo;x<=xHi;x++){
+        if(d<buf[row+x])buf[row+x]=d;
+        d+=slope;
+      }
+    }
+  }
+  function carDrawLampFill(gx,fit,w,h){
+    if(!carLightsOn||!CAR_LAMP_OK||!carLSX||!carDepthBuf||carBufW<=2)return;
+    var nl=carLSX.length, nt=CAR_LAMP_FILL_T.length, i;
+    var bx=new Float32Array(nl), by=new Float32Array(nl);
+    var mnx=1e9, mxx=-1e9, mny=1e9, mxy=-1e9;
+    for(i=0;i<nl;i++){
+      bx[i]=(fit.ox+carLSX[i]*fit.s)*carKx;
+      by[i]=(fit.oy-carLSY[i]*fit.s)*carKy;
+      if(bx[i]<mnx)mnx=bx[i]; if(bx[i]>mxx)mxx=bx[i];
+      if(by[i]<mny)mny=by[i]; if(by[i]>mxy)mxy=by[i];
+    }
+    var ox=Math.max(0,Math.floor(mnx)), oy=Math.max(0,Math.floor(mny));
+    var ex=Math.min(carBufW-1,Math.ceil(mxx)),
+        ey=Math.min(carBufH-1,Math.ceil(mxy));
+    var sw=ex-ox+1, sh=ey-oy+1;
+    if(sw<=0||sh<=0)return;
+    var key=sw+"x"+sh;
+    if(!carLampScr||carLampScrKey!==key){
+      carLampScr=new Float32Array(sw*sh); carLampScrKey=key;
+    }
+    carLampScr.fill(Infinity);
+    for(i=0;i<nt;i+=3)
+      carLampTri(bx,by,carLDEP,CAR_LAMP_FILL_T[i],CAR_LAMP_FILL_T[i+1],
+                 CAR_LAMP_FILL_T[i+2],ox,oy,sw,sh);
+    if(!carLampCv)carLampCv=document.createElement("canvas");
+    if(carLampCv.width!==sw||carLampCv.height!==sh){
+      carLampCv.width=sw; carLampCv.height=sh;
+      carLampCtx=carLampCv.getContext("2d");
+    }
+    var img=carLampCtx.createImageData(sw,sh), md=img.data;
+    for(var yy=0;yy<sh;yy++){
+      var srow=yy*sw;
+      for(var xx=0;xx<sw;xx++){
+        var sd=carLampScr[srow+xx];
+        if(sd===Infinity)continue;
+        if(sd<=carDepthAt((ox+xx)/carKx,(oy+yy)/carKy)+CAR_TOL){
+          var o=(srow+xx)*4;
+          md[o]=255; md[o+1]=255; md[o+2]=255; md[o+3]=255;
+        }
+      }
+    }
+    carLampCtx.putImageData(img,0,0);
+    gx.drawImage(carLampCv,0,0,sw,sh,
+                 ox/carKx,oy/carKy,sw/carKx,sh/carKy);
   }
   function carStrokeOutline(ctx,w,h){
     var w2=carBufW, h2=carBufH;
@@ -13296,6 +13701,7 @@ bayApply();
     ctx.setTransform(1,0,0,1,0,0);
     ctx.drawImage(carBloomCv,0,0,cv.width,cv.height);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    carDrawLampFill(ctx,carFit,w,h);
     var passes=[
       {w:2.7, st:styles.narrow},
       {w:1.35, st:styles.core}
@@ -13420,8 +13826,9 @@ bayApply();
       carSetHighlight:carSetHighlight, carSetTop:carSetTop,
       carSetDrive:carSetDrive, carGpsFeed:carGpsFeed, boardSpeedMs:boardSpeedMs,
       matchCarStatePhrase:matchCarStatePhrase,
+      carSetLights:carSetLights, carDrawLampFill:carDrawLampFill,
       carState:function(){ return {topUp:carTopUp, highlight:carHighlight,
-        drive:carDriveOn, ang:carWheelAng, gpsMph:carGps.mph, rate:carWheelRate()}; },
+        drive:carDriveOn, lights:carLightsOn, ang:carWheelAng, gpsMph:carGps.mph, rate:carWheelRate()}; },
       getOcc:function(){ return CAR_OCC; },
       getProj:function(){ return {sx:carSX, sy:carSY, dep:carDEP}; }};
   }
@@ -14002,6 +14409,7 @@ bayApply();
       ctx.drawImage(bayBloomCv,0,0,bayCar.cv.width,bayCar.cv.height);
       ctx.setTransform(dpr,0,0,dpr,0,0);
     }
+    carDrawLampFill(ctx,fit,w,h);
     var passes=[{wd:2.7, st:styles.narrow},{wd:1.35, st:styles.core}];
     for(var pi=0;pi<passes.length;pi++){
       ctx.lineWidth=passes[pi].wd;
@@ -14614,6 +15022,12 @@ bayApply();
       k=D/Math.max(600,D+carODEP[i]);
       carOSX[i]*=k; carOSY[i]*=k;
     }
+    if(carLSX){
+      for(i=0;i<carLSX.length;i++){
+        k=D/Math.max(600,D+carLDEP[i]);
+        carLSX[i]*=k; carLSY[i]*=k;
+      }
+    }
     return {mnx:mnx, mxx:mxx, mny:mny, mxy:mxy,
             dmn:b.dmn, dmx:b.dmx};
   }
@@ -14722,6 +15136,7 @@ bayApply();
     ctx.setTransform(1,0,0,1,0,0);
     ctx.drawImage(ssBloomCv,0,0,ssCanvas.width,ssCanvas.height);
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    carDrawLampFill(ctx,ssFit,w,h);
     var passes=[{w:2.7, st:styles.narrow},{w:1.35, st:styles.core}];
     for(var pi=0;pi<passes.length;pi++){
       ctx.lineWidth=passes[pi].w;
