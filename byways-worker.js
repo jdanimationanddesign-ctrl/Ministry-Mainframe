@@ -426,9 +426,24 @@ function bwB64ToBytes(b64) {
 
 async function bwLoadManifest(base) {
   if (bwMan && bwBase === base) return bwMan;
-  const r = await fetch(base + 'manifest.json');
-  if (!r.ok) throw new Error('manifest');
-  bwMan = await r.json();
+  let man = null;
+  try {
+    const r = await fetch(base + 'manifest.json');
+    if (!r.ok) throw new Error('manifest');
+    man = await r.json();
+    /* R2 REPAIR (sat nav build, 30 Dec 2026): the manifest is
+       cached in IndexedDB on every successful fetch, so a
+       worker that starts with the tether down can still route
+       from the tiles and ways already cached on the device —
+       item 04's open seam, closed: the fetch is no longer the
+       single point of failure for the whole pack. */
+    bwIdbPut('manifest/' + base, JSON.stringify(man));
+  } catch (e) {
+    const cached = await bwIdbGet('manifest/' + base);
+    if (cached) man = JSON.parse(cached);
+    else throw e;
+  }
+  bwMan = man;
   bwBase = base;
   bwTileBytes.clear(); bwLoaded = new Set(); bwG = null; bwWays = null;
   return bwMan;
@@ -535,10 +550,91 @@ function bwStreets(wayIdx) {
   return out;
 }
 
+/* Roundabouts, derived from the graph itself (sat nav build,
+ * 30 Dec 2026). The pack carries no junction=roundabout flag —
+ * its ways hold osm id, dual flag, highway class, ref and name,
+ * nothing more — so a roundabout is recognised by what it IS in
+ * the graph: a maximal run of consecutive edges all on ONE way
+ * (the circulatory carriageway is a single OSM way, split at its
+ * junctions into edges that keep its index), traversed over a
+ * short length, whose points stay within a small radius of their
+ * own centroid while sweeping a wide, one-signed arc around it.
+ * The exit number is counted, not guessed: walking the loop from
+ * the entry junction, every loop junction that offers an arm OFF
+ * the loop (an outgoing edge on a different way) is one exit
+ * passed; the junction the path leaves by is the exit taken.
+ * Known limits, stated plainly: mini-roundabouts mapped as a
+ * single node carry no loop and are NOT detected (they read as
+ * ordinary turns); circulatory carriageways mapped as several
+ * ways, and gyratories wider than the radius bound, likewise;
+ * an arm joining the loop at the entry node itself is not
+ * counted (its place in the circulation order is ambiguous in
+ * the graph); a one-way arm pointing INTO a loop junction is
+ * invisible to the count (the graph's CSR is read outgoing). */
+function bwFindRoundabouts(G, path, edges) {
+  const found = new Map();   // entry junction k -> {exit, endK}
+  const E = edges.length, n = path.jSeq.length;
+  let a = 0;
+  while (a < E) {
+    const w = G.eway[edges[a]];
+    let b = a;
+    while (b + 1 < E && G.eway[edges[b + 1]] === w) b++;
+    // candidate run: edges [a..b] on way w; entered at junction
+    // a, left at junction b+1. Needs an entry (a >= 1) and an
+    // exit junction inside the path (b+1 <= n-1, and the path
+    // must actually leave: b+1 < E).
+    if (b > a && a >= 1 && b + 1 < E && b + 1 <= n - 1) {
+      const len = path.jAt[b + 1] - path.jAt[a];
+      if (len >= 18 && len <= 200) {
+        const i0 = path.jPtIdx[a], i1 = path.jPtIdx[b + 1];
+        let cx = 0, cy = 0, cnt = 0;
+        for (let i = i0; i <= i1; i++) { cx += path.pts[i][1]; cy += path.pts[i][0]; cnt++; }
+        cx /= cnt; cy /= cnt;
+        const kx = 111320 * Math.cos(cy * Math.PI / 180), ky = 110540;
+        let rMax = 0, sweep = 0, sweepAbs = 0, prevA = null;
+        for (let i = i0; i <= i1; i++) {
+          const dx = (path.pts[i][1] - cx) * kx, dy = (path.pts[i][0] - cy) * ky;
+          const r = Math.hypot(dx, dy);
+          if (r > rMax) rMax = r;
+          const ang = Math.atan2(dy, dx);
+          if (prevA !== null) {
+            let d = ang - prevA;
+            while (d > Math.PI) d -= 2 * Math.PI;
+            while (d < -Math.PI) d += 2 * Math.PI;
+            sweep += d; sweepAbs += Math.abs(d);
+          }
+          prevA = ang;
+        }
+        if (rMax <= 40 && Math.abs(sweep) >= 1.1 &&
+            sweepAbs > 0 && Math.abs(sweep) >= 0.75 * sweepAbs) {
+          // count the exits: arms off the loop, in order
+          let exits = 0, arms = 0;
+          for (let j = a + 1; j <= b + 1; j++) {
+            const node = path.jSeq[j], seen = new Set();
+            for (let e = G.indptr[node]; e < G.indptr[node + 1]; e++)
+              if (G.eway[e] !== w) seen.add(G.eway[e]);
+            if (seen.size) { exits++; arms += seen.size; }
+          }
+          if (exits >= 1 && arms >= 2)
+            found.set(a, { exit: exits, endK: b + 1 });
+        }
+      }
+    }
+    a = b + 1;
+  }
+  return found;
+}
+
 /* Maneuvers from the junction sequence: a step at every junction
  * where the road turns by >= 18 degrees, or the road changes with a
  * turn of >= 6 degrees — plus the start and arrival steps. Types use
- * the Valhalla numbering the board's chase HUD already renders. */
+ * the Valhalla numbering the board's chase HUD already renders.
+ * Sat nav build (30 Dec 2026): roundabout traversals (above) are
+ * replaced by ONE step at the entry junction carrying the counted
+ * exit (step.rb, type 26); leaving or joining a motorway, and
+ * leaving a dual carriageway by a slip road, are tagged (step.mw:
+ * 'exit' / 'join') with their own wording, so the route card can
+ * draw the exit marker the manoeuvre actually is. */
 function bwSteps(G, path, edges) {
   const steps = [];
   const n = path.jSeq.length;
@@ -549,7 +645,24 @@ function bwSteps(G, path, edges) {
   steps.push({ text: 'Head ' + dir + (lbl0 ? ' on ' + lbl0 : ''),
     start: 0, type: 1, streets: bwStreets(firstWay),
     point: path.pts[0] });
+  const rbs = bwFindRoundabouts(G, path, edges);
   for (let k = 1; k < n - 1; k++) {
+    const rb = rbs.get(k);
+    if (rb) {
+      const wayOff = G.eway[edges[rb.endK]];
+      const lblOff = bwRoadLabel(wayOff);
+      /* the exit count stays in the DATA (rb) for the future
+         cross-check against full junction topology; it is not
+         SHOWN until that check exists (Department settlement
+         D5, 30 Dec 2026) — a count that can include driveways
+         must not be spoken as fact */
+      steps.push({ text: 'At the roundabout, take the exit' +
+          (lblOff ? ' onto ' + lblOff : ''),
+        start: path.jAt[k], type: 26, rb: rb.exit,
+        streets: bwStreets(wayOff), point: path.pts[path.jPtIdx[k]] });
+      k = rb.endK;   // the loop's own junctions emit nothing
+      continue;
+    }
     const pi = path.jPtIdx[k];
     const pIn = path.pts[Math.max(0, pi - 1)], pHere = path.pts[pi];
     const pOut = path.pts[Math.min(path.pts.length - 1, pi + 1)];
@@ -558,7 +671,57 @@ function bwSteps(G, path, edges) {
     const wayOut = G.eway[edges[k]];
     const wayIn = G.eway[edges[k - 1]];
     const a = Math.abs(turn);
-    if (!(a >= 18 || (wayOut !== wayIn && a >= 6))) continue;
+    /* THE KEEP FIX (Department settlement D6(1), 30 Dec 2026 —
+       FIX FIRST): the old gate spoke at any bend of 18 degrees
+       or more, even where the road simply bends on the same
+       way: on the Long View loop 92 of 185 instructions were
+       'keep', and most were bends, not manoeuvres. A step now
+       requires a DECISION POINT: either the route changes way
+       (with a real deflection, or a shallow one where another
+       way genuinely offers an alternative), or — staying on
+       the same way — a true turn (45 degrees or more) at a
+       junction that offers an alternative. A bend in our own
+       road, however sharp the surveyor drew it, is not a
+       manoeuvre and earns no instruction. */
+    let alt = false;
+    const node = path.jSeq[k];
+    for (let e = G.indptr[node]; e < G.indptr[node + 1]; e++) {
+      if (G.eway[e] !== wayOut && G.eway[e] !== wayIn) { alt = true; break; }
+    }
+    /* the FORK TEST for anything gentler than a turn: a keep
+       is a real instruction only where another arm continues
+       meaningfully straighter than the line we take — where
+       going "straight on" would leave our road. If our line
+       is the straightest thing at the junction, the road is
+       simply continuing (whatever its name or way id), and
+       silence is the correct instruction. Arm bearings are
+       node-to-next-junction: an approximation at long, curving
+       arms, honest for a keep/no-keep decision. */
+    let fork = false;
+    if (a < 45) {
+      for (let e = G.indptr[node]; e < G.indptr[node + 1]; e++) {
+        if (G.to[e] === path.jSeq[k + 1]) continue;
+        const tb = bwBearing(pHere,
+          [G.jlat[G.to[e]] / BW_SCALE, G.jlon[G.to[e]] / BW_SCALE]);
+        const straight = Math.abs(((tb - bIn + 540) % 360) - 180);
+        if (straight < a - 4) { fork = true; break; }
+      }
+    }
+    let emit;
+    if (a >= 165) emit = true;
+    else if (a >= 45) emit = (wayOut !== wayIn) || alt;
+    else emit = fork;
+    if (!emit && bwWays) {
+      /* a motorway / dual-carriageway exit or join is a
+         manoeuvre whatever the gate said — its geometry often
+         reads as a shallow fork with no alternative arm */
+      const hwI = bwWays.hw[wayIn], hwO = bwWays.hw[wayOut];
+      if ((hwI === 1 && hwO === 2) || (hwI === 2 && hwO === 1) ||
+          (hwI !== 1 && bwWays.dual[wayIn] &&
+           (hwO === 2 || hwO === 4 || hwO === 8 ||
+            hwO === 11 || hwO === 13))) emit = true;
+    }
+    if (!emit) continue;
     const lbl = bwRoadLabel(wayOut);
     let text, type;
     if (a >= 165) { text = 'Make a U-turn'; type = 11; }
@@ -571,8 +734,31 @@ function bwSteps(G, path, edges) {
     else { text = 'Continue'; type = 2; }
     if (lbl) text += (type === 2 || type === 8 || type === 15)
       ? ' on ' + lbl : ' onto ' + lbl;
-    steps.push({ text, start: path.jAt[k], type,
-      streets: bwStreets(wayOut), point: pHere });
+    /* motorway / dual-carriageway exits and motorway joins:
+       a class change the geometry alone reads as a keep or a
+       slight turn, but the manoeuvre it IS has a name */
+    let mw = null;
+    if (bwWays) {
+      const hwIn = bwWays.hw[wayIn], hwOut = bwWays.hw[wayOut];
+      if (hwIn === 1 && hwOut === 2) {
+        mw = 'exit';
+        const mLbl = bwRoadLabel(wayIn);
+        text = 'Leave the ' + (mLbl || 'motorway') +
+          (lbl ? ' onto ' + lbl : '');
+      } else if (hwIn === 2 && hwOut === 1) {
+        mw = 'join';
+        text = 'Join the ' + (lbl || 'motorway');
+      } else if (hwIn !== 1 && bwWays.dual[wayIn] &&
+                 (hwOut === 2 || hwOut === 4 || hwOut === 8 ||
+                  hwOut === 11 || hwOut === 13)) {
+        mw = 'exit';
+        text = 'Take the exit' + (lbl ? ' onto ' + lbl : '');
+      }
+    }
+    const st = { text, start: path.jAt[k], type,
+      streets: bwStreets(wayOut), point: pHere };
+    if (mw) st.mw = mw;
+    steps.push(st);
   }
   steps.push({ text: 'Arrive at destination',
     start: path.jAt[n - 1], type: 4, streets: [],
