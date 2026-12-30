@@ -162,20 +162,95 @@ function bwHavM(G, a, b) {
   return Math.hypot(dx, dy);
 }
 
-/* Lexicographic A*: weight = round(dual_m*100)*1e7 + time_s — identical
- * to byways.py. Returns path edges or null. */
-function bwRoute(G, src, dst) {
-  const NJ = G.NJ;
-  const dist = new Float64Array(NJ).fill(Infinity);
+/* Per-edge road class from the ways file (route options,
+ * Phase 2, 30 Dec 2026): the class is a property of the way's
+ * ref, not its hw class — Phase 1 measured the cross-tab over
+ * all 280,431 ways and A-refs sit on trunk/primary/secondary
+ * alike. Codes mirror the Phase 1 rig: 0 MOTORWAY (hw
+ * motorway/motorway_link), 1 A-ROAD (ref ^A\d), 2 B-ROAD
+ * (ref ^B\d), 3 MINOR (the unnumbered fabric). The per-way
+ * class is computed once per ways file and cached on it. */
+function bwEdgeClasses(G, ways) {
+  if (!ways._wcls) {
+    const wcls = new Uint8Array(ways.nW);
+    for (let w = 0; w < ways.nW; w++) {
+      const h = ways.hw[w];
+      if (h === 1 || h === 2) { wcls[w] = 0; continue; }
+      const ref = ways.ref(w);
+      wcls[w] = /^A\d/.test(ref) ? 1 : /^B\d/.test(ref) ? 2 : 3;
+    }
+    ways._wcls = wcls;
+  }
+  const cls = new Uint8Array(G.NE);
+  for (let e = 0; e < G.NE; e++) cls[e] = ways._wcls[G.eway[e]];
+  return cls;
+}
+
+/* Route policies (Phase 2) — the exact semantics the Phase 1
+ * rig measured against this pack (nav-options-rig/rig.js).
+ * Keys are lexicographic tuples; non-time keys are centimetres
+ * (Math.round(m*100)), the last key is time in seconds. Only
+ * B ROADS ONLY refuses (its allow() is a hard exclusion);
+ * the rest are preference orderings, honest by disclosure.
+ *   default     [dual_cm, time]   — the standing engine
+ *   fastest     [time]
+ *   nomotorways [motorway_cm, dual_cm, time]
+ *   noaroads    [a-road_cm, dual_cm, time]
+ *   bonly       FABRIC: B-ref'd ways + the minor fabric, any
+ *               dual-flagged metre refused; [minor_cm, time]
+ *               so B roads form the backbone. */
+function bwPolicyFor(name, G) {
+  const cm = (m) => Math.round(m * 100);
+  const cls = G.cls || null;
+  switch (name) {
+    case 'fastest':
+      return { nkeys: 1, allow: () => true,
+               keys: (e) => [G.etime[e]] };
+    case 'nomotorways':
+      return { nkeys: 3, allow: () => true,
+               keys: (e) => [cls[e] === 0 ? cm(G.elen[e]) : 0,
+                             cm(G.edual[e]), G.etime[e]] };
+    case 'noaroads':
+      return { nkeys: 3, allow: () => true,
+               keys: (e) => [cls[e] === 1 ? cm(G.elen[e]) : 0,
+                             cm(G.edual[e]), G.etime[e]] };
+    case 'bonly':
+      return { nkeys: 2,
+               allow: (e) => (cls[e] === 2 || cls[e] === 3) &&
+                             G.edual[e] === 0,
+               keys: (e) => [cls[e] === 3 ? cm(G.elen[e]) : 0,
+                             G.etime[e]] };
+    default:
+      return { nkeys: 2, allow: () => true,
+               keys: (e) => [cm(G.edual[e]), G.etime[e]] };
+  }
+}
+
+/* Lexicographic tuple A* — the Phase 1 rig's router in
+ * structure. The default policy's ordering is the one the old
+ * packed-float weight encoded (round(dual_m*100)*1e7 +
+ * time_s); the rig reproduced the frozen benchmark figures
+ * with this router exactly. An optional policy (bwPolicyFor)
+ * re-keys the search. Returns path edges + measured totals
+ * (per-class metres when G.cls is attached), or null. */
+function bwRoute(G, src, dst, pol) {
+  pol = pol || bwPolicyFor('default', G);
+  const NJ = G.NJ, K = pol.nkeys;
+  const dist = new Array(NJ).fill(null);
   const prevE = new Int32Array(NJ).fill(-1);
   const prevN = new Int32Array(NJ).fill(-1);
   const hp = [], hn = [];
+  const cmp = (a, b) => {
+    for (let i = 0; i < K; i++)
+      if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+    return 0;
+  };
   const push = (p, n) => {
     hp.push(p); hn.push(n);
     let i = hp.length - 1;
     while (i > 0) {
       const par = (i - 1) >> 1;
-      if (hp[par] <= hp[i]) break;
+      if (cmp(hp[par], hp[i]) <= 0) break;
       [hp[par], hp[i]] = [hp[i], hp[par]];
       [hn[par], hn[i]] = [hn[i], hn[par]];
       i = par;
@@ -189,8 +264,8 @@ function bwRoute(G, src, dst) {
       let i = 0;
       for (;;) {
         let l = 2 * i + 1, r = l + 1, m = i;
-        if (l < hp.length && hp[l] < hp[m]) m = l;
-        if (r < hp.length && hp[r] < hp[m]) m = r;
+        if (l < hp.length && cmp(hp[l], hp[m]) < 0) m = l;
+        if (r < hp.length && cmp(hp[r], hp[m]) < 0) m = r;
         if (m === i) break;
         [hp[m], hp[i]] = [hp[i], hp[m]];
         [hn[m], hn[i]] = [hn[i], hn[m]];
@@ -199,25 +274,31 @@ function bwRoute(G, src, dst) {
     }
     return [tp, tn];
   };
-  dist[src] = 0;
-  push(bwHavM(G, src, dst) / BW_VMAX, src);
+  const havS = (n) => bwHavM(G, n, dst) / BW_VMAX;
+  const zero = new Array(K).fill(0);
+  dist[src] = zero;
+  const f0 = zero.slice(); f0[K - 1] += havS(src);
+  push(f0, src);
   while (hp.length) {
     const [f, u] = pop();
     const g = dist[u];
-    if (f > g + bwHavM(G, u, dst) / BW_VMAX + 1e-9) continue;
+    const gu = g.slice(); gu[K - 1] += havS(u);
+    if (cmp(f, gu) > 0) continue;
     if (u === dst) break;
     for (let e = G.indptr[u]; e < G.indptr[u + 1]; e++) {
-      const dl = G.edual[e];
-      const w = dl > 0 ? Math.round(dl * 100) * BW_LEX + G.etime[e]
-                       : G.etime[e];
-      const nd = g + w, v = G.to[e];
-      if (nd < dist[v]) {
+      if (!pol.allow(e)) continue;
+      const w = pol.keys(e);
+      const nd = g.slice();
+      for (let i = 0; i < K; i++) nd[i] += w[i];
+      const v = G.to[e];
+      if (dist[v] === null || cmp(nd, dist[v]) < 0) {
         dist[v] = nd; prevE[v] = e; prevN[v] = u;
-        push(nd + bwHavM(G, v, dst) / BW_VMAX, v);
+        const fv = nd.slice(); fv[K - 1] += havS(v);
+        push(fv, v);
       }
     }
   }
-  if (!isFinite(dist[dst])) return null;
+  if (dist[dst] === null) return null;
   const edges = [];
   let cur = dst;
   while (cur !== src) {
@@ -226,10 +307,12 @@ function bwRoute(G, src, dst) {
   }
   edges.reverse();
   let distM = 0, dualM = 0, timeS = 0;
+  const per = G.cls ? [0, 0, 0, 0] : null;
   for (const e of edges) {
     distM += G.elen[e]; dualM += G.edual[e]; timeS += G.etime[e];
+    if (per) per[G.cls[e]] += G.elen[e];
   }
-  return { edges, distM, dualM, timeS };
+  return { edges, distM, dualM, timeS, per };
 }
 
 /* Assemble polyline [[lat,lon],...] and per-junction cumulative metres
@@ -269,14 +352,23 @@ function bwPathGeometry(G, src, edges) {
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { bwGunzip, bwParseTile, bwParseWays, bwMerge,
-                     bwSnap, bwRoute, bwPathGeometry, BW_SCALE, BW_LEX };
+                     bwSnap, bwRoute, bwPathGeometry, BW_SCALE, BW_LEX,
+                     bwEdgeClasses, bwPolicyFor };
 }
 
 /* ---------- Byways worker main (appended after pack_core.js) ----------
- * Protocol: {type:'route', id, base, from:{lat,lng}, to:{lat,lng}}
+ * Protocol: {type:'route', id, base, from:{lat,lng}, to:{lat,lng},
+ *             policy}
  *      ->   {id, covered:true, result:{pts, steps, totalDur, source,
- *             dualM, distM, packDate, stubFromM, stubToM}}
+ *             dualM, distM, policy, classM, packDate, stubFromM,
+ *             stubToM}}
+ *        or {id, covered:true, policyNoRoute:true, policy, packDate}
+ *             (B ROADS ONLY's refusal: the pack answered, the option
+ *             allows no route — never a fallback trigger)
  *        or {id, covered:false, reason}
+ * The policy is one of bwPolicyFor's names ('default' when
+ * absent). Ways load BEFORE routing now: the router needs the
+ * per-edge class (bwEdgeClasses) the policies are keyed on.
  * Tiles are cached in IndexedDB (gz bytes, keyed by file + sha256);
  * the merged graph is rebuilt whenever the loaded tile set grows.
  * Routing starts with the corridor tiles around the journey and
@@ -386,6 +478,16 @@ async function bwEnsureWays() {
   return bwWays;
 }
 
+/* Attach the per-edge road class to a merged graph (route
+ * options, Phase 2). Ways load before routing from here on:
+ * the policies are keyed on the class of every edge. */
+async function bwEnsureClass(G) {
+  if (G.cls) return G;
+  const ways = await bwEnsureWays();
+  G.cls = bwEdgeClasses(G, ways);
+  return G;
+}
+
 function bwTileName(lat, lon) {
   const g = bwMan.grid;
   const r = Math.min(g.rows - 1, Math.max(0,
@@ -480,6 +582,7 @@ function bwSteps(G, path, edges) {
 
 async function bwDoRoute(msg) {
   const { from, to } = msg;
+  const policy = msg.policy || 'default';
   await bwLoadManifest(msg.base);
   const bb = bwMan.bbox;
   const inside = (p) => p.lat >= bb[0] && p.lat <= bb[1] &&
@@ -488,11 +591,12 @@ async function bwDoRoute(msg) {
     return { covered: false, reason: 'outside-pack' };
   let names = bwCorridorTiles(from, to, 0.10);
   let G = await bwEnsureTiles(names);
+  await bwEnsureClass(G);
   let so = bwSnap(G, from.lat, from.lng);
   let sd = bwSnap(G, to.lat, to.lng);
   if (so.node < 0 || sd.node < 0 || so.metres > 2000 || sd.metres > 2000)
     return { covered: false, reason: 'snap' };
-  let r = bwRoute(G, so.node, sd.node);
+  let r = bwRoute(G, so.node, sd.node, bwPolicyFor(policy, G));
   // Corridor-edge check: if the line leaves the corridor tile area,
   // or no route was found, expand to the whole pack and re-route —
   // the measured claim is only made from the largest graph searched.
@@ -508,28 +612,45 @@ async function bwDoRoute(msg) {
                                  p[1] < lo0 || p[1] > lo1);
     if (!touches) {
       await bwEnsureWays();
-      return { covered: true, result: await bwFinish(G, r, so, sd) };
+      return { covered: true, result: await bwFinish(G, r, so, sd, policy) };
     }
   }
   const all = Object.keys(bwMan.tiles);
   if (all.length > bwLoaded.size) {
     G = await bwEnsureTiles(all);
+    await bwEnsureClass(G);
     so = bwSnap(G, from.lat, from.lng);
     sd = bwSnap(G, to.lat, to.lng);
     if (so.node < 0 || sd.node < 0 || so.metres > 2000 || sd.metres > 2000)
       return { covered: false, reason: 'snap' };
-    r = bwRoute(G, so.node, sd.node);
+    r = bwRoute(G, so.node, sd.node, bwPolicyFor(policy, G));
   }
-  if (!r) return { covered: false, reason: 'no-route' };
+  if (!r) {
+    if (policy === 'bonly') {
+      // B ROADS ONLY's refusal is the pack ANSWERING: if the
+      // standing engine completes the journey on the same
+      // largest graph, the option — not the map — said no.
+      // The board states the refusal and never falls back.
+      const rd = bwRoute(G, so.node, sd.node,
+                         bwPolicyFor('default', G));
+      if (rd) return { covered: true, policyNoRoute: true,
+                       policy: 'bonly',
+                       packDate: bwMan.extract_date };
+    }
+    return { covered: false, reason: 'no-route' };
+  }
   await bwEnsureWays();
-  return { covered: true, result: await bwFinish(G, r, so, sd) };
+  return { covered: true, result: await bwFinish(G, r, so, sd, policy) };
 }
 
-async function bwFinish(G, r, so, sd) {
+async function bwFinish(G, r, so, sd, policy) {
   const path = bwPathGeometry(G, so.node, r.edges);
   const steps = bwSteps(G, path, r.edges);
   return { pts: path.pts, steps, totalDur: Math.round(r.timeS),
     source: 'byways', dualM: r.dualM, distM: r.distM,
+    policy: policy || 'default',
+    classM: r.per ? { mw: r.per[0], a: r.per[1], b: r.per[2],
+                      minor: r.per[3] } : null,
     packDate: bwMan.extract_date,
     lastResort: r.dualM > 0,
     stubFromM: Math.round(so.metres), stubToM: Math.round(sd.metres) };
