@@ -269,6 +269,27 @@
      reflection of the acts, never a control, never a tick */
   .prep-state{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.1em; font-size:17px; text-transform:uppercase; white-space:nowrap; }
 
+  /* ---------- the gymnasium: the Programme's training floor ----------
+     A place, walked through in order: the entrance, where the rank
+     standing is posted; the notice board, what stands scheduled; the
+     floor, the branch areas of the one room; training carried in
+     briefing; and the record office at the foot, where completed work
+     is signed off against rank. Every part stands at an honest state
+     until the feed's training return carries the real thing — the
+     shell invents no module, no schedule and no evidence. */
+  .gym-figure{ color:var(--phosphor); font-size:72px; font-weight:700; line-height:1; letter-spacing:.05em; text-transform:uppercase; }
+  .gym-areas{ display:grid; grid-template-columns:1fr 1fr; gap:26px; }
+  .gym-area{ border:1px solid var(--hairline); }
+  .gym-area-head{ display:flex; justify-content:space-between; align-items:baseline; gap:14px; padding:11px 18px; border-bottom:1px solid var(--hairline); color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:19px; text-transform:uppercase; }
+  .gym-area-state{ color:var(--phosphor-faint); font-size:15px; letter-spacing:.14em; font-weight:400; white-space:nowrap; }
+  .gym-area-body{ padding:14px 18px 16px; }
+  .gym-area-empty{ color:var(--ink-dim); font-size:20px; letter-spacing:.05em; padding:6px 0 4px; }
+  .gym-mod{ padding:11px 0; border-bottom:1px solid var(--hairline); }
+  .gym-mod:last-child{ border-bottom:none; padding-bottom:2px; }
+  .gym-mod-t{ color:var(--ink); font-size:22px; letter-spacing:.03em; line-height:1.4; }
+  .gym-mod-m{ color:var(--ink-dim); font-size:18px; letter-spacing:.09em; margin-top:5px; text-transform:uppercase; }
+  .gym-mod-m .gym-chip{ color:var(--phosphor-dim); font-weight:700; }
+
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
 </style>
@@ -416,6 +437,51 @@
           <div class="panel-body">
             <div class="rest-line">FIELD READINESS EXPANDS HERE AT STAGE 5 — THE FOUR ROOMS AT HOUSE SCALE, THE DAILY RECORD WITH ITS GRADES.</div>
             <div class="rest-line">NO ROUTE CARRIES ITS RECORD TO THIS HOUSE YET. THE TAB STANDS AT NO DATA RATHER THAN DRESS ITSELF.</div>
+          </div>
+        </div>
+
+        <!-- THE GYMNASIUM — the Programme's training floor (shell,
+             30 Dec 2026). A place, walked through in order: the
+             entrance and the rank standing, the notice board, the
+             floor and its branch areas, training carried in briefing,
+             and the record office at the foot. The shell stands at
+             honest states until the feed's training return carries
+             Field Readiness's modules; it invents none of them. -->
+        <div class="panel">
+          <div class="panel-head"><span>Training — The Gymnasium</span><span class="panel-state" id="gymState">NO FEED</span></div>
+          <div class="panel-body">
+            <div class="rest-line">THE MINISTRY GYMNASIUM — THE PROGRAMME'S TRAINING FLOOR, WHERE MANDATORY TRAINING IS STOOD, SCHEDULED AND SIGNED OFF.</div>
+            <div class="rest-line">WALK THROUGH: THE ENTRANCE, THE NOTICE BOARD, THE FLOOR AND ITS AREAS, TRAINING CARRIED IN BRIEFING, AND THE RECORD OFFICE AT THE FOOT.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Entrance — Rank Standing</span><span class="panel-state" id="gymRankState">NO FEED</span></div>
+          <div class="panel-body" id="gymRankBody">
+            <div class="rest-line">NO RANK STANDS POSTED — NO TRAINING RETURN HAS REACHED THIS HOUSE.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Notice Board — Standing &amp; Scheduled</span><span class="panel-state" id="gymBoardState">NO FEED</span></div>
+          <div class="panel-body" id="gymBoardBody">
+            <div class="rest-line">NOTHING SCHEDULED — NO TRAINING STANDS ON THE BOARD.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Floor — The Areas</span><span class="panel-state" id="gymFloorState">NO FEED</span></div>
+          <div class="panel-body" id="gymFloorBody">
+            <div class="rest-line">THE FLOOR STANDS EMPTY — NO MODULES ARE FILED TO ANY AREA.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>Carried In Briefing</span><span class="panel-state" id="gymBriefState">NO FEED</span></div>
+          <div class="panel-body" id="gymBriefBody">
+            <div class="rest-line">NO TRAINING RIDES IN A BRIEFING.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>The Record Office — Evidence Against Rank</span><span class="panel-state" id="gymRecState">NO FEED</span></div>
+          <div class="panel-body" id="gymRecBody">
+            <div class="rest-line">NO EVIDENCE FILED — COMPLETED WORK IS SIGNED OFF HERE, AGAINST RANK.</div>
           </div>
         </div>
       </div>
@@ -1962,5 +2028,242 @@
   }
 })();
 </script>
+<script>
+(function(){
+  "use strict";
+  /* ================= THE GYMNASIUM — the training floor =================
+     The shell for the Programme's mandatory training, rendered from the
+     feed snapshot's "training" field (contract: ~/workspace/newton-feed/
+     README.md). The page renders only what the return carries: no
+     return, and every part of the place stands at its honest state;
+     the page invents no module, no schedule, no evidence and no rank.
+     Progression is the place's own order — entrance, notice board,
+     floor, in briefing, record office — and the renderer walks it in
+     that order. */
+
+  var AREAS=[
+    ["FIELDCRAFT","Fieldcraft"],
+    ["BUSHCRAFT","Bushcraft"],
+    ["UNDERCOVER","Undercover Craft"],
+    ["PHYSICAL","Physical"],
+    ["RELAXATION","Relaxation"]
+  ];
+
+  function gEl(tag,cls,text){
+    var e=document.createElement(tag);
+    if(cls)e.className=cls;
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  function gClear(node){ while(node.firstChild)node.removeChild(node.firstChild); }
+
+  var gTimeFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  function gHHMM(ms){ return gTimeFmt.format(new Date(ms)).replace(/^24:/,"00:"); }
+  var gDayFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short"});
+  var gFullFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",day:"numeric",month:"short",year:"numeric"});
+  function gDay(ms){ return (gDayFmt.format(new Date(ms))+" · "+gHHMM(ms)).toUpperCase(); }
+
+  var gymState=document.getElementById("gymState"),
+      gymRankState=document.getElementById("gymRankState"),
+      gymRankBody=document.getElementById("gymRankBody"),
+      gymBoardState=document.getElementById("gymBoardState"),
+      gymBoardBody=document.getElementById("gymBoardBody"),
+      gymFloorState=document.getElementById("gymFloorState"),
+      gymFloorBody=document.getElementById("gymFloorBody"),
+      gymBriefState=document.getElementById("gymBriefState"),
+      gymBriefBody=document.getElementById("gymBriefBody"),
+      gymRecState=document.getElementById("gymRecState"),
+      gymRecBody=document.getElementById("gymRecBody");
+
+  function gMetaRow(parent,k,v){
+    if(v==null||String(v).trim()==="")return;
+    var row=gEl("div","meta-row");
+    row.appendChild(gEl("span","k",k));
+    row.appendChild(gEl("span","v",String(v)));
+    parent.appendChild(row);
+  }
+  function gRest(parent,text){ parent.appendChild(gEl("div","rest-line",text)); }
+  function gMod(parent,title,metaParts,mandatory){
+    var m=gEl("div","gym-mod");
+    m.appendChild(gEl("div","gym-mod-t",title));
+    var meta=gEl("div","gym-mod-m");
+    if(mandatory){
+      meta.appendChild(gEl("span","gym-chip","MANDATORY"));
+      meta.appendChild(document.createTextNode(" · "));
+    }
+    meta.appendChild(document.createTextNode(metaParts.filter(Boolean).join(" · ")));
+    m.appendChild(meta);
+    parent.appendChild(m);
+  }
+  function deliveryLabel(d){
+    if(d==="BRIEFING")return "IN BRIEFING";
+    if(d==="IN PASSING")return "IN PASSING";
+    if(d==="SCHEDULED")return "SCHEDULED";
+    return d?String(d):"";
+  }
+  function windowText(w){
+    if(!w||typeof w!=="object")return "NO WINDOW CARRIED";
+    var f=(typeof w.from==="number")?w.from:Date.parse(w.from),
+        t=(typeof w.to==="number")?w.to:Date.parse(w.to);
+    if(isFinite(f)&&isFinite(t))return "WINDOW "+gDay(f)+" – "+gDay(t);
+    if(isFinite(f))return "FROM "+gDay(f);
+    if(isFinite(t))return "UNTIL "+gDay(t);
+    return "NO WINDOW CARRIED";
+  }
+
+  function renderTraining(snap){
+    var feedState=!snap?"NO FEED":
+      (!snap.training||typeof snap.training!=="object"||Array.isArray(snap.training))?"NO RETURN":null;
+    var T=feedState?null:snap.training;
+    var modules=(T&&Array.isArray(T.modules))?T.modules.filter(function(m){ return m&&m.title; }):[];
+    var evidence=(T&&Array.isArray(T.evidence))?T.evidence.filter(function(e){ return e&&typeof e==="object"; }):[];
+    var rank=(T&&T.rank&&typeof T.rank==="object")?T.rank:null;
+
+    /* the hall head: the return's own freshness, as the house shows it */
+    if(feedState){ gymState.textContent=feedState; }
+    else{
+      var asOf=(typeof T.asOf==="number")?T.asOf:snap.ts;
+      gymState.textContent=(Date.now()-asOf>90*60000?"RETURN DATED ":"RETURN ")+gHHMM(asOf);
+    }
+
+    /* ----- the entrance: the rank standing ----- */
+    gymRankState.textContent=feedState?feedState:(rank?"STANDING":"NO RANK CARRIED");
+    gClear(gymRankBody);
+    if(feedState){
+      gRest(gymRankBody, feedState==="NO FEED"
+        ? "NO RANK STANDS POSTED — NO TRAINING RETURN HAS REACHED THIS HOUSE."
+        : "NO RANK STANDS POSTED — THE RETURN CARRIES NO TRAINING.");
+    }else if(!rank){
+      gRest(gymRankBody,"NO RANK STANDS POSTED ON THE RETURN.");
+    }else{
+      gymRankBody.appendChild(gEl("div","gym-figure",String(rank.current||"—")));
+      var meta=gEl("div","meta");
+      gMetaRow(meta,"Phase",rank.phase?String(rank.phase).toUpperCase():null);
+      if(typeof rank.since==="number"&&isFinite(rank.since))
+        gMetaRow(meta,"Standing since",(gFullFmt.format(new Date(rank.since))+" · "+gHHMM(rank.since)).toUpperCase());
+      var atRank=evidence.filter(function(e){
+        return rank.current&&String(e.rank||"").toUpperCase()===String(rank.current).toUpperCase();
+      }).length;
+      gMetaRow(meta,"Evidence at rank",atRank===1?"1 ENTRY":atRank+" ENTRIES");
+      gymRankBody.appendChild(meta);
+    }
+
+    /* ----- the notice board: what stands scheduled ----- */
+    var scheduled=modules.filter(function(m){ return m.delivery==="SCHEDULED"; }).slice();
+    scheduled.sort(function(a,b){
+      var fa=a.window&&typeof a.window.from==="number"?a.window.from:Infinity,
+          fb=b.window&&typeof b.window.from==="number"?b.window.from:Infinity;
+      return fa-fb;
+    });
+    gymBoardState.textContent=feedState?feedState:
+      (scheduled.length?(scheduled.length===1?"1 STANDING":scheduled.length+" STANDING"):"NOTHING SCHEDULED");
+    gClear(gymBoardBody);
+    if(feedState){
+      gRest(gymBoardBody,"NOTHING SCHEDULED — NO TRAINING STANDS ON THE BOARD.");
+    }else if(!scheduled.length){
+      gRest(gymBoardBody,"NOTHING SCHEDULED — NO TRAINING STANDS ON THE BOARD.");
+    }else{
+      scheduled.forEach(function(m){
+        gMod(gymBoardBody,String(m.title),[windowText(m.window),m.status?String(m.status):""],!!m.mandatory);
+      });
+    }
+
+    /* ----- the floor: the branch areas ----- */
+    gymFloorState.textContent=feedState?feedState:
+      (modules.length?(modules.length===1?"1 MODULE FILED":modules.length+" MODULES FILED"):"NO MODULES FILED");
+    gClear(gymFloorBody);
+    if(feedState){
+      gRest(gymFloorBody,"THE FLOOR STANDS EMPTY — NO MODULES ARE FILED TO ANY AREA.");
+    }else{
+      var areaKeys=AREAS.map(function(a){ return a[0]; });
+      var areaNames={}; AREAS.forEach(function(a){ areaNames[a[0]]=a[1]; });
+      modules.forEach(function(m){
+        var b=String(m.branch||"").toUpperCase();
+        if(b&&areaKeys.indexOf(b)<0){ areaKeys.push(b); areaNames[b]=String(m.branch); }
+      });
+      var grid=gEl("div","gym-areas");
+      areaKeys.forEach(function(key){
+        var area=gEl("div","gym-area");
+        var head=gEl("div","gym-area-head");
+        head.appendChild(gEl("span",null,areaNames[key]));
+        var mine=modules.filter(function(m){ return String(m.branch||"").toUpperCase()===key; });
+        head.appendChild(gEl("span","gym-area-state",mine.length?(mine.length===1?"1 FILED":mine.length+" FILED"):"EMPTY"));
+        area.appendChild(head);
+        var body=gEl("div","gym-area-body");
+        if(!mine.length){
+          body.appendChild(gEl("div","gym-area-empty","NO MODULES FILED TO THIS AREA"));
+        }else{
+          mine.forEach(function(m){
+            gMod(body,String(m.title),
+              [deliveryLabel(m.delivery),m.status?String(m.status):"",
+               m.delivery==="SCHEDULED"?windowText(m.window):""],!!m.mandatory);
+          });
+        }
+        area.appendChild(body);
+        grid.appendChild(area);
+      });
+      gymFloorBody.appendChild(grid);
+    }
+
+    /* ----- carried in briefing ----- */
+    var inBriefing=modules.filter(function(m){ return m.delivery==="BRIEFING"; });
+    gymBriefState.textContent=feedState?feedState:
+      (inBriefing.length?(inBriefing.length===1?"1 RIDING":inBriefing.length+" RIDING"):"NONE RIDING");
+    gClear(gymBriefBody);
+    if(feedState||!inBriefing.length){
+      gRest(gymBriefBody,"NO TRAINING RIDES IN A BRIEFING.");
+    }else{
+      inBriefing.forEach(function(m){
+        gMod(gymBriefBody,String(m.title),
+          ["RIDES IN: "+(m.briefing?String(m.briefing):"A BRIEFING — NO REFERENCE CARRIED"),
+           m.status?String(m.status):""],!!m.mandatory);
+      });
+    }
+
+    /* ----- the record office: evidence against rank ----- */
+    var byId={}; modules.forEach(function(m){ if(m.id)byId[String(m.id)]=String(m.title); });
+    var atRankNow=rank&&rank.current?evidence.filter(function(e){
+      return String(e.rank||"").toUpperCase()===String(rank.current).toUpperCase(); }).length:0;
+    gymRecState.textContent=feedState?feedState:
+      (evidence.length
+        ? evidence.length+(evidence.length===1?" ENTRY":" ENTRIES")+(rank&&rank.current?" · "+atRankNow+" AT "+String(rank.current).toUpperCase():"")
+        : "NO EVIDENCE FILED");
+    gClear(gymRecBody);
+    if(feedState||!evidence.length){
+      gRest(gymRecBody,"NO EVIDENCE FILED — COMPLETED WORK IS SIGNED OFF HERE, AGAINST RANK.");
+    }else{
+      var sorted=evidence.slice().sort(function(a,b){ return (b.at||0)-(a.at||0); });
+      sorted.forEach(function(e){
+        var modTitle=e.module?(byId[String(e.module)]||String(e.module)):null;
+        var head=e.note?String(e.note):(modTitle||"EVIDENCE ENTRY");
+        gMod(gymRecBody,head,
+          [(typeof e.at==="number"&&isFinite(e.at))?gDay(e.at):"",
+           modTitle&&e.note?modTitle:"",
+           e.evidences?"EVIDENCES: "+String(e.evidences):"",
+           e.rank?"STANDS AGAINST: "+String(e.rank).toUpperCase():""],false);
+      });
+    }
+  }
+
+  /* ride the same render path TODAY walks: every applied snapshot
+     re-renders the floor, and the freshness line is kept honest on
+     the house's own cadence */
+  if(window.BaseCampFeed&&window.BaseCampFeed.applySnapshot){
+    var gymApplySnapshot=window.BaseCampFeed.applySnapshot;
+    window.BaseCampFeed.applySnapshot=function(snap){
+      gymApplySnapshot(snap);
+      renderTraining(window.BaseCampFeed.snapshot());
+    };
+  }
+  renderTraining(null);
+  setInterval(function(){
+    var F=window.BaseCampFeed;
+    if(F&&F.snapshot)renderTraining(F.snapshot());
+  },30000);
+
+  window.BaseCampTraining={ render:renderTraining, areas:AREAS };
+})();
+</script>
 </body>
+
 </html>
