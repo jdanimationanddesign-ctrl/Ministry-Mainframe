@@ -127,6 +127,26 @@
   .wotd-etym{ color:var(--ink-dim); font-size:21px; line-height:1.6; margin-top:14px; letter-spacing:.02em; }
   .wotd-mean{ color:var(--ink); font-size:23px; line-height:1.6; margin-top:12px; letter-spacing:.02em; }
 
+  /* ---------- THE WIRE: messages ---------- */
+  .msg-figure{ color:var(--phosphor); font-size:72px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .msg-word{ color:var(--ink); font-size:27px; margin-top:14px; letter-spacing:.06em; text-transform:uppercase; line-height:1.4; }
+
+  /* ---------- THE WIRE: the wire itself, at reading size ----------
+     Night Watch's proven pattern, enlarged for a records surface: the
+     entries stand at natural height in the scrolling records column —
+     no cap, no glance box — and a body opens whole in place. */
+  .wire-list{ list-style:none; margin:0; padding:2px 0 0; }
+  .wire-list li{ display:flex; gap:22px; padding:17px 0; font-size:25px; line-height:1.5; flex-wrap:wrap; border-bottom:1px solid var(--hairline); }
+  .wire-list li:last-child{ border-bottom:none; }
+  .wire-list .t{ color:var(--phosphor-dim); font-weight:700; flex:0 0 auto; min-width:96px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .wire-list .m{ color:var(--ink-dim); letter-spacing:.03em; flex:1 1 300px; }
+  .wire-list .m b{ color:var(--ink); font-weight:700; }
+  .wire-list li.has-body{ cursor:pointer; }
+  .wire-list .wire-x{ margin-left:auto; color:var(--phosphor-dim); font-weight:700; flex:0 0 auto; }
+  .wire-list .wire-body{ display:none; flex:1 1 100%; margin-top:12px; padding:16px 18px; border:1px solid var(--hairline); color:var(--ink-dim); font-size:23px; line-height:1.6; white-space:pre-wrap; }
+  .wire-list li.open .wire-body{ display:block; }
+  .wire-list .wire-empty .m{ color:var(--ink-dim); }
+
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
 </style>
@@ -157,8 +177,8 @@
 
       <nav class="tabs" aria-label="Base Camp records">
         <button class="tab on" type="button" data-tab="today" aria-selected="true">Today</button>
-        <button class="tab" type="button" data-tab="wire" aria-selected="false">The Wire <span class="stage-no">Stage 2</span></button>
-        <button class="tab" type="button" data-tab="bulletin" aria-selected="false">Bulletin <span class="stage-no">Stage 2</span></button>
+        <button class="tab" type="button" data-tab="wire" aria-selected="false">The Wire</button>
+        <button class="tab" type="button" data-tab="bulletin" aria-selected="false">Bulletin</button>
         <button class="tab" type="button" data-tab="registry" aria-selected="false">Registry <span class="stage-no">Stage 3</span></button>
         <button class="tab" type="button" data-tab="cache" aria-selected="false">The Cache <span class="stage-no">Stage 4</span></button>
         <button class="tab" type="button" data-tab="readiness" aria-selected="false">Field Readiness <span class="stage-no">Stage 5</span></button>
@@ -201,24 +221,45 @@
         </div>
       </div>
 
-      <!-- THE WIRE (Stage 2) -->
+      <!-- THE WIRE -->
       <div class="tabpane" id="pane-wire">
         <div class="panel">
-          <div class="panel-head"><span>The Wire</span><span class="panel-state">STAGE 2</span></div>
+          <div class="panel-head"><span>Messages</span><span class="panel-state" id="msgState">NO FEED</span></div>
+          <div class="panel-body" id="msgBody">
+            <div class="rest-line">NO FEED — NO MESSAGE RETURN HAS REACHED THIS HOUSE.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span>The Wire</span><span class="panel-state" id="wireState">NO FEED</span></div>
           <div class="panel-body">
-            <div class="rest-line">THE WIRE STANDS UP AT STAGE 2 — MESSAGES AND THE WIRE AT READING SIZE, FROM THE SAME RETURN THIS HOUSE ALREADY READS.</div>
-            <div class="rest-line">UNTIL THEN THE WIRE KEEPS ITS WATCH ON THE NIGHT WATCH GLANCE. NOTHING STANDS HERE BEFORE ITS STAGE.</div>
+            <ul class="wire-list" id="wireList">
+              <li class="wire-empty"><span class="m">NO FEED</span></li>
+            </ul>
           </div>
         </div>
       </div>
 
-      <!-- BULLETIN (Stage 2) -->
+      <!-- BULLETIN -->
       <div class="tabpane" id="pane-bulletin">
         <div class="panel">
-          <div class="panel-head"><span>Bulletin</span><span class="panel-state">STAGE 2</span></div>
-          <div class="panel-body">
-            <div class="rest-line">BULLETIN STANDS UP AT STAGE 2 — THE AGENT'S REPORTS AT READING SIZE, FROM THE SAME RETURN.</div>
-            <div class="rest-line">NOTHING IS FILED HERE BEFORE ITS STAGE.</div>
+          <div class="panel-head"><span>The Objective</span><span class="panel-state" id="objState">NO FEED</span></div>
+          <div class="panel-body" id="objBody">
+            <div class="rest-line">NO FEED — NO MISSION RETURN HAS REACHED THIS HOUSE.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span>Next Engagement</span><span class="panel-state" id="bEngState">NO FEED</span></div>
+          <div class="panel-body" id="bEngBody">
+            <div class="rest-line">NO FEED — NO ENGAGEMENT RETURN HAS REACHED THIS HOUSE.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span>Word Of The Day</span><span class="panel-state" id="bWotdState">NO FEED</span></div>
+          <div class="panel-body" id="bWotdBody">
+            <div class="rest-line">NO FEED — NO WORD HAS REACHED THIS HOUSE.</div>
           </div>
         </div>
       </div>
@@ -304,15 +345,16 @@
 <script>
 (function(){
   "use strict";
-  /* ---------- TODAY — read from the Newton feed ----------
+  /* ---------- the records — read from the Newton feed ----------
      The same return the board and the Night Watch read: kind-30078,
      d=newton-state, from the feed author, AES-GCM under the passphrase
      held on this glass (localStorage "newton-feed-pass", provisioned
      once by a #feedkey=<passphrase> link, exactly as on the board).
-     Nothing on this tab is written into the page: the mission, its
-     preparation list, the next engagement and the word of the day are
-     rendered from the latest decrypted snapshot, and until one arrives
-     every panel stands at NO FEED. The snapshot's own time stands in
+     Nothing on these tabs is written into the page: TODAY's mission,
+     preparation list, engagement and word; THE WIRE's messages and
+     entries; BULLETIN's objective, engagement and word — all rendered
+     from the latest decrypted snapshot, and until one arrives every
+     panel stands at NO FEED. The snapshot's own time stands in
      the rail — RETURN HH:MM, RETURN DATED HH:MM once the return is
      over 90 minutes old — so a stale return looks stale. */
   var BC_RELAYS=["wss://relay.damus.io","wss://nos.lol","wss://relay.snort.social"];
@@ -330,7 +372,17 @@
   var engBody=document.getElementById("engBody");
   var wotdState=document.getElementById("wotdState");
   var wotdBody=document.getElementById("wotdBody");
-  if(!missionBody||!prepBody||!engBody||!wotdBody)return;
+  var msgState=document.getElementById("msgState");
+  var msgBody=document.getElementById("msgBody");
+  var wireState=document.getElementById("wireState");
+  var wireList=document.getElementById("wireList");
+  var objState=document.getElementById("objState");
+  var objBody=document.getElementById("objBody");
+  var bEngState=document.getElementById("bEngState");
+  var bEngBody=document.getElementById("bEngBody");
+  var bWotdState=document.getElementById("bWotdState");
+  var bWotdBody=document.getElementById("bWotdBody");
+  if(!missionBody||!prepBody||!engBody||!wotdBody||!msgBody||!wireList||!objBody||!bEngBody||!bWotdBody)return;
 
   function bcStorageGet(){
     try{ var v=window.localStorage.getItem(BC_PASS_KEY); if(v)return v; }catch(e){}
@@ -515,56 +567,214 @@
     prepBlock(prepBody,"Attire",mission.attire,false);
   }
 
-  /* ----- next engagement: the board's contract, word for word in behaviour ----- */
-  function bcRenderEngagement(snap){
-    clear(engBody);
+  /* ----- next engagement: the board's contract, word for word in behaviour.
+     One renderer, two surfaces (TODAY and BULLETIN read the same return). ----- */
+  function standingEngagement(snap){
+    var eng=snap.engagement;
+    if(!eng||!eng.title)return null;
+    var starts=(typeof eng.starts==="number")?eng.starts:Date.parse(eng.starts);
+    if(!isFinite(starts)||Date.now()>starts+30*60000)return null;
+    return {eng:eng,starts:starts};
+  }
+  function bcRenderEngagement(snap,st,bd){
+    clear(bd);
     var eng=snap.engagement;
     if(!eng||!eng.title){
-      engState.textContent="NO RETURN";
-      engBody.appendChild(el("div","rest-line","THE RETURN CARRIES NO ENGAGEMENT. NONE IS INVENTED HERE."));
+      st.textContent="NO RETURN";
+      bd.appendChild(el("div","rest-line","THE RETURN CARRIES NO ENGAGEMENT. NONE IS INVENTED HERE."));
       return;
     }
-    var starts=(typeof eng.starts==="number")?eng.starts:Date.parse(eng.starts);
-    if(!isFinite(starts)||Date.now()>starts+30*60000){
-      engState.textContent="NONE STANDS";
-      engBody.appendChild(el("div","rest-line","NO ENGAGEMENT STANDS. THE LAST HAS PASSED OR NONE WAS SET."));
+    var se=standingEngagement(snap);
+    if(!se){
+      st.textContent="NONE STANDS";
+      bd.appendChild(el("div","rest-line","NO ENGAGEMENT STANDS. THE LAST HAS PASSED OR NONE WAS SET."));
       return;
     }
-    engState.textContent="STANDING";
-    engBody.appendChild(el("div","eng-figure",bcHHMM(starts)));
-    engBody.appendChild(el("div","eng-title",String(eng.title)));
-    engBody.appendChild(el("div","eng-line",bcDayFmt.format(new Date(starts)).toUpperCase()));
+    st.textContent="STANDING";
+    bd.appendChild(el("div","eng-figure",bcHHMM(se.starts)));
+    bd.appendChild(el("div","eng-title",String(eng.title)));
+    bd.appendChild(el("div","eng-line",bcDayFmt.format(new Date(se.starts)).toUpperCase()));
     if(typeof eng.travelMins==="number"&&isFinite(eng.travelMins)){
-      engBody.appendChild(el("div","eng-line","LEAVE BY "+bcHHMM(starts-eng.travelMins*60000)));
+      bd.appendChild(el("div","eng-line","LEAVE BY "+bcHHMM(se.starts-eng.travelMins*60000)));
     }
   }
 
-  /* ----- word of the day: our own word only, and only on its own day ----- */
-  function bcRenderWotd(snap){
-    clear(wotdBody);
+  /* ----- word of the day: our own word only, and only on its own day.
+     One renderer, two surfaces (TODAY and BULLETIN). ----- */
+  function bcRenderWotd(snap,st,bd){
+    clear(bd);
     var w=snap.wotd;
     if(!w||!w.word){
-      wotdState.textContent="NO RETURN";
-      wotdBody.appendChild(el("div","rest-line","THE RETURN CARRIES NO WORD. NO WORD IS TAKEN FROM ANYWHERE ELSE."));
+      st.textContent="NO RETURN";
+      bd.appendChild(el("div","rest-line","THE RETURN CARRIES NO WORD. NO WORD IS TAKEN FROM ANYWHERE ELSE."));
       return;
     }
     if(w.date!==bcLondonToday()){
-      wotdState.textContent="DATED "+(w.date||"");
-      wotdBody.appendChild(el("div","rest-line","THE LAST WORD STANDS DATED "+(w.date||"")+". NO WORD STANDS FOR TODAY."));
+      st.textContent="DATED "+(w.date||"");
+      bd.appendChild(el("div","rest-line","THE LAST WORD STANDS DATED "+(w.date||"")+". NO WORD STANDS FOR TODAY."));
       return;
     }
-    wotdState.textContent="TODAY'S WORD";
-    wotdBody.appendChild(el("div","wotd-word",String(w.word).toUpperCase()));
-    if(w.etymology)wotdBody.appendChild(el("div","wotd-etym",String(w.etymology)));
-    if(w.meaning)wotdBody.appendChild(el("div","wotd-mean",String(w.meaning)));
+    st.textContent="TODAY'S WORD";
+    bd.appendChild(el("div","wotd-word",String(w.word).toUpperCase()));
+    if(w.etymology)bd.appendChild(el("div","wotd-etym",String(w.etymology)));
+    if(w.meaning)bd.appendChild(el("div","wotd-mean",String(w.meaning)));
+  }
+
+  /* ----- BULLETIN: the objective, in full -----
+     The day's standing mission IS the objective, stated whole (title,
+     hook, brief, the facts of it) — Night Watch's one-line derivation
+     (engagement, else mission, else NONE SET) is the fallback order
+     only when no mission stands, and the engagement has its own panel
+     below regardless. No missions field in the return: NO RETURN. */
+  function bcRenderObjective(snap){
+    clear(objBody);
+    if(!Array.isArray(snap.missions)){
+      objState.textContent="NO RETURN";
+      objBody.appendChild(el("div","rest-line","THE RETURN CARRIES NO MISSIONS. NO OBJECTIVE IS FILED HERE UNTIL ONE IS PUBLISHED."));
+      return;
+    }
+    var r=standingMission(snap);
+    if(r.mission){
+      var m=r.mission;
+      objState.textContent="STANDING";
+      objBody.appendChild(el("div","mission-title",String(m.title).toUpperCase()));
+      if(m.hook)objBody.appendChild(el("div","mission-hook",String(m.hook)));
+      var meta=el("div","meta");
+      metaRow(meta,"Place",m.place);
+      metaRow(meta,"People",m.people);
+      if(m.expires){
+        var exp=Date.parse(m.expires);
+        if(isFinite(exp))metaRow(meta,"Expires",bcFullFmt.format(new Date(exp)).toUpperCase()+" · "+bcHHMM(exp));
+      }
+      objBody.appendChild(meta);
+      if(m.brief)objBody.appendChild(el("div","brief",String(m.brief)));
+      return;
+    }
+    var se=standingEngagement(snap);
+    if(se){
+      objState.textContent="STANDING";
+      objBody.appendChild(el("div","eng-figure",bcHHMM(se.starts)));
+      objBody.appendChild(el("div","eng-title",String(se.eng.title)));
+      objBody.appendChild(el("div","eng-line",bcDayFmt.format(new Date(se.starts)).toUpperCase()));
+      return;
+    }
+    objState.textContent="NONE SET";
+    objBody.appendChild(el("div","rest-line","NO OBJECTIVE STANDS. THE DAY'S ORDERS HAVE EXPIRED OR NONE WERE SET."));
+  }
+
+  /* ----- THE WIRE: messages -----
+     The contract's own law: NONE WAITING may stand only when a return
+     this house holds says waiting is 0; no messages field, NO RETURN. */
+  function bcRenderMessages(snap){
+    clear(msgBody);
+    var m=snap.messages;
+    if(!m||typeof m.waiting!=="number"){
+      msgState.textContent="NO RETURN";
+      msgBody.appendChild(el("div","rest-line","THE RETURN CARRIES NO MESSAGE STATE. NOTHING IS CLAIMED HERE."));
+      return;
+    }
+    msgState.textContent=m.waiting===0?"NONE WAITING":(m.waiting===1?"1 WAITING":m.waiting+" WAITING");
+    msgBody.appendChild(el("div","msg-figure",String(m.waiting)));
+    msgBody.appendChild(el("div","msg-word",m.waiting===0?"None Waiting":(m.waiting===1?"One Waiting":m.waiting+" Waiting")));
+    if(m.waiting>0&&m.latest&&m.latest.from){
+      var meta=el("div","meta");
+      metaRow(meta,"Latest",m.latest.from);
+      metaRow(meta,"Subject",m.latest.subject);
+      if(typeof m.latest.at==="number"&&isFinite(m.latest.at)){
+        var at=m.latest.at;
+        metaRow(meta,"At",(bcTodayFmt.format(new Date(at))===bcLondonToday()?"":bcDayFmt.format(new Date(at)).toUpperCase()+" · ")+bcHHMM(at));
+      }
+      msgBody.appendChild(meta);
+    }
+  }
+
+  /* ----- THE WIRE: the wire itself -----
+     Night Watch's rendering, at reading size: newest-first, the entry's
+     real time (with its day when it is not today), FROM and its line,
+     and a body — where the return carried the real full text — that
+     opens whole in place, one at a time. Entries stand at natural
+     height in the scrolling column; nothing is capped or retired. */
+  var bcOpenItem=null;
+  function bcWireEmpty(text){
+    var li=el("li","wire-empty");
+    var mm=el("span","m",text);
+    li.appendChild(mm);
+    wireList.appendChild(li);
+  }
+  function bcRenderWire(snap){
+    clear(wireList);
+    bcOpenItem=null;
+    if(!Array.isArray(snap.wire)){
+      wireState.textContent="NO RETURN";
+      bcWireEmpty("THE RETURN CARRIES NO WIRE");
+      return;
+    }
+    var items=snap.wire, shown=0;
+    items.slice(0,8).forEach(function(it){
+      if(!it||typeof it.at!=="number")return;
+      shown++;
+      var li=el("li");
+      var when=bcHHMM(it.at);
+      if(bcTodayFmt.format(new Date(it.at))!==bcLondonToday()){
+        when=bcDayFmt.format(new Date(it.at)).toUpperCase()+" · "+when;
+      }
+      li.appendChild(el("span","t",when));
+      var m=el("span","m");
+      m.appendChild(el("b",null,String(it.from||"—").toUpperCase()));
+      m.appendChild(document.createTextNode(" — "+String(it.text||"")));
+      li.appendChild(m);
+      if(it.body&&String(it.body).trim()){
+        /* expandable only because the feed carried the real full text */
+        li.className="has-body";
+        li.setAttribute("role","button");
+        li.setAttribute("tabindex","0");
+        li.setAttribute("aria-expanded","false");
+        var x=el("span","wire-x","+");
+        li.appendChild(x);
+        var body=el("div","wire-body",String(it.body));
+        li.appendChild(body);
+        var toggle=function(){
+          var was=(bcOpenItem===li);
+          if(bcOpenItem){
+            bcOpenItem.classList.remove("open");
+            bcOpenItem.setAttribute("aria-expanded","false");
+            var ox=bcOpenItem.querySelector(".wire-x");
+            if(ox)ox.textContent="+";
+            bcOpenItem=null;
+          }
+          if(!was){
+            li.classList.add("open");
+            li.setAttribute("aria-expanded","true");
+            x.textContent="–";
+            bcOpenItem=li;
+          }
+        };
+        li.addEventListener("click",toggle);
+        li.addEventListener("keydown",function(e){
+          if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); }
+        });
+      }
+      wireList.appendChild(li);
+    });
+    if(!shown){
+      wireState.textContent="QUIET";
+      bcWireEmpty("NOTHING ON THE WIRE");
+    }else{
+      wireState.textContent=shown===1?"1 STANDING":shown+" STANDING";
+    }
   }
 
   function bcApplySnapshot(snap){
     if(!snap||typeof snap.ts!=="number"||snap.ts<=bcLastTs)return;
     bcLastTs=snap.ts; bcSnap=snap;
     bcRenderMission(snap);
-    bcRenderEngagement(snap);
-    bcRenderWotd(snap);
+    bcRenderEngagement(snap,engState,engBody);
+    bcRenderWotd(snap,wotdState,wotdBody);
+    bcRenderMessages(snap);
+    bcRenderWire(snap);
+    bcRenderObjective(snap);
+    bcRenderEngagement(snap,bEngState,bEngBody);
+    bcRenderWotd(snap,bWotdState,bWotdBody);
     bcRenderState();
   }
   /* the render path, exposed for the bench harness */
