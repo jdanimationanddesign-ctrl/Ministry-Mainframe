@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v69-20261229a">
+<meta name="newton-version" content="v70-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -237,7 +237,7 @@
   .state{display:none; height:100%; padding:clamp(24px,5.6cqh,38px) clamp(12px,2cqw,26px) clamp(8px,2cqh,18px);
     flex-direction:column; min-height:0}
   .state.on{display:flex}
-  #st-ops,#st-vehicle,#st-log,#st-phone,#st-messages,#st-mail,#st-calendar,#st-reminders,#st-notes,#st-files,#st-photos,#st-briefing,#st-registry,#st-satellite,#st-car,#st-air{overflow-y:auto; scrollbar-width:none}
+  #st-ops,#st-vehicle,#st-log,#st-phone,#st-messages,#st-mail,#st-calendar,#st-reminders,#st-notes,#st-files,#st-photos,#st-briefing,#st-registry,#st-archive,#st-satellite,#st-car,#st-air{overflow-y:auto; scrollbar-width:none}
   #st-ops::-webkit-scrollbar,#st-vehicle::-webkit-scrollbar,#st-log::-webkit-scrollbar{ display:none}
   .bigclock{font-size:clamp(24px,min(7.2cqh,3.4cqw),46px); font-weight:700; line-height:.95;
     color:var(--phos); letter-spacing:.04em; font-variant-numeric:tabular-nums;
@@ -2083,6 +2083,36 @@
     line-height:1.7; letter-spacing:.08em; color:var(--soft); text-align:center}
   .regPendingNote{font-size:1.1cqw; line-height:1.65; color:var(--soft)}
 
+  /* MISSION ARCHIVE — VIDEO EVIDENCE: the filed missions and
+     their footage. A reading surface in the registry's own
+     furniture: the record stands in a regDoc; the footage lives
+     at Prime Video and the doorway is a plain key out — no
+     embed, no framed player, nothing pretends otherwise. */
+  #dataPanel #st-archive{overflow-y:auto; -webkit-overflow-scrolling:touch;
+    touch-action:pan-y; scrollbar-width:thin;
+    scrollbar-color:rgba(61,255,142,.45) rgba(61,255,142,.07)}
+  #dataPanel #st-archive::-webkit-scrollbar{width:5px}
+  #dataPanel #st-archive::-webkit-scrollbar-thumb{
+    background:rgba(61,255,142,.45); border-radius:2px}
+  #dataPanel #st-archive::-webkit-scrollbar-track{
+    background:rgba(61,255,142,.07)}
+  #archiveBody .regMetaLines .k{min-width:10.5em}
+  .archTitle{font-size:1.7cqw; letter-spacing:.14em; color:var(--white);
+    margin-top:1.1cqh}
+  .archSeries{font-size:1.05cqw; letter-spacing:.16em; color:var(--dim);
+    margin-top:.5cqh}
+  .archAgent{display:flex; align-items:center; gap:.8cqw; flex-wrap:wrap;
+    font-size:1.1cqw; letter-spacing:.06em; color:var(--soft);
+    margin-bottom:.55cqh}
+  .archAgent b{color:var(--white); font-weight:600}
+  .archPrime{display:inline-block; margin-top:.4cqh;
+    border:1px solid var(--phos); color:var(--white);
+    background:rgba(10,44,24,.45); text-decoration:none;
+    font-size:1.12cqw; letter-spacing:.16em; padding:1cqh 1.4cqw;
+    cursor:pointer}
+  .archPrime:hover,.archPrime:focus-visible{
+    background:rgba(10,44,24,.75); outline:none}
+
   /* operations board inside the centre square */
   .opsTop{flex:none; gap:.8cqw;
     grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr) minmax(0,.8fr) auto}
@@ -3526,6 +3556,7 @@ body.nav-turn-on #pipBay{z-index:30}
           <button type="button" role="tab" data-dept="car" aria-selected="false">CAR<span class="deptChild" id="deptChildCar">NEWTON GT</span></button>
           <button type="button" role="tab" data-program="weather" aria-selected="false">WEATHER</button>
           <button type="button" role="tab" data-program="registry" aria-selected="false">REGISTRY</button>
+          <button type="button" role="tab" data-program="archive" aria-selected="false">ARCHIVE</button>
           <button type="button" role="tab" data-program="contacts" aria-selected="false">CONTACTS</button>
           <button type="button" role="tab" data-program="music" aria-selected="false">MUSIC</button>
           <button type="button" role="tab" data-program="signals" aria-selected="false">THE WIRE<span class="sigBadge" id="sigBadge" hidden>0</span></button>
@@ -3880,6 +3911,18 @@ body.nav-turn-on #pipBay{z-index:30}
           <div class="tag">REGISTRY · <b>AGENCY DATABASE</b></div>
           <div id="regVoiceNote" hidden></div>
           <div id="registryBody" aria-label="Agency registry — Ministry personnel files"></div>
+        </div>
+
+        <!-- MISSION ARCHIVE — VIDEO EVIDENCE: Steed's past
+             missions and the Avengers episode library, filed as
+             mission records. The footage itself is held at Prime
+             Video; each entry's doorway goes straight to that
+             episode's own play screen. One proof entry stands
+             filed — MURDERSVILLE; the rest of Series 4 + 5
+             follows on the Chair's commission. -->
+        <div class="state" id="st-archive">
+          <div class="tag">MISSION ARCHIVE · <b>VIDEO EVIDENCE</b></div>
+          <div id="archiveBody" aria-label="Mission archive — video evidence"></div>
         </div>
 
         <!-- MAP — OpenStreetMap tiles drawn inside Newton's own
@@ -6343,7 +6386,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v69-20261229a";
+  var NEWTON_VERSION="v70-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6358,7 +6401,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="f9b7d1a0c4e6";
+  var NEWTON_BUILD_REV="7dae8b4303c9";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -6835,11 +6878,11 @@ body.nav-turn-on #pipBay{z-index:30}
     muse:"MUSE CHANNEL — HANDOFF",weather:"WEATHER — OPEN-METEO",phone:"TELEPHONE",
     messages:"MESSAGES",mail:"MAIL DESK",calendar:"CALENDAR",reminders:"REMINDERS",
     notes:"NOTEBOOK",files:"FILE VIEWER",photos:"PHOTOGRAPHS",briefing:"MISSIONS",
-    registry:"AGENCY REGISTRY",satellite:"SATELLITE TRACKING",car:"NEWTON GT — TELEMETRY",air:"AIR TRAFFIC — LIVE ADS-B",satview:"SATELLITE VIEW — THE MINISTRY'S PICTURE",dashcam:"DASH CAM — NEWTON'S EYE ON THE ROAD",contacts:"CONTACTS — THE BOOK",signals:"THE WIRE — FOR STEED",fit:"FIT THE LINE — THE SQUARE TO MUSE'S WINDOW"};
+    registry:"AGENCY REGISTRY",archive:"MISSION ARCHIVE — VIDEO EVIDENCE",satellite:"SATELLITE TRACKING",car:"NEWTON GT — TELEMETRY",air:"AIR TRAFFIC — LIVE ADS-B",satview:"SATELLITE VIEW — THE MINISTRY'S PICTURE",dashcam:"DASH CAM — NEWTON'S EYE ON THE ROAD",contacts:"CONTACTS — THE BOOK",signals:"THE WIRE — FOR STEED",fit:"FIT THE LINE — THE SQUARE TO MUSE'S WINDOW"};
   var allStates=["ops","nav","audio","vehicle","log","muse","weather","phone",
-    "messages","mail","calendar","reminders","notes","files","photos","briefing","registry","contacts","satellite","car","air","satview","dashcam","signals","line","fit"];
+    "messages","mail","calendar","reminders","notes","files","photos","briefing","registry","archive","contacts","satellite","car","air","satview","dashcam","signals","line","fit"];
   var programState={map:"nav",music:"audio",briefing:"briefing",
-    weather:"weather",operations:"ops",registry:"registry",contacts:"contacts",satellite:"satellite",car:"car",air:"air",satview:"satview",dashcam:"dashcam",signals:"signals"};
+    weather:"weather",operations:"ops",registry:"registry",archive:"archive",contacts:"contacts",satellite:"satellite",car:"car",air:"air",satview:"satview",dashcam:"dashcam",signals:"signals"};
   var lastProgram="map";
   var programMemory={};
   Object.keys(programState).forEach(function(kind){
@@ -6861,6 +6904,7 @@ body.nav-turn-on #pipBay{z-index:30}
     if(k==="weather")return "weather";
     if(k==="operations"||k==="operation"||k==="ops"||k==="board")return "operations";
     if(k==="registry"||k==="register"||k==="database"||k==="agency database"||k==="agency registry")return "registry";
+    if(k==="archive"||k==="mission archive"||k==="video evidence"||k==="missions archive"||k==="the archive")return "archive";
     if(k==="air traffic"||k==="air"||k==="aircraft"||k==="traffic")return "air";
     if(k==="satellite view"||k==="satview"||k==="sat view"||k==="eyes in the sky")return "satview";
     if(k==="satellite"||k==="satellites"||k==="tracking"||k==="satellite tracking")return "satellite";
@@ -7037,6 +7081,7 @@ body.nav-turn-on #pipBay{z-index:30}
     if(state==="calendar") renderCalendar();
     if(state==="signals") sigOpenPanel();
     if(state==="registry") renderRegistry();
+    if(state==="archive") renderArchive();
     /* the vehicle file may summon Newton's dossier only when
        no feed persona is on the line — under Mrs Peel, her
        dossier stays hers whatever the centre shows */
@@ -10203,6 +10248,10 @@ bayApply();
       heard(); showProgram("registry",true);
       tpPrint("NEWTON","The agency registry, Steed \u2014 every name the Ministry keeps, filed and pending alike.");
     }
+    else if(t==="archive"||t==="mission archive"||t==="the archive"||t==="video evidence"||/^(?:open|show|bring up) (?:the )?(?:mission )?archive$/.test(t)){
+      heard(); showProgram("archive",true);
+      tpPrint("NEWTON","The mission archive, Steed \u2014 the filed missions and their footage.");
+    }
     else if(t==="signals"||t==="the wire"||
             /^(?:show |open |bring up )(?:the )?(signals|wire)$/.test(t)){
       /* the WIRE pane's own banner has advertised "Newton,
@@ -11653,6 +11702,101 @@ bayApply();
     host.appendChild(card);
   }
   function renderRegistry(){ renderRegistryInto($("registryBody")); }
+
+  /* ---------- MISSION ARCHIVE — VIDEO EVIDENCE ----------
+     The filed missions. A reading surface: while the car is
+     moving the entry stands as its parked card (the registry's
+     own pattern); parked, the full record renders. The footage
+     is held at Prime Video — the entry's key goes straight to
+     the episode's own play screen, in a new tab; nothing is
+     embedded and no player is feigned. Agents on a mission link
+     to their Registry files through openRegistryEntry, the
+     board's own file-opening path. One proof entry stands
+     filed; the rest of Series 4 + 5 is the follow-on library
+     commission, gated on Steed's glass. */
+  var ARCHIVE_ENTRIES=[
+    { title:"MURDERSVILLE",
+      series:"THE AVENGERS — SERIES 5 · EPISODE 23 · THE EMMA PEEL ERA",
+      meta:[["THEATRE","LITTLE STORPING IN-THE-SWUFF (FILMED AT ALDBURY, HERTFORDSHIRE)"],
+            ["WRITTEN BY","BRIAN CLEMENS"],
+            ["DIRECTED BY","ROBERT ASHER"],
+            ["PRODUCTION","E.66.6.23"],
+            ["COMPLETED","25 AUG 1967"],
+            ["FIRST TRANSMITTED","NOVEMBER 1967"]],
+      agents:[["JOHN STEED","MIN/DB-P005","john-steed"],
+              ["EMMA PEEL","MIN/DB-P006","emma-peel"]],
+      brief:["Major Paul Croft, retired from the Army and a childhood friend of Mrs Peel, bought a house in Little Storping In-The-Swuff sight unseen, and sent his batman, Forbes, ahead to prepare it.",
+        "The village's principal industry is murder. For a consideration, a client names a victim; the victim is drawn to the village, killed, and the village thereafter denies that the victim was ever there.",
+        "Forbes was murdered by two villagers, Hubert and Mickle, after Croft's belongings were smashed. At the village library, Croft witnessed Frederick Williams shoot Samuel Morgan — the librarian, Miss Avril, first requiring Williams to fit a silencer. Croft was seized by Hubert and Mickle, and killed.",
+        "Mrs Peel found Forbes' body, was struck down, and woke in Dr Haymes' surgery to a cover story: she had crashed her car. The sergeant who took her report was not in regulation uniform. In the doctor's spare room she found the bodies of Croft and Forbes.",
+        "Held in the village museum with the residents who had refused the enterprise, Mrs Peel was put to the ducking stool and made to telephone her “husband”. She telephoned Steed and spoke in code: endearments; four children — Albert, Julian, Gordon and the baby, Brian; and car trouble near Salisbury. Steed read the code.",
+        "Steed arrived, freed Mrs Peel and the prisoners, and the arrangement to take Mrs Peel out by helicopter and dispose of her at sea came to nothing. The enterprise was broken up in the village inn, in a custard-pie fight.",
+        "POSTSCRIPT: Mrs Peel attended the ambassadorial ball still wearing a helmet from the museum."],
+      prime:"https://www.primevideo.com/region/eu/detail/0GQG59R84RCYLLBDELP8UNQJ2M?ref_=atv_sr_fle_c_sr09b671_pvsearchresults_1_7" }
+  ];
+  var archRenderedMoving=null;
+  function renderArchive(){
+    var host=$("archiveBody"); if(!host)return;
+    var moving=!!(window.NEWTON_STATE&&NEWTON_STATE.moving);
+    archRenderedMoving=moving;
+    host.innerHTML="";
+    var e=ARCHIVE_ENTRIES[0]; if(!e)return;
+    if(moving){
+      /* a reading surface waits for the car to rest — the
+         registry's parked card, in its own furniture */
+      var card=regEl("div","regParkedCard");
+      card.appendChild(regEl("div","regParkedName","MISSION: "+e.title));
+      card.appendChild(regEl("div","regParkedLine","OPENS WHEN PARKED"));
+      card.appendChild(regEl("div","regParkedSub",
+        "READING PAGES WAIT FOR THE CAR TO REST - THE FILE WILL KEEP."));
+      host.appendChild(card);
+      return;
+    }
+    var doc=regEl("div","regDoc");
+    var head=regEl("div","regDocHead");
+    head.appendChild(regEl("div","regEyes","MINISTRY — EYES ONLY"));
+    var st=regEl("div"); st.style.marginTop=".7cqh";
+    st.appendChild(regEl("span","regStamp","CLASSIFIED — PROPERTY OF THE MINISTRY"));
+    head.appendChild(st);
+    head.appendChild(regEl("div","regDocSub","MISSION ARCHIVE · VIDEO EVIDENCE"));
+    doc.appendChild(head);
+    doc.appendChild(regEl("div","archTitle","MISSION: "+e.title));
+    doc.appendChild(regEl("div","archSeries",e.series));
+    var meta=regEl("div","regDocMeta");
+    var lines=regEl("div","regMetaLines");
+    e.meta.forEach(function(kv){ regMetaLine(lines,kv[0],kv[1]); });
+    meta.appendChild(lines);
+    doc.appendChild(meta);
+    var sAgents=regSection(doc,"AGENTS ON THE MISSION");
+    e.agents.forEach(function(a){
+      var row=regEl("div","archAgent");
+      var nm=regEl("span"); nm.appendChild(regEl("b",null,a[0]));
+      nm.appendChild(document.createTextNode(" — "+a[1]));
+      row.appendChild(nm);
+      row.appendChild(regXrefButton(a[2]));
+      sAgents.appendChild(row);
+    });
+    var sBrief=regSection(doc,"THE BRIEF");
+    regParas(sBrief,e.brief);
+    var sFoot=regSection(doc,"FOOTAGE");
+    var fp=regEl("p",null,"HELD AT PRIME VIDEO — EXTERNAL PLAY SCREEN.");
+    sFoot.appendChild(fp);
+    var key=regEl("a","archPrime","OPEN THE EPISODE ▸");
+    key.setAttribute("href",e.prime);
+    key.setAttribute("target","_blank");
+    key.setAttribute("rel","noopener");
+    sFoot.appendChild(key);
+    host.appendChild(doc);
+  }
+  /* the parked card and the full record are different faces of
+     the same entry: if the car's motion state turns over while
+     the archive stands open, the face follows — checked on the
+     board's own one-second rhythm, in this block only */
+  setInterval(function(){
+    if(current!=="archive")return;
+    var moving=!!(window.NEWTON_STATE&&NEWTON_STATE.moving);
+    if(archRenderedMoving!==null&&moving!==archRenderedMoving)renderArchive();
+  },1000);
   function renderRegistryInto(host){
     if(!host)return;
     var vn=$("regVoiceNote"); if(vn){ vn.hidden=true; vn.textContent=""; }
