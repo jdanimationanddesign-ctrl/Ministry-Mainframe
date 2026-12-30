@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v71-20261229a">
+<meta name="newton-version" content="v72-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6386,7 +6386,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v71-20261229a";
+  var NEWTON_VERSION="v72-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6401,7 +6401,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="40f73b20ea7d";
+  var NEWTON_BUILD_REV="46cdd4c4dd22";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -18991,17 +18991,17 @@ bayApply();
       warm.classList.remove("stage-questions");
       bootSetLine("PLACE THUMB");
       warm.classList.add("stage-print");
-      /* THE GATE GOES (Steed, 30 Dec 2026): the scanner no
-         longer waits on the thumb either — the mark stands
-         for its beat (0.9 s), then the sweep runs itself
-         from the centre of the pad. A real thumb inside
-         that beat still starts the scan at Steed's own
-         touch point; the listener below is untouched and
-         the scan guard refuses a second run. */
-      setTimeout(function(){
-        if(bootStage===3&&!bootConfirmed&&!bootRevealed&&!scanTimer)
-          scanStart({});
-      },900);
+      /* THE PRESS IS RESTORED (Steed's ruling, 30 Dec 2026):
+         the v64 self-driving scanner does NOT stand — "the
+         thumbprint still isn't waiting for the button to be
+         pressed before it triggers the animation." The pad
+         stands at PLACE THUMB and WAITS: no sweep, no entry,
+         until Steed's own press on the square starts the
+         scan (the pad's listeners below; the scan guard
+         refuses a second run, so the press fires once). The
+         frontispiece still passes itself and the feed
+         deadline still degrades the session by itself —
+         those were never the thumb step. */
     }
   },200);
   /* THE SCANNER'S TERMS (Steed, 25 Dec 22:08, corrected
