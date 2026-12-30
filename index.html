@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v66-20261229a">
+<meta name="newton-version" content="v68-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6343,7 +6343,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v66-20261229a";
+  var NEWTON_VERSION="v68-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6358,7 +6358,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="b1653688f922";
+  var NEWTON_BUILD_REV="01aa0b103408";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -14179,6 +14179,18 @@ bayApply();
     return {mnx:mnx, mxx:mxx, mny:mny, mxy:mxy,
             dmn:b.dmn, dmx:b.dmx};
   }
+  /* ATTRACT LAYOUT: the avatar-free region — the canvas to the
+     right of the floating Muse window's footprint (the FIT
+     square, read from the stage's own vars; 400 at his stage). */
+  function ssRegionLeft(){
+    var st=document.getElementById("stage");
+    if(st){ var cs=getComputedStyle(st),
+      a=parseFloat(cs.getPropertyValue("--sqx")),
+      b=parseFloat(cs.getPropertyValue("--sqs"));
+      if(isFinite(a)&&isFinite(b)&&b>0) return a+b; }
+    return 400;
+  }
+  function ssRegionCx(w){ var l=ssRegionLeft(); return l+(w-l)/2; }
   function ssComputeFit(w,h,dt){
     carEnsureOccluder();
     var b=ssPerspective(carProjectAll(ssView.az,ssView.pitch));
@@ -14188,11 +14200,18 @@ bayApply();
     /* the anchor is the world origin at ground level — the car
        stands on the road at (w/2, 0.80 h) and the road's own
        projection shares this fit, so the two cannot drift apart */
-    var want={s:s, ox:w/2, oy:h*0.80};
+    var want={s:s, ox:ssRegionCx(w), oy:h*0.80};
+    /* ATTRACT LAYOUT: the car's projected bounds stay out of the
+       Muse window's footprint and inside the right edge — the
+       scale trims only where an angle would otherwise breach;
+       inert at the home view. The road shares the fit, so the
+       scene scales as one and the two cannot drift apart. */
+    if(b.mxx>0) want.s=Math.min(want.s,(w-6-want.ox)/b.mxx);
+    if(b.mnx<0) want.s=Math.min(want.s,(want.ox-ssRegionLeft()-4)/(-b.mnx));
     if(ssView.zoom&&ssView.zoom!==1){
       var zz=ssView.zoom,
           zx=(ssView.zoomX===null||ssView.zoomX===undefined)
-             ? w/2 : ssView.zoomX,
+             ? ssRegionCx(w) : ssView.zoomX,
           zy=(ssView.zoomY===null||ssView.zoomY===undefined)
              ? h/2 : ssView.zoomY;
       want={s:want.s*zz, ox:zx-(zx-want.ox)*zz,
@@ -14462,9 +14481,9 @@ bayApply();
       +"background:repeating-linear-gradient(0deg,"
       +"rgba(0,0,0,.16) 0 1px,transparent 1px 3px)}"
       +"#ssVig{position:absolute;inset:0;pointer-events:none;"
-      +"background:radial-gradient(ellipse at 50% 42%,"
+      +"background:radial-gradient(ellipse at calc(var(--sqx,15px) + var(--sqs,385px) + (100% - var(--sqx,15px) - var(--sqs,385px))/2) 42%,"
       +"transparent 55%,rgba(0,0,0,.55) 100%)}"
-      +"#ssBrand{position:absolute;top:3.2%;left:50%;"
+      +"#ssBrand{position:absolute;top:3.2%;left:calc(var(--sqx,15px) + var(--sqs,385px) + (100% - var(--sqx,15px) - var(--sqs,385px))/2);"
       +"transform:translateX(-50%);text-align:center;"
       +"pointer-events:none;opacity:0;transition:opacity 1.2s ease .1s}"
       +"#ssOverlay.on #ssBrand{opacity:.95}"
@@ -14474,7 +14493,7 @@ bayApply();
       +"font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.08em;"
       +"color:rgba(186,255,217,.8);pointer-events:none}"
       +"#ssPlate{position:absolute;right:14px;bottom:12px;"
-      +"#ssHint{position:absolute;left:50%;bottom:12px;"
+      +"#ssHint{position:absolute;left:calc(var(--sqx,15px) + var(--sqs,385px) + (100% - var(--sqx,15px) - var(--sqs,385px))/2);bottom:12px;"
       +"transform:translateX(-50%);white-space:nowrap;"
       +"font:600 10px 'IBM Plex Mono',monospace;letter-spacing:.22em;"
       +"color:rgba(141,255,188,.75);pointer-events:none;"
