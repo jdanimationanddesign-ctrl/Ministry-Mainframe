@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v63-20261229a">
+<meta name="newton-version" content="v64-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -85,6 +85,16 @@
      The stage turns itself landscape on a portrait handset. */
   #stage{position:fixed; inset:0; container-type:size; background:
     radial-gradient(90% 100% at 50% 40%, #071a10 0%, var(--bg) 72%)}
+  /* TOUCH TO SEARCH (Steed's ruling, 30 Dec 2026): the board's
+     lettering is instrument furniture, not web text. Nothing on
+     the stage selects, and no long-press callout is offered —
+     Chrome's tap-a-word search panel has nothing to take hold
+     of. Form fields keep their text behaviour: Steed types in
+     those, he does not search from them. */
+  #stage, #stage *{ -webkit-user-select:none; user-select:none;
+    -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
+  #stage input, #stage textarea{ -webkit-user-select:text; user-select:text;
+    -webkit-touch-callout:default; }
   body.rotated #stage{inset:auto; left:50%; top:50%;
     width:100vh; height:100vw; width:100dvh; height:100dvw;
     transform:translate(-50%,-50%) rotate(var(--rot,90deg))}
@@ -669,7 +679,13 @@
      identification step runs. The crest stands down
      during the print stage to give the scanner the
      glass. */
-  #thumbPad{position:relative; width:min(35cqh,293px); height:min(43cqh,351px);
+  /* THE THUMB SQUARE (Steed's ruling, 30 Dec 2026): it was
+     struck 35cqh wide against 43cqh tall and then overridden
+     to 30cqh — at his stage 210x180 units, neither square nor
+     modest. One expression both ways now: a true square,
+     168 units at his stage, a ceremony mark in proportion
+     with the fitted persona square — not a billboard. */
+  #thumbPad{position:relative; width:min(28cqh,168px); height:min(28cqh,168px);
     margin:clamp(10px,2.6cqh,20px) auto 0; border:1px solid var(--phos);
     background:radial-gradient(120% 90% at 50% 38%, #07331a 0%, #03220f 52%, #010a04 100%);
     overflow:hidden; visibility:hidden;
@@ -691,6 +707,11 @@
     animation:thumbPulse 2.2s ease-in-out infinite; transition:opacity .3s ease}
   #thumbPad .promptSub{font-size:.72em; letter-spacing:.3em; color:var(--dim);
     text-shadow:none; font-weight:400}
+  /* the lettering rides a canvas since the Touch to Search
+     ruling (30 Dec 2026) — drawn by drawThumbPrompt in the
+     boot driver; the .promptSub rule above is retired with
+     the span it served and stands only for the record */
+  #thumbPad .prompt canvas{width:92%; height:auto; display:block; margin:0 auto}
   @keyframes thumbPulse{0%,100%{opacity:.45}50%{opacity:1}}
   #warmup.scanning #thumbPad .prompt, #warmup.confirmed #thumbPad .prompt{
     opacity:0; animation:none}
@@ -719,7 +740,7 @@
      the crest stands down anyway, so the scanner keeps its
      presence. Composition unchanged. */
   #warmup .crest{width:min(58cqw,520px); max-height:27cqh}
-  #thumbPad{height:min(30cqh,272px)}
+  #thumbPad{height:min(28cqh,168px)} /* R2: the CB-1 override agrees — square */
 
 
 
@@ -3494,10 +3515,24 @@ body.nav-turn-on #pipBay{z-index:30}
           <button type="button" role="tab" data-program="music" aria-selected="false">MUSIC</button>
           <button type="button" role="tab" data-program="signals" aria-selected="false">THE WIRE<span class="sigBadge" id="sigBadge" hidden>0</span></button>
           <button type="button" id="newOrdersBtn" aria-expanded="false" aria-controls="newOrdersPanel">NEW ORDERS</button>
+          <a id="baseCampBtn" href="nightwatch.html">BASE CAMP</a>
         </div>
         <!-- NEW ORDERS — the Chair's games, standing beside the board (27 Dec 2026, build v33-20261227a) -->
         <style>
           #programBar button#newOrdersBtn{color:var(--phos)}
+          /* THE SWITCH (Steed, 30 Dec): BASE CAMP — the way home to
+             the Night Watch. A standing key in the programme bar, in
+             the NEW ORDERS precedent: not a programme, an exit. flex:
+             none so the tabs keep their shares; the bar's own height
+             (68px floor) is its touch height. The word is also the
+             home console's name — Base Camp grows behind this door. */
+          #programBar a#baseCampBtn{flex:none; display:flex; align-items:center;
+            padding:0 1.1cqw; border-left:1px solid var(--faint);
+            color:var(--phos); text-decoration:none;
+            font-size:var(--tabfs,min(.86cqw,2.1cqh)); letter-spacing:.05em;
+            white-space:nowrap}
+          #programBar a#baseCampBtn:hover,#programBar a#baseCampBtn:focus-visible{
+            color:var(--white); outline:none}
           #programBar button#newOrdersBtn[aria-expanded="true"]{background:#0a2c18;color:var(--white);box-shadow:inset 0 -2px 0 var(--phos)}
           #newOrdersPanel{flex:none;border-bottom:1px solid var(--line);background:rgba(1,7,4,.94);padding:1.2cqh 1.2cqw}
           #newOrdersPanel .noTag{color:var(--dim);letter-spacing:.14em;font-size:.92cqw;margin-bottom:.9cqh}
@@ -4506,7 +4541,7 @@ body.nav-turn-on #pipBay{z-index:30}
         <div class="grid"></div>
         <svg class="print" viewBox="0 0 200 252" fill="none" stroke-linecap="round" aria-hidden="true"><defs><clipPath id="fpClip"><path d="M100 8 C146 8 180 58 180 124 C180 190 148 244 100 244 C52 244 20 190 20 124 C20 58 54 8 100 8 Z"/></clipPath><radialGradient id="fpFade" gradientUnits="userSpaceOnUse" cx="100" cy="124" r="122"><stop offset="0" stop-color="#ffffff"/><stop offset=".60" stop-color="#ffffff"/><stop offset=".82" stop-color="#8c8c8c"/><stop offset="1" stop-color="#000000"/></radialGradient><mask id="fpMask" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="252"><rect x="0" y="0" width="200" height="252" fill="url(#fpFade)"/></mask></defs><path d="M100 8 C146 8 180 58 180 124 C180 190 148 244 100 244 C52 244 20 190 20 124 C20 58 54 8 100 8 Z" fill="rgba(61,255,142,.05)"/><g clip-path="url(#fpClip)" mask="url(#fpMask)"><path class="ridge" d="M106.0 138.0 L106.1 138.7 L106.1 139.4 L106.0 140.1 L105.7 140.8 L105.4 141.4 L105.1 142.0 L104.7 142.5 L104.3 143.0 L103.8 143.4 L103.3 143.8 L102.8 144.1 L102.3 144.5 L101.8 144.8 L101.2 144.9 L100.6 144.8 L100.0 144.7 L99.4 144.7 L98.9 144.6 L98.3 144.5 L97.7 144.3 L97.2 144.1 L96.7 143.8 L96.1 143.5 L95.6 143.2 L95.1 142.7 L94.8 142.0 L94.6 141.4 L94.4 140.7 L94.2 140.0 L94.1 139.4 L94.0 138.7 L94.0 138.0 L94.1 137.3 L94.2 136.6 L94.3 136.0 L94.5 135.3 L94.8 134.8 L95.2 134.3 L95.6 133.8 L95.9 133.3 L96.3 132.7 L96.7 132.2 L97.1 131.7 L97.7 131.4 L98.2 131.1 L98.8 130.9 L99.4 130.7 L100.0 130.7 L100.6 130.9 L101.2 131.1 L101.7 131.4 L102.3 131.6 L102.8 131.8 L103.4 132.1 L103.8 132.6 L104.2 133.1 L104.5 133.6 L104.9 134.2 L105.2 134.8 L105.4 135.4 L105.5 136.0 L105.6 136.7 L105.8 137.3 L106.0 138.0 Z" stroke="#3dff8e" stroke-width="1.70" stroke-dasharray="15.2 6.3" stroke-dashoffset="21.4" opacity="0.65"/><path class="ridge" d="M108.8 137.6 L108.9 138.7 L108.9 139.8 L108.7 140.9 L108.4 142.0 L108.0 143.0 L107.5 143.9 L106.9 144.7 L106.2 145.4 L105.4 145.9 L104.7 146.6 L104.1 147.2 L103.3 147.8 L102.5 148.2 L101.7 148.3 L100.8 148.4 L100.0 148.4 L99.2 148.4 L98.3 148.3 L97.5 148.0 L96.7 147.6 L95.9 147.2 L95.1 146.9 L94.3 146.4 L93.5 145.8 L92.9 145.0 L92.5 143.9 L92.1 142.9 L91.8 141.9 L91.6 140.8 L91.4 139.7 L91.4 138.6 L91.5 137.6 L91.5 136.5 L91.5 135.4 L91.6 134.3 L91.9 133.3 L92.4 132.4 L93.0 131.6 L93.5 130.8 L94.0 129.9 L94.5 129.1 L95.2 128.3 L95.9 127.7 L96.6 127.1 L97.4 126.6 L98.2 126.1 L99.1 125.9 L100.0 126.0 L100.9 126.3 L101.7 126.7 L102.5 127.1 L103.3 127.4 L104.1 127.8 L104.8 128.4 L105.4 129.1 L106.1 129.9 L106.7 130.6 L107.2 131.4 L107.6 132.4 L107.9 133.4 L108.1 134.4 L108.3 135.5 L108.5 136.5 L108.8 137.6 Z" stroke="#5cff9f" stroke-width="1.76" stroke-dasharray="10.2 4.0" stroke-dashoffset="1.1" opacity="0.65"/><path class="ridge" d="M111.6 137.1 L111.6 138.6 L111.5 140.1 L111.3 141.7 L111.1 143.2 L110.6 144.6 L109.9 145.9 L109.0 146.9 L108.0 147.7 L107.1 148.5 L106.2 149.4 L105.3 150.2 L104.3 150.9 L103.3 151.4 L102.2 151.7 L101.1 152.0 L100.0 152.3 L98.9 152.3 L97.8 152.0 L96.7 151.5 L95.7 150.9 L94.6 150.4 L93.5 149.9 L92.5 149.3 L91.5 148.3 L90.8 147.2 L90.1 145.8 L89.6 144.5 L89.1 143.1 L88.9 141.6 L88.9 140.0 L89.0 138.6 L89.0 137.1 L89.0 135.7 L88.9 134.2 L89.1 132.7 L89.5 131.3 L90.0 130.0 L90.6 128.8 L91.2 127.6 L91.9 126.4 L92.7 125.4 L93.6 124.5 L94.6 123.7 L95.6 122.9 L96.6 122.1 L97.6 121.4 L98.8 121.2 L100.0 121.3 L101.1 121.7 L102.2 122.2 L103.3 122.7 L104.3 123.3 L105.3 124.0 L106.2 124.9 L107.0 125.8 L107.9 126.6 L108.8 127.5 L109.6 128.6 L110.1 129.9 L110.5 131.4 L110.7 132.8 L111.1 134.2 L111.4 135.6 L111.6 137.1 Z" stroke="#3dff8e" stroke-width="1.82" stroke-dasharray="9.0 4.9" stroke-dashoffset="5.7" opacity="0.65"/><path class="ridge" d="M114.4 136.7 L114.3 138.6 L114.1 140.5 L114.0 142.4 L113.7 144.4 L113.1 146.2 L112.2 147.7 L111.1 149.0 L109.9 150.1 L108.8 151.2 L107.7 152.3 L106.5 153.2 L105.2 153.8 L104.0 154.4 L102.7 155.1 L101.4 155.8 L100.0 156.2 L98.6 156.2 L97.2 155.8 L95.9 155.1 L94.6 154.4 L93.3 153.8 L92.0 153.0 L90.7 152.0 L89.7 150.7 L88.7 149.2 L87.8 147.7 L87.0 146.1 L86.5 144.3 L86.3 142.3 L86.4 140.4 L86.5 138.5 L86.4 136.7 L86.4 134.8 L86.4 133.0 L86.6 131.2 L87.1 129.4 L87.6 127.6 L88.1 125.9 L88.9 124.2 L89.8 122.8 L90.9 121.6 L92.1 120.7 L93.3 119.7 L94.5 118.6 L95.7 117.6 L97.1 116.9 L98.6 116.7 L100.0 116.9 L101.4 117.2 L102.8 117.6 L104.1 118.2 L105.3 119.2 L106.4 120.3 L107.5 121.4 L108.6 122.4 L109.8 123.3 L110.9 124.5 L111.9 125.9 L112.6 127.5 L113.1 129.3 L113.6 131.1 L114.1 132.9 L114.3 134.7 L114.4 136.7 Z" stroke="#46ff96" stroke-width="1.87" stroke-dasharray="14.3 6.4" stroke-dashoffset="4.1" opacity="0.66"/><path class="ridge" d="M117.1 136.2 L116.9 138.5 L116.7 140.8 L116.6 143.2 L116.2 145.5 L115.4 147.6 L114.3 149.4 L113.1 151.1 L111.9 152.6 L110.6 154.0 L109.2 155.2 L107.7 156.1 L106.2 156.8 L104.7 157.6 L103.2 158.6 L101.7 159.6 L100.0 160.1 L98.3 160.1 L96.6 159.6 L95.0 158.9 L93.4 158.2 L91.8 157.3 L90.4 156.1 L89.1 154.6 L87.9 152.9 L86.7 151.3 L85.6 149.6 L84.6 147.6 L84.0 145.4 L83.8 143.0 L83.8 140.7 L83.8 138.4 L83.7 136.2 L83.7 134.0 L83.9 131.8 L84.3 129.6 L84.7 127.4 L85.1 125.2 L85.6 122.9 L86.5 120.9 L87.7 119.2 L89.1 117.8 L90.5 116.6 L92.0 115.4 L93.4 114.2 L95.0 113.3 L96.6 112.7 L98.3 112.5 L100.0 112.5 L101.7 112.6 L103.3 113.0 L104.9 113.8 L106.3 115.1 L107.6 116.5 L108.9 117.8 L110.3 118.9 L111.7 120.0 L113.0 121.5 L114.1 123.2 L115.0 125.1 L115.9 127.1 L116.6 129.2 L117.1 131.5 L117.3 133.9 L117.1 136.2 Z" stroke="#3dff8e" stroke-width="1.92" stroke-dasharray="13.9 4.5" stroke-dashoffset="3.6" opacity="0.79"/><path class="ridge" d="M119.9 135.8 L119.6 138.5 L119.4 141.2 L119.1 143.9 L118.4 146.4 L117.4 148.8 L116.3 151.0 L115.2 153.2 L113.9 155.2 L112.4 156.9 L110.7 158.1 L108.9 159.0 L107.1 159.9 L105.5 161.0 L103.8 162.3 L101.9 163.3 L100.0 163.8 L98.0 163.8 L96.1 163.5 L94.1 163.0 L92.2 162.2 L90.4 160.8 L88.9 159.0 L87.5 157.0 L86.2 155.1 L84.7 153.3 L83.4 151.3 L82.3 149.0 L81.7 146.4 L81.4 143.7 L81.1 141.0 L80.9 138.4 L80.9 135.8 L81.1 133.2 L81.5 130.6 L81.9 128.1 L82.2 125.4 L82.5 122.7 L83.1 120.0 L84.2 117.6 L85.6 115.6 L87.2 114.0 L88.8 112.4 L90.5 111.0 L92.3 109.9 L94.2 109.2 L96.2 108.8 L98.1 108.5 L100.0 108.2 L102.0 108.0 L103.9 108.5 L105.7 109.6 L107.3 111.1 L108.9 112.5 L110.5 113.9 L112.1 115.2 L113.6 116.8 L115.0 118.6 L116.3 120.6 L117.5 122.7 L118.8 124.9 L119.7 127.4 L120.2 130.2 L120.2 133.0 L119.9 135.8 Z" stroke="#8dffbc" stroke-width="1.97" stroke-dasharray="14.5 4.2" stroke-dashoffset="10.8" opacity="0.94"/><path class="ridge" d="M122.8 135.3 L122.6 138.5 L122.1 141.5 L121.4 144.5 L120.5 147.3 L119.4 149.9 L118.3 152.6 L117.2 155.3 L115.9 157.7 L114.2 159.7 L112.2 161.1 L110.2 162.2 L108.3 163.4 L106.3 164.8 L104.3 166.0 L102.2 166.9 L100.0 167.3 L97.8 167.4 L95.5 167.5 L93.2 167.1 L91.0 166.1 L89.1 164.2 L87.4 161.9 L85.9 159.6 L84.3 157.5 L82.8 155.3 L81.4 152.9 L80.3 150.2 L79.6 147.3 L78.9 144.4 L78.3 141.4 L77.9 138.4 L77.9 135.3 L78.3 132.3 L78.9 129.4 L79.2 126.4 L79.5 123.4 L79.9 120.2 L80.7 117.2 L82.0 114.5 L83.6 112.2 L85.3 110.0 L87.1 108.1 L89.1 106.6 L91.3 105.7 L93.5 105.3 L95.7 105.0 L97.8 104.4 L100.0 103.9 L102.2 103.8 L104.4 104.3 L106.4 105.5 L108.4 106.8 L110.3 108.2 L112.2 109.6 L113.9 111.4 L115.5 113.5 L117.0 115.7 L118.5 117.9 L120.1 120.2 L121.6 122.7 L122.6 125.7 L123.0 128.9 L123.0 132.1 L122.8 135.3 Z" stroke="#8dffbc" stroke-width="2.02" stroke-dasharray="15.1 6.3" stroke-dashoffset="11.6" opacity="0.62"/><path class="ridge" d="M125.8 134.9 L125.5 138.5 L124.8 141.9 L123.7 145.1 L122.5 148.1 L121.4 151.1 L120.4 154.3 L119.3 157.4 L117.8 160.1 L115.8 162.3 L113.7 164.1 L111.6 165.8 L109.5 167.4 L107.3 168.8 L104.9 169.8 L102.5 170.3 L100.0 170.7 L97.5 171.2 L94.9 171.4 L92.3 171.0 L89.9 169.6 L87.8 167.4 L85.9 164.9 L84.1 162.4 L82.4 159.9 L80.8 157.2 L79.6 154.3 L78.5 151.2 L77.4 148.2 L76.3 145.1 L75.4 141.8 L74.9 138.4 L75.0 134.9 L75.5 131.5 L76.0 128.1 L76.3 124.7 L76.7 121.2 L77.5 117.8 L78.6 114.6 L80.0 111.6 L81.6 108.7 L83.3 106.0 L85.4 103.8 L87.7 102.3 L90.3 101.7 L92.8 101.3 L95.2 100.9 L97.6 100.2 L100.0 99.8 L102.4 99.8 L104.8 100.4 L107.2 101.4 L109.5 102.3 L111.8 103.6 L113.9 105.3 L115.8 107.6 L117.4 110.1 L119.1 112.7 L120.9 115.1 L122.7 117.7 L124.2 120.6 L125.2 124.0 L125.7 127.6 L125.8 131.3 L125.8 134.9 Z" stroke="#8dffbc" stroke-width="2.06" stroke-dasharray="9.0 3.7" stroke-dashoffset="0.7" opacity="0.78"/><path class="ridge" d="M128.8 134.4 L128.4 138.4 L127.3 142.2 L125.9 145.7 L124.6 149.0 L123.6 152.4 L122.5 155.9 L121.2 159.3 L119.5 162.2 L117.5 164.8 L115.4 167.3 L113.2 169.7 L110.8 171.7 L108.2 172.9 L105.4 173.5 L102.7 173.9 L100.0 174.4 L97.2 175.0 L94.3 175.1 L91.5 174.4 L88.9 172.7 L86.5 170.4 L84.3 168.0 L82.2 165.4 L80.4 162.4 L79.0 159.1 L77.8 155.7 L76.6 152.3 L75.2 149.1 L73.7 145.8 L72.6 142.2 L72.1 138.4 L72.1 134.4 L72.4 130.6 L72.7 126.7 L73.2 122.8 L73.9 119.0 L75.1 115.4 L76.6 112.1 L78.0 108.7 L79.6 105.3 L81.5 102.2 L83.8 99.8 L86.5 98.4 L89.3 97.7 L92.1 97.1 L94.7 96.5 L97.3 95.9 L100.0 95.8 L102.6 96.1 L105.3 96.6 L107.9 97.1 L110.7 97.7 L113.3 98.9 L115.7 100.9 L117.7 103.7 L119.5 106.5 L121.4 109.3 L123.4 112.1 L125.2 115.2 L126.6 118.7 L127.5 122.5 L128.2 126.4 L128.7 130.4 L128.8 134.4 Z" stroke="#8dffbc" stroke-width="2.10" stroke-dasharray="15.9 5.1" stroke-dashoffset="2.4" opacity="0.60"/><path class="ridge" d="M131.6 134.0 L131.0 138.4 L129.8 142.5 L128.4 146.3 L127.1 150.1 L126.0 153.9 L124.6 157.6 L123.0 161.0 L121.1 164.3 L119.1 167.5 L117.1 170.7 L114.8 173.7 L112.1 175.8 L109.1 176.9 L106.0 177.4 L103.0 177.8 L100.0 178.3 L96.9 178.7 L93.8 178.4 L90.9 177.2 L88.0 175.4 L85.3 173.4 L82.7 171.1 L80.4 168.3 L78.5 164.8 L77.1 161.0 L75.8 157.2 L74.4 153.6 L72.7 150.2 L71.2 146.6 L70.0 142.5 L69.5 138.3 L69.2 134.0 L69.1 129.6 L69.3 125.2 L69.9 120.9 L71.2 116.9 L72.8 113.2 L74.5 109.5 L76.0 105.7 L77.7 102.0 L79.8 98.7 L82.5 96.3 L85.4 94.7 L88.3 93.5 L91.2 92.5 L94.1 91.8 L97.1 91.6 L100.0 91.9 L102.9 92.4 L105.7 92.6 L108.7 92.6 L111.8 93.0 L114.7 94.4 L117.3 96.8 L119.6 99.6 L121.9 102.6 L124.0 105.7 L126.0 109.1 L127.5 112.9 L128.7 116.9 L129.7 121.1 L130.7 125.3 L131.4 129.6 L131.6 134.0 Z" stroke="#8dffbc" stroke-width="2.13" stroke-dasharray="14.6 6.0" stroke-dashoffset="6.1" opacity="0.62"/><path class="ridge" d="M134.0 133.6 L133.3 138.3 L132.3 142.8 L131.1 147.1 L129.9 151.4 L128.5 155.5 L126.7 159.3 L124.8 162.8 L122.8 166.4 L120.9 170.3 L118.9 174.2 L116.3 177.5 L113.3 179.7 L110.0 180.9 L106.6 181.6 L103.3 182.2 L100.0 182.5 L96.7 182.2 L93.4 181.2 L90.3 179.7 L87.2 178.1 L84.1 176.4 L81.2 174.2 L78.7 171.0 L76.7 167.1 L75.1 162.9 L73.6 159.0 L71.8 155.2 L70.1 151.4 L68.7 147.2 L67.7 142.8 L66.9 138.3 L66.1 133.6 L65.7 128.7 L65.8 123.8 L66.9 119.1 L68.5 114.8 L70.4 110.8 L72.2 106.8 L73.9 102.7 L76.0 98.9 L78.5 95.8 L81.3 93.3 L84.3 91.2 L87.3 89.3 L90.4 87.7 L93.6 87.0 L96.8 87.2 L100.0 87.8 L103.1 88.2 L106.3 88.1 L109.6 88.0 L112.9 88.7 L116.0 90.3 L118.9 92.7 L121.7 95.5 L124.3 98.5 L126.7 102.0 L128.5 106.2 L129.7 110.7 L130.8 115.2 L131.9 119.6 L133.1 124.1 L133.9 128.7 L134.0 133.6 Z" stroke="#8dffbc" stroke-width="2.16" stroke-dasharray="15.4 6.0" stroke-dashoffset="15.4" opacity="0.75"/><path class="ridge" d="M136.0 133.1 L135.5 138.2 L134.9 143.1 L134.1 148.1 L132.9 152.8 L131.1 157.1 L128.9 161.0 L126.8 164.8 L124.8 168.9 L122.8 173.3 L120.5 177.5 L117.6 180.8 L114.3 183.1 L110.8 184.7 L107.3 186.0 L103.7 186.7 L100.0 186.6 L96.4 185.5 L93.0 183.8 L89.7 182.2 L86.3 180.8 L82.9 179.2 L79.8 176.8 L77.1 173.4 L74.9 169.3 L72.9 165.2 L70.9 161.2 L69.0 157.0 L67.4 152.6 L66.3 147.9 L65.3 143.1 L64.1 138.2 L63.0 133.1 L62.4 127.8 L62.7 122.4 L64.0 117.3 L65.9 112.7 L67.8 108.2 L69.7 103.9 L71.9 99.8 L74.4 96.2 L77.3 93.2 L80.2 90.4 L83.1 87.5 L86.2 84.9 L89.5 83.1 L93.0 82.5 L96.6 82.8 L100.0 83.2 L103.4 83.3 L106.9 83.2 L110.4 83.5 L113.9 84.7 L117.3 86.5 L120.6 88.7 L123.8 91.2 L126.8 94.4 L129.2 98.5 L130.8 103.4 L132.0 108.4 L133.1 113.3 L134.3 118.1 L135.4 122.9 L136.1 128.0 L136.0 133.1 Z" stroke="#5cff9f" stroke-width="2.18" stroke-dasharray="15.3 4.3" stroke-dashoffset="11.0" opacity="0.82"/><path class="ridge" d="M137.8 132.7 L137.8 138.1 L137.7 143.5 L137.1 149.0 L135.8 154.1 L133.7 158.8 L131.4 163.0 L129.1 167.3 L127.1 171.9 L124.8 176.4 L122.0 180.4 L118.8 183.7 L115.3 186.3 L111.7 188.6 L107.9 190.4 L104.0 191.1 L100.0 190.4 L96.2 188.6 L92.6 186.6 L89.0 185.0 L85.4 183.6 L81.9 181.8 L78.6 179.0 L75.7 175.5 L73.1 171.7 L70.4 167.8 L68.0 163.6 L66.1 158.9 L64.7 153.8 L63.7 148.6 L62.6 143.5 L61.2 138.2 L60.0 132.7 L59.5 126.9 L60.1 121.2 L61.4 115.7 L63.1 110.5 L65.0 105.5 L67.2 100.9 L70.0 97.0 L73.1 93.6 L76.1 90.6 L79.1 87.3 L82.0 83.8 L85.2 80.8 L88.7 78.9 L92.5 78.1 L96.3 78.0 L100.0 77.8 L103.7 77.7 L107.5 78.0 L111.2 79.1 L114.8 80.8 L118.5 82.6 L122.2 84.6 L125.8 87.0 L129.0 90.6 L131.4 95.3 L133.1 100.7 L134.4 106.1 L135.6 111.3 L136.8 116.5 L137.6 121.8 L137.9 127.3 L137.8 132.7 Z" stroke="#46ff96" stroke-width="2.19" stroke-dasharray="14.5 6.3" stroke-dashoffset="8.7" opacity="0.88"/><path class="ridge" d="M139.8 132.2 L140.2 138.0 L140.4 143.9 L139.9 149.8 L138.5 155.4 L136.4 160.5 L134.1 165.3 L131.9 170.3 L129.5 175.1 L126.7 179.4 L123.4 183.0 L119.9 186.3 L116.3 189.5 L112.6 192.4 L108.5 194.5 L104.2 194.9 L100.0 193.7 L96.0 191.8 L92.1 190.0 L88.3 188.4 L84.5 186.5 L80.9 184.0 L77.6 180.9 L74.3 177.6 L71.0 174.3 L67.8 170.6 L65.1 166.1 L63.2 160.8 L61.9 155.1 L60.8 149.5 L59.5 143.9 L58.1 138.2 L57.2 132.2 L57.2 126.1 L57.8 120.0 L58.9 114.1 L60.3 108.3 L62.2 102.9 L64.8 98.1 L68.1 94.3 L71.6 91.0 L74.8 87.6 L77.8 83.9 L80.8 80.2 L84.3 77.1 L88.1 75.1 L92.0 73.8 L96.0 72.7 L100.0 71.9 L104.1 71.8 L108.1 72.8 L112.0 74.7 L115.8 76.7 L119.8 78.6 L123.8 80.5 L127.6 83.3 L130.9 87.4 L133.3 92.5 L135.3 98.0 L137.0 103.5 L138.4 109.1 L139.3 114.9 L139.6 120.8 L139.7 126.6 L139.8 132.2 Z" stroke="#3dff8e" stroke-width="2.20" stroke-dasharray="12.6 5.6" stroke-dashoffset="15.8" opacity="0.72"/><path class="ridge" d="M142.2 131.8 L142.8 137.9 L143.1 144.2 L142.4 150.5 L141.0 156.5 L139.2 162.3 L137.3 168.0 L134.9 173.5 L132.0 178.3 L128.5 182.2 L124.7 185.6 L121.0 189.0 L117.3 192.6 L113.4 195.8 L109.0 197.7 L104.5 197.9 L100.0 196.9 L95.7 195.4 L91.5 193.9 L87.4 192.0 L83.6 189.4 L80.0 186.2 L76.5 183.0 L72.8 180.0 L68.9 177.0 L65.3 173.2 L62.4 168.3 L60.4 162.6 L58.9 156.6 L57.4 150.6 L56.0 144.5 L55.0 138.2 L54.8 131.8 L55.1 125.3 L55.7 119.0 L56.4 112.5 L57.6 106.2 L59.7 100.4 L62.7 95.6 L66.3 91.6 L69.8 87.9 L73.1 84.1 L76.3 80.1 L79.7 76.6 L83.5 73.8 L87.4 71.4 L91.4 69.2 L95.6 67.1 L100.0 65.8 L104.4 66.1 L108.8 67.7 L112.9 70.0 L117.0 72.2 L121.2 74.2 L125.3 76.7 L129.1 80.2 L132.3 84.8 L135.0 89.9 L137.5 95.3 L139.7 100.9 L141.1 107.0 L141.7 113.4 L141.7 119.7 L141.8 125.8 L142.2 131.8 Z" stroke="#5cff9f" stroke-width="2.20" stroke-dasharray="13.4 3.8" stroke-dashoffset="11.2" opacity="0.85"/><path class="ridge" d="M145.1 131.3 L145.6 137.9 L145.4 144.5 L144.7 151.1 L143.6 157.6 L142.3 164.3 L140.5 170.7 L137.8 176.6 L134.3 181.3 L130.2 185.0 L126.2 188.5 L122.3 192.1 L118.3 195.8 L114.0 198.6 L109.4 200.0 L104.7 200.3 L100.0 200.0 L95.4 199.4 L90.9 198.1 L86.6 195.7 L82.7 192.3 L79.0 188.7 L75.1 185.6 L71.0 182.8 L66.8 179.7 L63.1 175.5 L60.1 170.2 L57.7 164.3 L55.6 158.2 L53.7 151.8 L52.5 145.1 L52.2 138.2 L52.6 131.3 L53.1 124.6 L53.5 117.9 L54.1 111.0 L55.3 104.4 L57.7 98.4 L60.9 93.2 L64.3 88.7 L67.7 84.3 L71.1 80.0 L74.7 76.2 L78.7 73.1 L82.7 70.4 L86.7 67.5 L90.8 64.2 L95.3 61.5 L100.0 60.2 L104.8 60.8 L109.4 62.6 L113.8 64.9 L118.3 67.1 L122.6 69.7 L126.6 73.2 L130.2 77.6 L133.5 82.5 L136.7 87.4 L139.7 92.6 L142.2 98.5 L143.6 105.0 L144.1 111.8 L144.2 118.5 L144.5 124.9 L145.1 131.3 Z" stroke="#3dff8e" stroke-width="2.19" stroke-dasharray="14.9 4.4" stroke-dashoffset="9.5" opacity="0.71"/><path class="ridge" d="M148.3 130.9 L148.3 137.8 L147.7 144.7 L147.0 151.7 L146.3 158.9 L145.3 166.2 L143.4 173.3 L140.4 179.3 L136.4 184.0 L132.1 188.0 L127.9 191.8 L123.7 195.5 L119.2 198.7 L114.5 200.7 L109.7 201.8 L104.8 202.6 L100.0 203.3 L95.1 203.4 L90.3 202.1 L85.8 199.2 L81.7 195.5 L77.6 192.0 L73.4 189.0 L69.0 186.0 L64.8 182.2 L61.1 177.4 L57.9 172.0 L54.9 166.1 L52.1 159.8 L50.1 153.0 L49.3 145.6 L49.5 138.1 L50.3 130.9 L50.8 123.8 L51.2 116.7 L52.0 109.6 L53.6 102.8 L56.1 96.6 L59.0 90.9 L62.1 85.5 L65.4 80.3 L69.0 75.8 L73.2 72.3 L77.5 69.4 L81.7 66.5 L85.9 62.9 L90.2 59.2 L95.0 56.4 L100.0 55.4 L105.1 56.0 L110.0 57.4 L114.9 59.3 L119.6 61.8 L124.0 65.4 L127.8 70.1 L131.3 75.2 L134.8 80.1 L138.4 84.9 L141.8 90.1 L144.3 96.3 L145.8 103.2 L146.5 110.3 L147.1 117.2 L147.8 124.0 L148.3 130.9 Z" stroke="#46ff96" stroke-width="2.18" stroke-dasharray="10.1 3.8" stroke-dashoffset="1.6" opacity="0.67"/><path class="ridge" d="M151.7 130.4 L151.1 137.8 L150.2 145.0 L149.6 152.4 L149.1 160.2 L148.1 168.0 L145.9 175.3 L142.5 181.4 L138.4 186.6 L134.2 191.3 L129.7 195.5 L125.0 199.0 L120.0 201.2 L114.9 202.5 L110.0 203.6 L105.0 205.2 L100.0 206.6 L94.8 207.0 L89.8 205.5 L85.0 202.6 L80.5 199.3 L76.0 196.2 L71.4 193.0 L67.0 189.2 L63.0 184.5 L59.3 179.2 L55.7 173.7 L52.0 167.9 L48.9 161.4 L46.9 154.0 L46.4 146.0 L46.9 138.1 L47.6 130.4 L48.2 123.0 L48.9 115.6 L50.2 108.4 L52.3 101.5 L54.7 95.0 L57.1 88.5 L59.7 82.1 L63.0 76.3 L67.0 71.6 L71.5 68.2 L76.1 65.1 L80.5 61.6 L84.9 57.8 L89.6 54.3 L94.7 52.1 L100.0 51.3 L105.3 51.4 L110.7 52.0 L115.9 53.6 L120.9 56.8 L125.2 61.5 L129.0 67.1 L132.5 72.5 L136.3 77.4 L140.1 82.3 L143.5 88.0 L146.0 94.5 L147.8 101.5 L149.3 108.6 L150.6 115.7 L151.5 123.0 L151.7 130.4 Z" stroke="#2fe07f" stroke-width="2.16" stroke-dasharray="12.5 5.2" stroke-dashoffset="13.2" opacity="0.60"/><path class="ridge" d="M155.0 130.0 L154.1 137.8 L153.3 145.5 L152.7 153.4 L152.0 161.5 L150.4 169.5 L147.8 176.7 L144.3 183.2 L140.4 189.2 L136.3 194.7 L131.6 199.1 L126.3 202.1 L120.8 203.6 L115.5 204.6 L110.3 206.1 L105.3 208.1 L100.0 209.7 L94.6 209.9 L89.3 208.5 L84.2 206.3 L79.1 203.9 L74.1 201.0 L69.3 197.3 L65.0 192.4 L61.2 186.8 L57.4 181.2 L53.3 175.6 L49.4 169.6 L46.2 162.6 L44.5 154.6 L44.0 146.3 L44.2 138.1 L44.5 130.0 L45.2 122.1 L46.6 114.4 L48.7 107.2 L51.0 100.3 L53.0 93.2 L55.0 86.0 L57.4 78.8 L60.8 72.6 L65.1 67.7 L69.8 63.7 L74.4 59.9 L79.0 56.0 L83.9 52.3 L89.1 49.7 L94.5 48.3 L100.0 47.4 L105.6 46.8 L111.3 46.9 L116.9 48.6 L121.9 52.5 L126.3 57.9 L130.3 63.7 L134.1 69.1 L138.1 74.3 L141.7 79.8 L144.9 86.1 L147.5 92.9 L149.9 99.7 L152.3 106.8 L154.3 114.2 L155.2 122.0 L155.0 130.0 Z" stroke="#8dffbc" stroke-width="2.13" stroke-dasharray="13.0 5.4" stroke-dashoffset="6.1" opacity="0.85"/><path class="ridge" d="M158.3 129.6 L157.6 137.9 L156.9 146.2 L156.2 154.5 L154.7 162.8 L152.3 170.5 L149.3 177.8 L146.0 184.8 L142.4 191.7 L138.2 197.8 L133.1 202.2 L127.4 204.8 L121.6 206.1 L116.1 207.5 L110.8 209.4 L105.5 211.4 L100.0 212.4 L94.4 212.3 L88.9 211.4 L83.3 210.4 L77.6 208.8 L72.1 206.0 L67.2 201.4 L63.0 195.6 L59.1 189.4 L55.1 183.6 L50.9 177.7 L47.1 171.0 L44.3 163.4 L42.7 155.0 L41.8 146.5 L41.3 138.0 L41.3 129.6 L42.3 121.2 L44.4 113.4 L47.0 106.0 L49.2 98.7 L51.0 91.1 L52.8 83.3 L55.3 75.8 L58.9 69.3 L63.2 63.8 L67.8 58.8 L72.5 54.0 L77.5 49.9 L82.9 47.0 L88.6 45.5 L94.3 44.5 L100.0 43.5 L105.9 42.4 L111.8 42.4 L117.6 44.6 L122.8 48.9 L127.4 54.3 L131.8 59.8 L136.0 65.2 L139.9 71.0 L143.3 77.5 L146.2 84.3 L149.1 91.1 L152.3 97.8 L155.4 104.9 L157.7 112.7 L158.6 121.1 L158.3 129.6 Z" stroke="#3dff8e" stroke-width="2.10" stroke-dasharray="13.2 6.0" stroke-dashoffset="15.1" opacity="0.95"/><path class="ridge" d="M161.7 129.1 L161.6 138.0 L161.0 146.9 L159.6 155.6 L157.1 163.8 L154.0 171.4 L150.8 178.9 L147.6 186.5 L144.1 193.9 L139.7 200.1 L134.3 204.5 L128.5 207.3 L122.7 209.3 L117.0 211.5 L111.4 213.5 L105.7 214.7 L100.0 214.9 L94.3 214.7 L88.4 214.8 L82.3 214.8 L76.1 213.6 L70.4 210.4 L65.4 205.2 L60.9 198.9 L56.7 192.6 L52.4 186.4 L48.5 179.6 L45.3 172.0 L42.9 163.8 L41.1 155.3 L39.5 146.8 L38.4 138.0 L38.3 129.1 L39.8 120.4 L42.2 112.2 L44.7 104.5 L46.7 96.7 L48.5 88.7 L50.6 80.7 L53.6 73.2 L57.2 66.4 L61.3 59.9 L65.6 53.6 L70.4 48.0 L76.0 44.0 L82.0 42.0 L88.1 41.1 L94.0 40.3 L100.0 39.1 L106.1 38.3 L112.2 39.0 L118.1 41.8 L123.5 45.9 L128.7 50.5 L133.6 55.4 L138.1 61.1 L141.8 67.8 L144.9 75.1 L147.8 82.2 L151.2 88.9 L155.0 95.7 L158.4 103.1 L160.7 111.4 L161.6 120.2 L161.7 129.1 Z" stroke="#8dffbc" stroke-width="2.06" stroke-dasharray="13.4 6.5" stroke-dashoffset="6.5" opacity="0.84"/><path class="ridge" d="M165.3 128.7 L165.7 138.2 L164.9 147.6 L162.7 156.6 L159.3 164.8 L155.8 172.5 L152.5 180.2 L149.4 188.2 L145.6 195.6 L140.8 201.6 L135.3 206.2 L129.6 209.9 L123.9 213.2 L118.1 216.1 L112.1 217.8 L106.0 218.1 L100.0 217.8 L94.0 218.0 L87.8 218.7 L81.3 219.1 L74.9 217.7 L68.9 214.0 L63.6 208.7 L58.7 202.6 L54.0 196.3 L49.7 189.3 L46.3 181.4 L43.8 172.8 L41.7 164.1 L39.5 155.6 L37.3 147.0 L35.9 137.9 L36.0 128.7 L37.5 119.6 L39.6 111.0 L41.7 102.7 L43.5 94.3 L45.7 86.0 L48.5 78.2 L51.9 70.7 L55.5 63.3 L59.2 55.7 L63.4 48.3 L68.6 42.4 L74.7 38.8 L81.1 37.2 L87.5 36.3 L93.7 35.3 L100.0 34.5 L106.3 34.8 L112.5 36.6 L118.4 39.5 L124.2 42.8 L129.9 46.4 L135.3 51.0 L140.0 57.1 L143.7 64.5 L146.8 72.2 L150.2 79.4 L154.0 86.3 L157.8 93.5 L161.0 101.5 L163.1 110.2 L164.4 119.3 L165.3 128.7 Z" stroke="#2fe07f" stroke-width="2.02" stroke-dasharray="15.0 4.6" stroke-dashoffset="16.6" opacity="0.64"/><path class="ridge" d="M168.9 128.2 L169.5 138.3 L168.3 148.2 L165.4 157.4 L161.7 165.8 L158.1 173.8 L154.7 181.9 L151.0 189.7 L146.6 196.7 L141.5 202.5 L136.2 207.8 L130.8 212.9 L125.2 217.5 L119.1 220.8 L112.7 222.0 L106.3 221.9 L100.0 221.7 L93.7 222.3 L87.1 223.2 L80.4 223.0 L73.9 220.8 L67.7 216.9 L61.9 212.0 L56.3 206.5 L51.2 199.9 L47.2 191.9 L44.4 182.8 L42.3 173.6 L40.1 164.7 L37.6 156.0 L35.3 147.1 L34.0 137.8 L34.1 128.2 L35.2 118.8 L36.5 109.7 L38.0 100.6 L40.0 91.7 L42.9 83.3 L46.4 75.6 L50.0 68.0 L53.5 59.8 L57.1 51.4 L61.6 43.7 L67.2 38.0 L73.6 34.4 L80.2 32.4 L86.8 30.8 L93.4 29.9 L100.0 30.1 L106.5 31.8 L112.7 34.5 L118.8 37.2 L125.0 39.6 L131.2 42.5 L136.9 47.1 L141.7 53.6 L145.7 61.1 L149.4 68.7 L153.3 75.9 L157.2 83.3 L160.6 91.3 L163.2 100.0 L165.3 109.1 L167.3 118.5 L168.9 128.2 Z" stroke="#8dffbc" stroke-width="1.97" stroke-dasharray="12.9 6.1" stroke-dashoffset="15.6" opacity="0.82"/><path class="ridge" d="M172.1 127.8 L172.4 138.3 L170.8 148.5 L167.8 158.0 L164.3 167.0 L160.8 175.6 L157.0 183.8 L152.4 191.1 L147.4 197.5 L142.2 203.4 L137.2 209.7 L132.1 216.1 L126.4 221.6 L120.0 224.9 L113.3 226.2 L106.6 226.5 L100.0 227.0 L93.3 227.7 L86.5 227.7 L79.7 226.2 L73.1 223.2 L66.7 219.6 L60.2 215.4 L54.1 210.1 L48.9 203.0 L45.1 194.1 L42.5 184.2 L40.4 174.7 L38.0 165.6 L35.5 156.6 L33.6 147.2 L32.7 137.5 L32.6 127.8 L32.7 118.0 L33.0 108.2 L34.1 98.4 L36.4 89.0 L40.0 80.6 L43.9 72.7 L47.6 64.6 L51.1 55.9 L55.1 47.4 L60.2 40.1 L66.1 34.6 L72.6 30.6 L79.3 27.4 L86.1 25.1 L93.1 24.5 L100.0 26.0 L106.6 29.0 L113.0 32.0 L119.3 34.2 L125.8 36.1 L132.2 39.0 L138.1 43.9 L143.2 50.3 L147.9 57.3 L152.5 64.4 L156.8 71.9 L160.5 80.2 L163.3 89.2 L165.5 98.6 L167.8 107.9 L170.2 117.6 L172.1 127.8 Z" stroke="#46ff96" stroke-width="1.92" stroke-dasharray="10.2 3.9" stroke-dashoffset="4.2" opacity="0.58"/><path class="ridge" d="M174.6 127.3 L174.4 138.1 L172.7 148.6 L170.2 158.7 L167.3 168.3 L163.7 177.5 L159.2 185.5 L153.8 192.4 L148.3 198.5 L143.3 205.0 L138.5 212.2 L133.4 219.3 L127.4 224.9 L120.8 228.4 L113.9 230.5 L107.0 232.0 L100.0 233.2 L92.9 233.5 L85.9 232.0 L79.0 229.0 L72.3 225.6 L65.5 222.3 L58.6 218.5 L52.3 213.0 L47.1 205.1 L43.4 195.7 L40.5 185.8 L37.9 176.2 L35.3 166.8 L33.3 157.1 L32.1 147.2 L31.5 137.3 L30.8 127.3 L29.9 117.2 L29.4 106.7 L30.4 96.3 L33.2 86.6 L36.9 77.7 L40.9 69.2 L44.6 60.4 L48.6 51.7 L53.5 43.8 L59.1 37.3 L65.3 31.8 L71.7 26.9 L78.4 22.6 L85.5 20.0 L92.8 20.0 L100.0 22.4 L106.8 25.6 L113.4 28.3 L120.0 30.2 L126.7 32.5 L133.1 36.2 L139.1 41.2 L144.8 47.0 L150.5 53.0 L155.9 59.8 L160.5 67.8 L163.8 77.2 L166.1 87.1 L168.2 96.9 L170.7 106.6 L173.2 116.7 L174.6 127.3 Z" stroke="#8dffbc" stroke-width="1.87" stroke-dasharray="15.8 5.7" stroke-dashoffset="0.7" opacity="0.90"/><path class="ridge" d="M176.3 126.9 L175.6 137.9 L174.3 148.7 L172.6 159.3 L170.1 169.7 L166.4 179.1 L161.2 187.1 L155.4 193.8 L149.9 200.4 L144.9 207.5 L140.0 215.1 L134.5 222.0 L128.3 227.5 L121.6 231.6 L114.6 235.1 L107.4 238.1 L100.0 239.7 L92.5 238.9 L85.3 235.9 L78.3 232.1 L71.4 228.6 L64.3 225.2 L57.3 221.0 L51.1 214.6 L46.0 206.4 L41.9 197.1 L38.2 187.7 L34.9 178.1 L32.4 168.1 L31.1 157.7 L30.5 147.3 L29.7 137.1 L28.3 126.9 L26.8 116.3 L26.2 105.3 L27.4 94.5 L30.2 84.3 L33.6 74.6 L37.2 65.1 L41.3 55.9 L46.3 47.7 L52.1 40.8 L58.3 34.9 L64.5 29.1 L70.9 23.3 L77.7 18.4 L85.0 15.9 L92.6 16.3 L100.0 18.6 L107.1 21.2 L114.0 23.3 L120.8 25.7 L127.5 29.1 L133.9 33.6 L140.1 38.4 L146.6 43.2 L153.2 48.6 L159.1 55.4 L163.7 64.2 L166.8 74.3 L169.2 84.7 L171.6 94.9 L174.0 105.2 L175.8 115.9 L176.3 126.9 Z" stroke="#3dff8e" stroke-width="1.82" stroke-dasharray="14.2 3.5" stroke-dashoffset="16.9" opacity="0.60"/><path class="ridge" d="M177.5 126.4 L176.7 137.6 L175.9 148.7 L174.9 159.9 L172.5 170.7 L168.4 180.4 L163.1 188.6 L157.4 195.9 L152.2 203.4 L147.1 211.0 L141.6 218.3 L135.5 224.5 L129.0 229.8 L122.3 235.0 L115.3 240.1 L107.9 244.1 L100.0 245.4 L92.2 243.6 L84.7 239.9 L77.5 235.9 L70.3 232.2 L63.1 228.1 L56.4 222.6 L50.5 215.4 L45.3 207.1 L40.3 198.6 L35.7 189.8 L32.0 180.0 L29.7 169.4 L28.8 158.3 L28.2 147.5 L27.0 137.0 L25.2 126.4 L23.8 115.4 L23.7 104.1 L25.0 92.9 L27.2 82.0 L30.0 71.3 L33.4 60.9 L38.1 51.6 L44.1 44.1 L50.7 38.0 L57.3 32.2 L63.6 26.0 L70.1 19.9 L77.1 15.3 L84.7 13.2 L92.4 13.3 L100.0 14.4 L107.4 15.7 L114.7 17.6 L121.7 20.9 L128.4 25.5 L134.8 30.5 L141.5 34.9 L148.6 39.1 L155.7 44.3 L161.8 51.7 L166.4 61.0 L169.9 71.4 L172.8 82.0 L175.5 92.7 L177.3 103.8 L178.0 115.1 L177.5 126.4 Z" stroke="#3dff8e" stroke-width="1.76" stroke-dasharray="10.5 3.8" stroke-dashoffset="10.8" opacity="0.93"/><path class="ridge" d="M178.8 126.0 L178.1 137.4 L177.8 148.8 L176.7 160.3 L174.2 171.3 L170.0 181.2 L165.1 190.2 L160.1 198.8 L155.1 207.2 L149.5 215.0 L143.3 221.5 L136.6 227.0 L130.0 232.7 L123.2 238.9 L116.0 245.0 L108.2 249.0 L100.0 249.7 L91.9 247.7 L84.0 244.3 L76.4 240.6 L69.0 236.3 L62.1 230.7 L55.8 223.6 L50.1 215.7 L44.4 208.0 L38.6 200.3 L33.4 191.7 L29.4 181.6 L27.2 170.5 L26.0 159.1 L24.8 148.1 L23.2 137.2 L21.7 126.0 L21.1 114.5 L21.6 103.0 L22.7 91.4 L24.2 79.7 L26.4 68.0 L30.0 57.0 L35.5 47.9 L42.2 40.8 L49.2 34.7 L55.9 28.7 L62.5 22.4 L69.4 17.0 L76.8 13.3 L84.5 11.4 L92.3 10.3 L100.0 9.5 L107.8 9.7 L115.4 11.8 L122.6 16.1 L129.4 21.4 L136.1 26.3 L143.3 30.4 L150.8 34.7 L157.8 40.7 L163.8 48.8 L168.7 58.3 L173.0 68.5 L176.7 79.2 L179.3 90.5 L180.3 102.4 L179.9 114.4 L178.8 126.0 Z" stroke="#2fe07f" stroke-width="1.70" stroke-dasharray="12.7 5.0" stroke-dashoffset="13.7" opacity="0.91"/></g></svg>
         <div class="scan"><i></i></div>
-        <div class="prompt"><span>PLACE THUMB</span><span class="promptSub">IDENTITY REQUIRED</span></div>
+        <div class="prompt"><canvas id="thumbPromptCv" width="640" height="220" aria-hidden="true"></canvas></div>
       </div>
       <button type="button" class="key" id="bootNoFeed" hidden>ENTER WITHOUT FEED</button>
     </div>
@@ -6289,7 +6324,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v63-20261229a";
+  var NEWTON_VERSION="v64-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6304,7 +6339,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="6311bdafc36a";
+  var NEWTON_BUILD_REV="99a9329045f7";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -11805,6 +11840,8 @@ bayApply();
      Default: the car always slowly rotates (0.22 rad/s).
      Drag on the canvas orbits manually (azimuth + pitch); on
      release the angle holds 1.6 s, then the turntable resumes —
+     AT THE PITCH THE DRAG LEFT (Steed's ruling, 30 Dec 2026:
+     rotation is azimuth only; the camera is his) —
      unless a view lock is active. FRONT / SIDE / TOP / REAR /
      3/4 FRONT / 3/4 REAR lock the model to that exact
      orthographic pose and stop the rotation, easing there over
@@ -11850,8 +11887,15 @@ bayApply();
   function carViewDragEnd(st){ st.mode="hold"; st.holdT=CAR_HOLD_S; }
   function carViewTick(st,dt){
     if(st.mode==="spin"){
+      /* THE CAMERA IS STEED'S (his ruling, 30 Dec 2026):
+         rotation turns the azimuth ONLY. The pitch he left
+         the car at — dragged down to the side, or the
+         maker's 0.30 the board starts with — is the pitch
+         the turntable keeps, for a full orbit and every one
+         after it. The old line here walked the pitch home
+         to CAR_SPIN_PITCH within a second of any resume;
+         it is gone, and nothing walks the camera home. */
       st.az+=dt*CAR_SPIN_RATE;
-      st.pitch+=(CAR_SPIN_PITCH-st.pitch)*Math.min(1,dt*2.5);
     }else if(st.mode==="ease"&&st.ease){
       var e=st.ease; e.t+=dt/e.dur;
       var k=e.t>=1?1:(e.t*e.t*(3-2*e.t));
@@ -18495,6 +18539,23 @@ bayApply();
     frontScreen.addEventListener("pointerdown",frontTap);
     frontScreen.addEventListener("touchstart",frontTap,{passive:true});
   }
+  /* THE GATE GOES (Steed's ruling, 30 Dec 2026): "there's
+     just no need for it — it duplicates." The TOUCH TO ENTER
+     screen no longer stands between Steed and his board.
+     The frontispiece gets its brief moment — the badge
+     bloom, the stamp — then passes ITSELF at 1.5 s and the
+     ceremony walks on unaided (the feed deadline and the
+     scanner are self-driving too, below). A tap still
+     passes at once, exactly as before. frontPass asks for
+     fullscreen as it always did; with no gesture behind it
+     Android refuses, the refusal is recorded by the
+     standing discipline and never latched, and the board
+     opens regardless. */
+  setTimeout(function(){
+    if(frontGate)return;
+    frontSeqSkip();
+    frontPass();
+  },1500);
   document.addEventListener("keydown",function(e){
     if(!frontGate&&(e.key==="Enter"||e.key===" "))frontTap();
   });
@@ -18575,7 +18636,12 @@ bayApply();
      from LOADING's start with no decrypted snapshot, the
      glass offers ENTER WITHOUT FEED (and keeps waiting —
      a late feed still takes the normal road). */
-  var FEED_ENTRY_WAIT_MS=12000;
+  /* five seconds in the self-driving ceremony (was twelve
+     behind a manual key): long enough for the genuine first
+     snapshot in ordinary conditions, short enough that a
+     dead feed never holds the glass — a late snapshot still
+     restores the session, as item 01 always provided */
+  var FEED_ENTRY_WAIT_MS=5000;
   var bootStage2At=0, bootNoFeedOffered=false;
   function bootStage2(){
     if(bootStage!==1)return;
@@ -18603,10 +18669,17 @@ bayApply();
     if(frontGate&&bootStage===1&&Date.now()-frontGateAt>=2400)bootStage2();
     if(bootStage===2&&!feedSeen&&!feedDegraded&&bootStage2At&&
        Date.now()-bootStage2At>=FEED_ENTRY_WAIT_MS&&!bootNoFeedOffered){
+      /* THE GATE GOES (Steed, 30 Dec 2026): the deadline no
+         longer offers a key and waits on Steed's answer —
+         the session degrades ITSELF and the ceremony walks
+         on; the board opens in its NO FEED state and the
+         honesty lives in the instruments, where the
+         settlement always said it belonged. The ENTER
+         WITHOUT FEED key stands down with the gate. */
       bootNoFeedOffered=true;
-      bootSetLine("FEED NOT ANSWERING — ENTER WITHOUT FEED, OR KEEP WAITING");
-      var bf=$("bootNoFeed"); if(bf)bf.hidden=false;
-      log("FEED ENTRY TIMEOUT — NO SNAPSHOT IN "+(FEED_ENTRY_WAIT_MS/1000)+"S; ENTER WITHOUT FEED OFFERED");
+      bootSetLine("FEED NOT ANSWERING — OPENING WITHOUT IT");
+      feedEnterWithout();
+      log("FEED ENTRY TIMEOUT — NO SNAPSHOT IN "+(FEED_ENTRY_WAIT_MS/1000)+"S; SESSION DEGRADED BY THE BOARD ITSELF");
     }
     if(feedSeen&&bootNoFeedOffered){
       var bf2=$("bootNoFeed"); if(bf2)bf2.hidden=true;
@@ -18616,6 +18689,17 @@ bayApply();
       warm.classList.remove("stage-questions");
       bootSetLine("PLACE THUMB");
       warm.classList.add("stage-print");
+      /* THE GATE GOES (Steed, 30 Dec 2026): the scanner no
+         longer waits on the thumb either — the mark stands
+         for its beat (0.9 s), then the sweep runs itself
+         from the centre of the pad. A real thumb inside
+         that beat still starts the scan at Steed's own
+         touch point; the listener below is untouched and
+         the scan guard refuses a second run. */
+      setTimeout(function(){
+        if(bootStage===3&&!bootConfirmed&&!bootRevealed&&!scanTimer)
+          scanStart({});
+      },900);
     }
   },200);
   /* THE SCANNER'S TERMS (Steed, 25 Dec 22:08, corrected
@@ -18686,6 +18770,31 @@ bayApply();
     thumbPad.addEventListener("touchstart",scanStart,{passive:true});
     thumbPad.addEventListener("pointerdown",scanStart);
   }
+  /* THE DRAWN LETTERING (Touch to Search ruling, 30 Dec
+     2026): PLACE THUMB / IDENTITY REQUIRED are painted on
+     the prompt canvas in the ceremony's own hand — Courier,
+     the token colours read off the root at draw time — so
+     no text node stands under the thumb for Chrome's Touch
+     to Search, or any selection, to take hold of. The
+     words, the pulse and the ceremony are unchanged; only
+     the medium moved, from type to paint. */
+  (function drawThumbPrompt(){
+    var cv=$("thumbPromptCv"); if(!cv)return;
+    var ctx=cv.getContext("2d"); if(!ctx)return;
+    var cs=getComputedStyle(document.documentElement);
+    var soft=(cs.getPropertyValue("--soft")||"").trim()||"#d9ffe9";
+    var dim=(cs.getPropertyValue("--dim")||"").trim()||"#7fcfa2";
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    try{ ctx.letterSpacing="20px"; }catch(e){}
+    ctx.fillStyle=soft;
+    ctx.font="700 62px 'Courier New',Courier,monospace";
+    ctx.fillText("PLACE THUMB",cv.width/2+10,72);
+    try{ ctx.letterSpacing="14px"; }catch(e){}
+    ctx.fillStyle=dim;
+    ctx.font="400 38px 'Courier New',Courier,monospace";
+    ctx.fillText("IDENTITY REQUIRED",cv.width/2+7,156);
+  })();
   var bootNoFeedBtn=$("bootNoFeed");
   if(bootNoFeedBtn)bootNoFeedBtn.addEventListener("click",function(){
     feedEnterWithout();
