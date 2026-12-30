@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v76-20261229a">
+<meta name="newton-version" content="v78-20261230a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -2139,13 +2139,13 @@
 
   /* THE EPISODE SCREEN — the archive's floating window. It
      floats over the board in the brief's own area (its float
-     rect is measured from the data panel at raise time),
-     carries Prime in a frame, and never navigates the board
-     away. Full screen is the window's own state: the window
-     grows to the whole stage and Newton stands throughout.
-     The COLOUR step control drives a saturate() filter on the
-     frame area — the picture and the notice strip alike; the
-     window's own bar is not drained. */
+     rect is measured from the data panel at raise time) and
+     rests at the proven fact, settled on Steed's glass
+     (30 Dec): PRIME BARS THE FRAME. No frame stands in it and
+     no filter hangs on it — the window is the notice's
+     furniture: the fact, the line that the episode stands at
+     Prime, and the deliberate OPEN AT PRIME key beside it.
+     RETURN closes it; the board never navigates. */
   #epWin{position:absolute; z-index:66; display:flex; flex-direction:column;
     background:#020a06; border:1px solid var(--phos);
     box-shadow:0 0 0 1px rgba(2,10,6,.9), 0 2.2cqh 4.5cqh rgba(0,0,0,.65);
@@ -2158,24 +2158,23 @@
   #epWin .epState{font-size:1.02cqw; letter-spacing:.12em; color:var(--dim);
     flex:1 1 auto; min-width:12em}
   #epWin .epKeys{display:flex; align-items:center; gap:.7cqw; flex-wrap:wrap}
-  #epWin .epKeys .epLab{font-size:1.02cqw; letter-spacing:.14em; color:var(--dim)}
   .epKey{display:inline-flex; align-items:center; justify-content:center;
     min-height:7.6cqh; padding:.6cqh 1.1cqw; border:1px solid var(--phos);
     background:rgba(10,44,24,.45); color:var(--white); font:inherit;
     font-size:1.05cqw; letter-spacing:.14em; cursor:pointer;
     text-decoration:none; box-sizing:border-box}
   .epKey:hover,.epKey:focus-visible{background:rgba(10,44,24,.8); outline:none}
-  .epKey.epStep{min-width:5.4cqw; font-size:1.5cqw}
-  #epColourVal{min-width:4.6em; text-align:center; font-size:1.05cqw;
-    letter-spacing:.1em; color:var(--white)}
   #epBody{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;
     background:#000}
-  #epFrame{flex:1 1 auto; width:100%; border:0; background:#000; min-height:0}
-  #epStrip{border-top:1px solid rgba(61,255,142,.4); padding:.9cqh 1cqw;
-    font-size:1.05cqw; line-height:1.6; letter-spacing:.06em; color:var(--soft);
-    display:flex; align-items:center; gap:1cqw; flex-wrap:wrap}
-  #epStrip[hidden]{display:none}
-  #epStrip .epKey{min-height:6.4cqh}
+  #epNotice{flex:1 1 auto; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:1.8cqh;
+    padding:2cqh 2cqw; text-align:center}
+  #epNotice .epNoticeFact{font-size:1.7cqw; letter-spacing:.2em;
+    color:var(--white)}
+  #epNotice .epNoticeSub{font-size:1.05cqw; letter-spacing:.1em;
+    line-height:1.6; color:var(--soft)}
+  #epNotice .epKey{min-height:7.6cqh; font-size:1.15cqw;
+    padding:.8cqh 1.6cqw}
 
   /* operations board inside the centre square */
   .opsTop{flex:none; gap:.8cqw;
@@ -6469,7 +6468,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v76-20261229a";
+  var NEWTON_VERSION="v78-20261230a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6484,7 +6483,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="340eb9e3b7ff";
+  var NEWTON_BUILD_REV="c3820072d7b7";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -12109,9 +12108,9 @@ bayApply();
      own pattern); parked, the full record renders. The footage
      is held at Prime Video — the entry's key raises the
      EPISODE SCREEN, a floating window inside Newton that
-     carries Prime in a frame (Steed's ruling, 30 Dec: the
-     episode screen stays inside Newton; it never navigates
-     the board away). Agents on a mission link
+     states the proven fact (Steed's glass, 30 Dec: Prime
+     bars the frame here) and carries the deliberate OPEN
+     AT PRIME key; the board never navigates itself away. Agents on a mission link
      to their Registry files through openRegistryEntry, the
      board's own file-opening path. One proof entry stands
      filed; the rest of Series 4 + 5 is the follow-on library
@@ -12182,7 +12181,7 @@ bayApply();
     var sBrief=regSection(doc,"THE BRIEF");
     regParas(sBrief,e.brief);
     var sFoot=regSection(doc,"FOOTAGE");
-    var fp=regEl("p",null,"HELD AT PRIME VIDEO — SHOWN ON THE EPISODE SCREEN, HERE IN NEWTON.");
+    var fp=regEl("p",null,"HELD AT PRIME VIDEO — PRIME BARS THE FRAME HERE IN NEWTON. THE EPISODE STANDS AT PRIME.");
     sFoot.appendChild(fp);
     var key=regEl("button","archPrime","OPEN THE EPISODE ▸");
     key.setAttribute("type","button");
@@ -12193,73 +12192,29 @@ bayApply();
   /* ---------- THE EPISODE SCREEN — A FLOATING WINDOW ----------
      Raised by the entry's FOOTAGE key. The window floats over
      the board in the brief's own area — its float rect is
-     measured from the data panel at raise time — and carries
-     Prime in a frame at the episode's own address, byte-for-byte
-     as supplied. The board's top page NEVER navigates: the only
-     way out is the deliberate OPEN AT PRIME key inside the
-     window, an ordinary new-surface anchor, tapped by choice.
-     FULL SCREEN is the window's own state (the window grows to
-     the whole stage); RETURN closes the window and restores the
-     board exactly as it stood, and the frame is blanked so no
-     picture or sound outlives the screen.
-     WHAT THE STATE LINE MAY SAY — from the bench's signature
-     probe (notes/01-prime-frame-evidence.md): page JS cannot
-     prove a cross-origin frame refusal. contentWindow.length
-     >= 1 proves a real page with subframes stands in the frame;
-     anything less proves nothing, and the refusal text lives
-     only in the browser console, which the board cannot read.
-     So the line says RAISING THE SCREEN… on the raise, PRIME ON
-     THE SCREEN when content is proven, and otherwise PICTURE
-     UNCONFIRMED — with the standing strip naming what an empty
-     screen means and carrying the deliberate key. It never
-     claims a refusal it cannot prove.
-     COLOUR: the bar's step control drives saturate() on the
-     frame area — frame and notice strip alike; the bar itself
-     is not drained. The value is the window's session state;
-     it is not persisted. Whether the filter reaches Prime's
-     own stream (a protected stream may render in a plane the
-     compositor cannot touch) is Steed's glass to decide; the
-     mechanism is proven on ordinary framed content. */
-  var epWin=null, epFrame=null, epStateEl=null, epStrip=null,
-      epBodyEl=null, epColourVal=null, epFullKey=null, epPrimeKey=null,
-      epColour=100, epFull=false, epFloatRect=null, epTimers=[],
-      epProveInt=null;
-  function epClearTimers(){
-    epTimers.forEach(function(t){ clearTimeout(t); }); epTimers=[];
-    if(epProveInt){ clearInterval(epProveInt); epProveInt=null; }
-  }
+     measured from the data panel at raise time — and rests at
+     the proven fact, settled on Steed's own glass (30 Dec):
+     PRIME BARS THE FRAME. The episode does not play inside
+     Newton; it stands at Prime, and the window's one road out
+     is the deliberate OPEN AT PRIME key beside the notice —
+     an ordinary new-surface anchor carrying the episode's own
+     address, byte-for-byte as supplied, tapped by choice. The
+     board's top page NEVER navigates. RETURN closes the
+     window and restores the board exactly as it stood.
+     What stood here before — the frame itself, the prove
+     schedule that waited to learn whether a picture would
+     come, the colour step control and the filter it drove,
+     the FULL SCREEN state that gave the picture room — all of
+     it existed to host or to judge a picture. Steed's glass
+     judged it: the frame shows Prime's error face, there is
+     no picture for a filter to reach, and his word settles
+     the rest: "those filters don't work — won't play with
+     them." It is all removed. The window remains as the
+     notice's furniture, and nothing on it claims or implies
+     a picture that is not there. */
+  var epWin=null, epStateEl=null, epNotice=null, epPrimeKey=null,
+      epFloatRect=null;
   function epSetState(txt){ if(epStateEl)epStateEl.textContent=txt; }
-  function epProved(){
-    try{ return !!(epFrame&&epFrame.contentWindow&&
-      epFrame.contentWindow.length>0); }catch(e){ return false; }
-  }
-  function epProve(){
-    if(!epWin||epWin.hidden)return true;
-    if(epProved()){
-      epSetState("PRIME ON THE SCREEN");
-      if(epStrip)epStrip.hidden=true;
-      return true;
-    }
-    return false;
-  }
-  function epFinalProve(){
-    if(!epWin||epWin.hidden)return;
-    if(epProve())return;
-    epSetState("PICTURE UNCONFIRMED — PRIME MAY BAR THE FRAME");
-    if(epStrip)epStrip.hidden=false;
-  }
-  function epScheduleProve(){
-    epTimers.forEach(function(t){ clearTimeout(t); }); epTimers=[];
-    [400,1500,3500].forEach(function(ms){
-      epTimers.push(setTimeout(epProve,ms));
-    });
-    epTimers.push(setTimeout(epFinalProve,6000));
-  }
-  function epSetColour(v){
-    epColour=Math.max(0,Math.min(100,v));
-    if(epColourVal)epColourVal.textContent=epColour+"%";
-    if(epBodyEl)epBodyEl.style.filter="saturate("+(epColour/100)+")";
-  }
   function epApplyRect(r){
     if(!epWin)return;
     epWin.style.left=r.left+"%"; epWin.style.top=r.top+"%";
@@ -12275,18 +12230,7 @@ bayApply();
                   top:(pr.top-sr.top+iy)/sr.height*100,
                   width:(pr.width-2*ix)/sr.width*100,
                   height:(pr.height-2*iy)/sr.height*100 };
-    if(!epFull)epApplyRect(epFloatRect);
-  }
-  function epToggleFull(){
-    if(!epWin)return;
-    epFull=!epFull;
-    if(epFull){
-      epApplyRect({left:0,top:0,width:100,height:100});
-      if(epFullKey)epFullKey.textContent="WINDOW";
-    }else{
-      if(epFloatRect)epApplyRect(epFloatRect);
-      if(epFullKey)epFullKey.textContent="FULL SCREEN";
-    }
+    epApplyRect(epFloatRect);
   }
   function epBuild(){
     if(epWin)return;
@@ -12296,76 +12240,39 @@ bayApply();
     epWin.setAttribute("aria-label","Episode screen");
     var bar=regEl("div","epBar");
     bar.appendChild(regEl("span","epTitle","EPISODE SCREEN"));
-    epStateEl=regEl("span","epState","");
+    epStateEl=regEl("span","epState","PRIME BARS THE FRAME");
     bar.appendChild(epStateEl);
     var keys=regEl("div","epKeys");
-    keys.appendChild(regEl("span","epLab","COLOUR"));
-    var minus=regEl("button","epKey epStep","−");
-    minus.setAttribute("type","button");
-    minus.setAttribute("aria-label","Less colour");
-    minus.addEventListener("click",function(){ epSetColour(epColour-10); });
-    keys.appendChild(minus);
-    epColourVal=regEl("span",null,"100%"); epColourVal.id="epColourVal";
-    keys.appendChild(epColourVal);
-    var plus=regEl("button","epKey epStep","+");
-    plus.setAttribute("type","button");
-    plus.setAttribute("aria-label","More colour");
-    plus.addEventListener("click",function(){ epSetColour(epColour+10); });
-    keys.appendChild(plus);
-    epFullKey=regEl("button","epKey","FULL SCREEN");
-    epFullKey.setAttribute("type","button");
-    epFullKey.addEventListener("click",epToggleFull);
-    keys.appendChild(epFullKey);
     var ret=regEl("button","epKey","RETURN");
     ret.setAttribute("type","button");
     ret.addEventListener("click",function(){ closeEpisodeScreen(); });
     keys.appendChild(ret);
     bar.appendChild(keys);
     epWin.appendChild(bar);
-    epBodyEl=regEl("div"); epBodyEl.id="epBody";
-    epFrame=document.createElement("iframe");
-    epFrame.id="epFrame";
-    epFrame.setAttribute("title","Episode screen — Prime Video");
-    epFrame.setAttribute("allow",
-      "autoplay; fullscreen; encrypted-media; picture-in-picture");
-    epFrame.addEventListener("load",function(){ epScheduleProve(); });
-    epBodyEl.appendChild(epFrame);
-    epStrip=regEl("div"); epStrip.id="epStrip"; epStrip.hidden=true;
-    epStrip.appendChild(regEl("span",null,
-      "IF THE SCREEN STANDS EMPTY, PRIME HAS KEPT ITS PICTURE — THE EPISODE STANDS AT PRIME."));
+    var epBodyEl=regEl("div"); epBodyEl.id="epBody";
+    epNotice=regEl("div"); epNotice.id="epNotice";
+    epNotice.appendChild(regEl("div","epNoticeFact",
+      "PRIME BARS THE FRAME"));
+    epNotice.appendChild(regEl("div","epNoticeSub",
+      "THE EPISODE STANDS AT PRIME."));
     epPrimeKey=regEl("a","epKey","OPEN AT PRIME ▸");
     epPrimeKey.setAttribute("target","_blank");
     epPrimeKey.setAttribute("rel","noopener");
-    epStrip.appendChild(epPrimeKey);
-    epBodyEl.appendChild(epStrip);
+    epNotice.appendChild(epPrimeKey);
+    epBodyEl.appendChild(epNotice);
     epWin.appendChild(epBodyEl);
     stage.appendChild(epWin);
   }
   function openEpisodeScreen(e){
     epBuild(); if(!epWin||!e)return;
-    epFull=false; if(epFullKey)epFullKey.textContent="FULL SCREEN";
-    epSetColour(100);
     if(epPrimeKey)epPrimeKey.setAttribute("href",e.prime);
-    epSetState("RAISING THE SCREEN…");
-    if(epStrip)epStrip.hidden=true;
+    epSetState("PRIME BARS THE FRAME");
     epWin.hidden=false;
     epFitFloat();
-    if(epFrame.getAttribute("src")!==e.prime)
-      epFrame.setAttribute("src",e.prime);
-    /* the prove schedule runs from the raise itself, not only
-       from the frame's load event: a navigation that dies on
-       the network may never fire load, and the state line must
-       still come to its honest rest */
-    epScheduleProve();
-    if(epProveInt)clearInterval(epProveInt);
-    epProveInt=setInterval(epProve,4000);
   }
   function closeEpisodeScreen(){
     if(!epWin)return;
     epWin.hidden=true;
-    epFull=false;
-    epClearTimers();
-    if(epFrame)epFrame.setAttribute("src","about:blank");
   }
 
   /* the parked card and the full record are different faces of
