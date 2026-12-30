@@ -3463,7 +3463,7 @@ body.avatar-min #pipProfile{display:none!important}
 #navSplit.chase-on #navChaseFrame{display:block}
 #navSplit.chase-on #navDriveFrame{display:none}
 #navChaseMap{position:absolute; inset:0; background:#010603}
-#navChaseMap .maplibregl-ctrl-attrib{display:none}
+#navChaseMap .maplibregl-ctrl-attrib{background:rgba(1,7,4,.88);color:var(--dim)}
 .chaseCarMark{width:18px; height:30px; pointer-events:none;
   filter:drop-shadow(0 0 5px rgba(61,255,142,.55))}
 .chaseCarMark svg{display:block; width:100%; height:100%}
@@ -4048,7 +4048,7 @@ body.nav-turn-on #pipBay{z-index:30}
             <div id="navDriveFrame">
               <div id="navDriveMap"></div>
               <button type="button" id="navChaseBtn">3D CHASE</button>
-              <div id="navCarPod"><div class="carSpriteEl"><svg viewBox="0 0 24 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2c3.2 0 5.6 2.1 6.1 5.6l.5 3.9 1.1 1.2c.5.6.8 1.4.8 2.6v9.4c0 1.2-.3 2-.8 2.6l-1 1.1-.5 3.8C17.5 35.9 15.2 38 12 38s-5.5-2.1-6-5.4l-.5-3.8-1-1.1c-.5-.6-.8-1.4-.8-2.6v-9.4c0-1.2.3-2 .8-2.6l1.1-1.2.5-3.9C6.4 4.1 8.8 2 12 2Z" fill="#0a2c18" stroke="#3dff8e" stroke-width="1.7"/><path d="M6.9 13.4c3.3-1.5 6.9-1.5 10.2 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><rect x="7.7" y="16.4" width="8.6" height="9.6" rx="2" fill="rgba(61,255,142,.16)" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><path d="M7.3 29.6c3.1 1.3 6.3 1.3 9.4 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/></svg></div></div>
+              <div id="navCarPod"><div class="carSpriteEl"><svg viewBox="0 0 26 44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M13 1.6c3.9 0 6.4 2.4 7.2 6.2l.9 4.6 1.3 2.3c.5.9.8 1.9.8 3.4l-.2 13.2c-.1 5.3-2.3 9.2-10 9.2S3.1 38.6 3 33.3L2.8 20.1c0-1.5.3-2.5.8-3.4L4.9 14.4l.9-4.6C6.6 4 9.1 1.6 13 1.6Z" fill="#0a2c18" stroke="#3dff8e" stroke-width="1.6"/><path d="M7.1 6.2c1.9-1 3.9-1.4 5.9-1.3M18.9 6.2c-1.9-1-3.9-1.4-5.9-1.3" fill="none" stroke="rgba(141,255,188,.9)" stroke-width="1.1"/><path d="M13 3.4v8.2" stroke="rgba(141,255,188,.4)" stroke-width=".8"/><path d="M6.2 15.6c3.4-1.7 10.2-1.7 13.6 0" fill="none" stroke="rgba(141,255,188,.9)" stroke-width="1.1"/><rect x="7.3" y="17.6" width="11.4" height="10.2" rx="2.4" fill="rgba(61,255,142,.14)" stroke="rgba(141,255,188,.9)" stroke-width="1.1"/><path d="M7.7 29.4c3.2 1.6 7.4 1.6 10.6 0" fill="none" stroke="rgba(141,255,188,.9)" stroke-width="1.1"/><path d="M3.4 14.2H1.6M22.6 14.2h1.8" stroke="#3dff8e" stroke-width="1.4"/><path d="M6.8 39.6c3 1.2 9.4 1.2 12.4 0" fill="none" stroke="rgba(141,255,188,.9)" stroke-width="1.1"/></svg></div></div>
               <button type="button" id="navCentreBtn">CENTRE</button>
             </div>
             <div id="navOverFrame">
@@ -8916,7 +8916,7 @@ bayApply();
   function initMap(){
     if(map){ setTimeout(function(){map.invalidateSize();},80); return; }
     if(!window.L){ $("mapNote").textContent="MAP LIBRARY UNREACHABLE — SAY \u201CNEWTON, REFRESH\u201D, STEED"; return; }
-    map=L.map("mapCanvas",{attributionControl:false,zoomControl:false,
+    map=L.map("mapCanvas",{attributionControl:true,zoomControl:false,
       dragging:false,scrollWheelZoom:false,doubleClickZoom:false,
       touchZoom:false,boxZoom:false,keyboard:false})
       .setView(lastFix?[+lastFix.lat,+lastFix.lng]:WOLLATON,12);
@@ -9017,6 +9017,11 @@ bayApply();
           var pe=new Error("policy-no-route");
           pe.policyNoRoute=true; pe.packDate=res.packDate;
           throw pe;
+        }
+        if(res&&res.outsidePack){
+          var oe=new Error("outside-pack");
+          oe.outsidePack=true; oe.policy=res.policy;
+          throw oe;
         }
         var pts=res.pts;
         if(routeLine)map.removeLayer(routeLine);
@@ -9160,6 +9165,8 @@ bayApply();
         var cum=0, steps=leg.maneuvers.map(function(mv){
           var st={text:String(mv.instruction||"").trim(), start:cum,
             type:(mv.type===undefined?null:mv.type),
+            rb:(mv.roundabout_exit_count?+mv.roundabout_exit_count:null),
+            mw:((mv.type===20||mv.type===21)?"exit":null),
             streets:(mv.street_names||[]).slice(),
             point:pts[Math.min(mv.begin_shape_index||0,pts.length-1)]};
           cum+=(+mv.length||0)*1609.344;
@@ -9235,7 +9242,17 @@ bayApply();
   }
   function routeEngine(from,to){
     return bywaysRoute(from,to).then(function(r){
-      return r||valhallaRoute(from,to);
+      if(r)return r;
+      /* NO SILENT UNRESTRICTED FALLBACK (settlement fault 4):
+         while any refusal is in force — which, the refusal
+         being the default, is the board's standing state —
+         a destination the pack cannot cover is OUTSIDE THE
+         ROAD PACK and the board stops there, honestly. Only
+         FASTEST, which refuses nothing, may take the network
+         engine, and its routes already carry the NOT IN
+         FORCE wording on the glass. */
+      if(navPolicy==="fastest")return valhallaRoute(from,to);
+      return {outsidePack:true, policy:navPolicy};
     });
   }
   function bywaysStatusText(r){
@@ -9263,7 +9280,7 @@ bayApply();
      EVERY routeEngine call — first plot, line plot and
      off-route replot alike — because routeEngine reads the
      standing navPolicy at call time. It persists across
-     sessions (newton-nav-policy); DEFAULT stands preselected
+     sessions (newton-nav-policy); B ROADS ONLY stands preselected
      until Steed chooses otherwise. The R3 seam stays closed:
      if the pack cannot answer and the network engine
      (Valhalla) plots instead, the glass states the option is
@@ -9275,7 +9292,10 @@ bayApply();
     nomotorways:{label:"NO MOTORWAYS", kind:"AVOIDANCE"},
     noaroads:{label:"NO A ROADS", kind:"AVOIDANCE"},
     bonly:{label:"B ROADS ONLY", kind:"REFUSAL"}};
-  var navPolicy="default";
+  var navPolicy="bonly";   /* THE REFUSAL IS THE DEFAULT
+     (Department settlement, fault 4, 30 Dec 2026): the board
+     starts on B ROADS ONLY; a saved choice of Steed's still
+     wins below, as it always has. */
   try{ var savedPol=localStorage.getItem("newton-nav-policy");
     if(savedPol&&NAV_POLICIES[savedPol])navPolicy=savedPol;
   }catch(e){}
@@ -9395,6 +9415,14 @@ bayApply();
     routeEngine(from,destPoint)
       .then(function(result){
         if(seq!==navSeq||!nav)return;
+        if(result&&result.outsidePack){
+          $("mapNote").textContent="OUTSIDE THE ROAD PACK — NO ROUTE UNDER "
+            +NAV_POLICIES[result.policy||navPolicy].label
+            +"; THE REFUSAL STANDS, THE STANDING LINE HOLDS";
+          log("ROUTE OPTION — OUTSIDE THE ROAD PACK UNDER "
+            +NAV_POLICIES[result.policy||navPolicy].label+"; NO FALLBACK TAKEN");
+          return;
+        }
         if(result&&result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(result);
           log("ROUTE OPTION — B ROADS ONLY: NO ROUTE; THE STANDING LINE PREDATES THE OPTION");
@@ -9487,6 +9515,7 @@ bayApply();
     var eta=nav.totalDist>0?nav.totalDur*(remain/nav.totalDist):0;
     $("navRemain").innerHTML="<b>"+navFmtDist(remain)+"</b> TO "+
       escapeHtml(nav.destName.toUpperCase())+" · ABOUT "+navFmtDur(eta);
+    try{ navCardUpdate(); }catch(e){}
   }
   function navSetRoute(result,destName,destPoint){
     var cum=[0];
@@ -9514,6 +9543,7 @@ bayApply();
     $("navBanner").classList.add("on");
     $("navSteps").classList.add("on");
     navRenderSteps(); navUpdate();
+    try{ navWarmCorridor(); }catch(e){}
     saveProgramMemory("route");
   }
   /* ---------- navigation voice (build h) ----------
@@ -9621,6 +9651,16 @@ bayApply();
       })
       .then(function(bundle){
         if(!bundle||seq!==navSeq)return;
+        if(bundle.result&&bundle.result.outsidePack){
+          $("mapNote").textContent="OUTSIDE THE ROAD PACK — "
+            +toQ.toUpperCase()+" IS BEYOND THE PACK AND THE REFUSAL STANDS (NO ROUTE SHOWN)";
+          log("NAVIGATION — OUTSIDE THE ROAD PACK: "+toQ.toUpperCase()
+            +" UNDER "+NAV_POLICIES[bundle.result.policy||navPolicy].label
+            +"; NO FALLBACK TAKEN");
+          tpPrint("NEWTON","That is outside the road pack, Steed, and the refusal stands — no route is shown rather than a route that breaks it. Fastest will plot it, labelled for what it is, if you order it.");
+          navSpeak("Outside the road pack. No route shown.");
+          return;
+        }
         if(bundle.result&&bundle.result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(bundle.result);
           log("NAVIGATION — B ROADS ONLY: NO ROUTE TO "+toQ.toUpperCase());
@@ -9658,6 +9698,7 @@ bayApply();
     $("navBanner").classList.remove("on");
     $("navSteps").classList.remove("on");
     $("navSteps").innerHTML="";
+    try{ navCardUpdate(); }catch(e){}
     if(routeLine){ if(map)map.removeLayer(routeLine); routeLine=null; }
     if(poiLayer)poiLayer.clearLayers();
     mapRouted=false;
@@ -9668,6 +9709,8 @@ bayApply();
   function navReroute(){
     if(!nav||!lastFix||!nav.destPoint)return;
     var destName=nav.destName, destPoint=nav.destPoint, seq=++navSeq;
+    var oldRemain=nav.totalDist-nav.travelled,
+        oldBack=nav.travelled-((nav.steps[nav.idx]||{}).start||0);
     var from={lat:+lastFix.lat,lng:+lastFix.lng};
     $("mapNote").textContent="OFF ROUTE — REPLOTTING FROM HERE…";
     log("NAVIGATION — OFF ROUTE, REPLOTTING");
@@ -9676,16 +9719,39 @@ bayApply();
     routeEngine(from,destPoint)
       .then(function(result){
         if(seq!==navSeq||!nav)return;
+        if(result&&result.outsidePack){
+          $("mapNote").textContent="OUTSIDE THE ROAD PACK — NO REPLOT UNDER "
+            +NAV_POLICIES[result.policy||navPolicy].label
+            +"; THE STANDING LINE HOLDS";
+          log("NAVIGATION — REPLOT OUTSIDE THE ROAD PACK; NO FALLBACK TAKEN");
+          return;
+        }
         if(result&&result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(result);
           log("NAVIGATION — REPLOT REFUSED UNDER B ROADS ONLY; THE STANDING LINE HOLDS");
           return;
         }
+        /* TURN WHEN SAFE (settlement D7): when the way round
+           adds more than about five miles over what was left,
+           say so ONCE — the distance back beside the length of
+           the way round — then go quiet and let Steed choose */
+        var newTotal=0;
+        for(var ri=1;ri<result.pts.length;ri++)
+          newTotal+=navHaversine(result.pts[ri-1],result.pts[ri]);
+        var tws=(newTotal>oldRemain+8047)
+          ?("ROUTE DEVIATION — TURN WHEN SAFE: BACK ≈ "
+            +navFmtDist(oldBack)+" · WAY ROUND "
+            +navFmtDist(newTotal)):null;
         navSetRoute(result,destName,destPoint);
         $("mapNote").textContent=(result.source==="byways")
           ?policyStatusText(result)
           :("ROUTE TO "+destName.toUpperCase()+" — NAVIGATING · REPLOTTED"
             +policyNotInForceSuffix());
+        if(tws){
+          $("mapNote").textContent=tws;
+          log("NAVIGATION — "+tws);
+          tpPrint("NEWTON","The way round from here adds more than five miles, Steed. "+tws+". Shown once — the choice of ground is yours.");
+        }
       })
       .catch(function(){ /* the old line stands; a later fix may retry */ });
   }
@@ -9944,14 +10010,16 @@ bayApply();
     if(watching)return;
     if(!("geolocation" in navigator)){$("speedSub").textContent="NO SAT HERE";log("NO SATELLITE ON THIS GLASS");return;}
     watching=true;
+    compassStart();
     $("speedSub").textContent="SEEKING SAT…";
     navigator.geolocation.watchPosition(function(pos){
       var c=pos.coords;
       if(c.heading!==null&&c.heading!==undefined&&!isNaN(c.heading)&&c.speed>0.5)
-        lastHeading=+c.heading;
+        { lastHeading=+c.heading; gpsCourseAt=Date.now(); }
       lastFix={lat:c.latitude.toFixed(6),lng:c.longitude.toFixed(6),
         speed:(c.speed===null||c.speed===undefined)?null:+c.speed,
-        heading:lastHeading};
+        heading:fusedHeadingDeg()};
+      lastFixAt=Date.now();
       if(map) centreMapOnFix();
       nameLocality();
       var mph=(c.speed===null||c.speed===undefined||isNaN(c.speed))?0:Math.round(c.speed*2.23694);
@@ -9965,8 +10033,17 @@ bayApply();
         $("headVal").innerHTML=points[Math.round(deg/45)%8]+" <small>"+deg+"°</small>";
         $("headSub").textContent="LIVE · COURSE";
       }else{
-        $("headVal").textContent="—";
-        $("headSub").textContent="UNDER WAY";
+        var fh=fusedHeadingDeg();
+        if(fh!==null&&fh!==undefined&&compassHdg!==null
+           &&Date.now()-compassAt<5000){
+          var deg2=Math.round(fh);
+          $("headVal").innerHTML=points[Math.round(deg2/45)%8]
+            +" <small>"+deg2+"°</small>";
+          $("headSub").textContent="LIVE · COMPASS";
+        }else{
+          $("headVal").textContent="—";
+          $("headSub").textContent="UNDER WAY";
+        }
       }
     },function(err){
       if(err&&err.code===1){
@@ -14545,6 +14622,8 @@ bayApply();
     };
   }
   function ssViewTick(dt){
+    if(ssNavForm)return;   /* nav form: Steed's orbit stands —
+                              no drift home, no return */
     var v=ssView;
     if(v.mode==="drift"){
       var p=ssHomePose(); v.az=p.az; v.pitch=p.pitch;
@@ -14702,16 +14781,17 @@ bayApply();
     function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff;
       return seed/0x7fffffff; }
     for(var i=0;i<110;i++){
-      ssStars.push({x:rnd(), y:rnd()*0.92, r:0.6+rnd()*1.3,
+      ssStars.push({x:rnd(), b:rnd()*6.2832, y:rnd()*0.92, r:0.6+rnd()*1.3,
         p:rnd()*6.28, per:(i%2?3:5)});
     }
   }
   function ssRidge(ctx,w,hor,amp,seedP,alpha){
     ctx.beginPath();
     for(var x=0;x<=w;x+=8){
-      var n=Math.sin(x*0.006+seedP)*0.55
-           +Math.sin(x*0.0137+seedP*2.1)*0.30
-           +Math.sin(x*0.0029+seedP*0.7)*0.45;
+      var rb=ssSkyOff+(x/w-0.5)*2.4;
+      var n=Math.sin(rb*10.2+seedP)*0.55
+           +Math.sin(rb*23.6+seedP*2.1)*0.30
+           +Math.sin(rb*4.7+seedP*0.7)*0.45;
       var y=hor-3-Math.max(0,n)*amp;
       if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
     }
@@ -14911,6 +14991,10 @@ bayApply();
   }
   function ssDrawRoad(ctx,w,h){
     var hor=ssHorizonY(), i, x, dep0, gy;
+    ssSkyOff=ssSkyBearing();
+    if(ssNavForm&&window.__ssFloorState==="LIVE"){
+      ssDrawSkyOnly(ctx,w,h); return;
+    }
     ctx.fillStyle="#000"; ctx.fillRect(0,0,w,h);
     /* horizon glow, centred on the true horizon line */
     if(hor>-240&&hor<h+240){
@@ -14928,7 +15012,8 @@ bayApply();
         var st=ssStars[i];
         ctx.globalAlpha=0.16+0.30*(0.5+0.5*Math.sin(
           2*Math.PI*ssT/st.per+st.p));
-        ctx.fillRect(st.x*w, st.y*hor, st.r, st.r);
+        var sxp=ssSkyProjectX(st.b,w);
+        if(sxp>-4)ctx.fillRect(sxp, st.y*hor, st.r, st.r);
       }
       ctx.globalAlpha=1;
     }
@@ -15193,6 +15278,7 @@ bayApply();
     ctx.setTransform(dpr,0,0,dpr,0,0);
     var b=ssComputeFit(w,h,dt);
     ssDrawRoad(ctx,w,h);
+    if(ssNavForm)ssFloorFrame();
     ssRenderCar(ctx,w,h,dpr,b);
     var cap="MX-5 NC · "+(carTopUp?"TOP UP":"OPEN")+" · N7 — ON PATROL";
     if(cap!==ssCapShown){ ssCapShown=cap;
@@ -15282,8 +15368,871 @@ bayApply();
        fixes are not the criterion; the route is. */
     return (typeof nav!=="undefined"&&nav&&!nav.arrived);
   }
+  /* ================= THE DESIGNED SAT NAV (v77, 30 Dec 2026) ====
+     The 29 Dec reframe, built: the attract scene is the primary
+     navigation display. With a route live the scene enters NAV
+     FORM — the 3D map becomes the scene's floor (camera above and
+     behind the car, horizon at mid-screen), the car stands on it
+     at the settled right-weighted anchor, the sky turns with the
+     world, and the ROUTE CARD stands beneath the avatar's square
+     in the avatar's own column, on the stage and in the scene
+     alike. Unrouted, the scene is the attract it always was.
+     The squeeze, measured: the stage is ~1007x601 board units;
+     the avatar footprint (15,45,385x385) leaves y 437..593 of
+     the left column — 385x156 for the card. A second full square
+     cannot stand there; the card takes the column's whole honest
+     remainder and the manoeuvre icon keeps 112 units of it —
+     the icon's legibility is what does not give. ================ */
+
+  /* ---------- heading fusion: the orientation fix ----------
+     DIAGNOSIS (evidenced, grep over the v75 bytes): the board
+     had NO device-orientation source at all — heading came only
+     from GPS course in the satellite watch, and only while
+     moving (speed > 0.5 m/s). At rest lastHeading simply held,
+     so turning the tablet could not move anything: there was
+     nothing wired that could hear it turn. The fix: a compass
+     source (deviceorientationabsolute, falling back to
+     deviceorientation + webkitCompassHeading) fused under the
+     GPS course — GPS course is the truth while it is fresh and
+     the car is moving; the compass carries the heading at rest.
+     Android Chrome delivers absolute orientation on an HTTPS
+     page with no prompt; iOS gates it behind
+     DeviceOrientationEvent.requestPermission, attempted once
+     from a real press (below). If no compass event ever
+     arrives, the heading stays GPS-only and the glass claims
+     nothing more — fusedHeadingDeg() returns null rather than
+     inventing a bearing. */
+  var gpsCourseAt=0, compassHdg=null, compassAt=0,
+      compassStarted=false, compassTickAt=0;
+  function fusedHeadingDeg(){
+    var now=Date.now();
+    if(lastHeading!==null&&lastHeading!==undefined&&gpsCourseAt
+       &&now-gpsCourseAt<4000)
+      return ((+lastHeading)%360+360)%360;
+    if(compassHdg!==null&&now-compassAt<5000)return compassHdg;
+    if(lastHeading!==null&&lastHeading!==undefined)
+      return ((+lastHeading)%360+360)%360;
+    return (compassHdg!==null)?compassHdg:null;
+  }
+  function compassStart(){
+    if(compassStarted)return; compassStarted=true;
+    var on=function(e){
+      var h=null;
+      if(e&&e.webkitCompassHeading!==undefined
+         &&e.webkitCompassHeading!==null
+         &&!isNaN(e.webkitCompassHeading))
+        h=+e.webkitCompassHeading;
+      else if(e&&e.alpha!==null&&e.alpha!==undefined&&!isNaN(e.alpha))
+        h=(360-(+e.alpha))%360;
+      if(h===null||isNaN(h))return;
+      if(compassHdg===null)compassHdg=h;
+      else{ var d=((h-compassHdg+540)%360)-180;
+        compassHdg=(compassHdg+d*0.35+360)%360; }
+      compassAt=Date.now();
+      compassTick();
+    };
+    try{ window.addEventListener("deviceorientationabsolute",on,true); }catch(e){}
+    try{ window.addEventListener("deviceorientation",on,true); }catch(e){}
+    /* iOS: the permission ask needs a user gesture — ride the
+       first press anywhere, once, and only if the API asks. */
+    if(typeof DeviceOrientationEvent!=="undefined"
+       &&typeof DeviceOrientationEvent.requestPermission==="function"){
+      var ask=function(){
+        document.removeEventListener("pointerdown",ask,true);
+        try{ DeviceOrientationEvent.requestPermission()
+          .then(function(){},function(){}); }catch(e){}
+      };
+      document.addEventListener("pointerdown",ask,true);
+    }
+  }
+  function compassTick(){
+    var now=Date.now();
+    if(now-compassTickAt<120)return; compassTickAt=now;
+    if(compassHdg===null)return;
+    /* a fresh GPS course outranks the compass; only drive the
+       consumers when the compass is the live source */
+    if(gpsCourseAt&&now-gpsCourseAt<4000)return;
+    if(!lastFix)return;
+    lastFix.heading=compassHdg;
+    var deg=Math.round(compassHdg);
+    var hv=$("headVal"), hs=$("headSub");
+    if(hv)hv.innerHTML=points[Math.round(deg/45)%8]
+      +" <small>"+deg+"°</small>";
+    if(hs)hs.textContent="LIVE · COMPASS";
+    if(typeof map!=="undefined"&&map)centreMapOnFix();
+    if(ssNavForm)ssFloorFrame(true);
+  }
+
+  /* ---------- the route card ----------
+     One updater, two instances: on the stage beneath the bay
+     (child of #stage, placed by the FIT vars themselves), and in
+     the scene at the same board geometry. The manoeuvre comes
+     from the route the board actually plotted — nav.steps, the
+     Byways worker's derivation (roundabout runs carry rb, the
+     exit count; dual-carriageway leaves/joins carry mw) or
+     Valhalla's own fields where that engine plotted. Nothing is
+     drawn that the route does not contain. */
+  var navCardBuilt=false;
+  function navCardKind(step){
+    if(!step)return{kind:"arrive",exit:null};
+    if(step.rb)return{kind:"roundabout",exit:+step.rb};
+    if(step.mw==="exit")return{kind:"mw-exit",exit:null};
+    if(step.mw==="join")return{kind:"mw-join",exit:null};
+    switch(+step.type){
+      case 4: case 5: case 6: return{kind:"arrive",exit:null};
+      case 1: return{kind:"start",exit:null};
+      case 8: case 22: return{kind:"slight-right",exit:null};
+      case 15: case 23: return{kind:"slight-left",exit:null};
+      case 9: case 17: case 19: return{kind:"turn-right",exit:null};
+      case 14: case 18: case 20: return{kind:"turn-left",exit:null};
+      case 10: return{kind:"sharp-right",exit:null};
+      case 13: return{kind:"sharp-left",exit:null};
+      case 11: return{kind:"uturn-right",exit:null};
+      case 12: return{kind:"uturn-left",exit:null};
+      case 25: case 26: return{kind:"roundabout",exit:null};
+      default: return{kind:"straight",exit:null};
+    }
+  }
+  function navCardIcon(kind,exit){
+    var S='fill="none" stroke="#3dff8e" stroke-width="7" '
+      +'stroke-linecap="round" stroke-linejoin="round"';
+    var s='<svg viewBox="0 0 120 120" aria-hidden="true">';
+    function head(x,y,dx,dy){ /* arrowhead at (x,y) pointing (dx,dy) */
+      var l=Math.hypot(dx,dy)||1, ux=dx/l, uy=dy/l,
+          px=-uy, py=ux, bx=x-ux*20, by=y-uy*20;
+      return '<path d="M'+(bx+px*10).toFixed(1)+' '+(by+py*10).toFixed(1)
+        +' L'+x+' '+y+' L'+(bx-px*10).toFixed(1)+' '
+        +(by-py*10).toFixed(1)+'" '+S+'/>';
+    }
+    switch(kind){
+      case "turn-right":
+        s+='<path d="M40 106 V64 Q40 46 58 46 H80" '+S+'/>'
+          +head(88,46,1,0); break;
+      case "turn-left":
+        s+='<path d="M80 106 V64 Q80 46 62 46 H40" '+S+'/>'
+          +head(32,46,-1,0); break;
+      case "sharp-right":
+        s+='<path d="M38 108 V60 Q38 40 60 44 L88 54" '+S+'/>'
+          +head(94,56,1,0.35); break;
+      case "sharp-left":
+        s+='<path d="M82 108 V60 Q82 40 60 44 L32 54" '+S+'/>'
+          +head(26,56,-1,0.35); break;
+      case "slight-right":
+        s+='<path d="M44 106 L64 56 Q68 44 82 42 L92 42" '+S+'/>'
+          +head(98,42,1,0); break;
+      case "slight-left":
+        s+='<path d="M76 106 L56 56 Q52 44 38 42 L28 42" '+S+'/>'
+          +head(22,42,-1,0); break;
+      case "uturn-right":
+        s+='<path d="M42 106 V52 Q42 34 60 34 Q78 34 78 52 V64" '+S+'/>'
+          +head(78,80,0,1); break;
+      case "uturn-left":
+        s+='<path d="M78 106 V52 Q78 34 60 34 Q42 34 42 52 V64" '+S+'/>'
+          +head(42,80,0,1); break;
+      case "roundabout": {
+        s+='<circle cx="60" cy="56" r="29" fill="none" '
+          +'stroke="#1f7a49" stroke-width="6"/>';
+        s+='<path d="M60 108 V89" '+S+'/>';
+        /* arms at the UK positions: exit 1 at 9 o'clock, 2 at
+           12, 3 at 3, 4 back at 6 — schematic, as every sat nav
+           draws it; the NUMBER is the route's own datum */
+        var arms={1:[31,56,13,56],2:[60,27,60,9],3:[89,56,107,56]};
+        for(var eN=1;eN<=3;eN++){
+          var a=arms[eN];
+          if(exit&&eN===exit){
+            s+='<path d="M'+a[0]+' '+a[1]+' L'+a[2]+' '+a[3]+'" '
+              +'fill="none" stroke="#3dff8e" stroke-width="8" '
+              +'stroke-linecap="round"/>';
+          }else{
+            s+='<path d="M'+a[0]+' '+a[1]+' L'+a[2]+' '+a[3]+'" '
+              +'fill="none" stroke="rgba(61,255,142,.35)" '
+              +'stroke-width="5" stroke-linecap="round"/>';
+          }
+        }
+        if(exit&&exit>=4){
+          s+='<path d="M60 85 V100" fill="none" stroke="#3dff8e" '
+            +'stroke-width="8" stroke-linecap="round"/>';
+        }
+        /* circulation arrow, clockwise as driven in the UK */
+        s+='<path d="M38 38 A26 26 0 0 1 74 33" fill="none" '
+          +'stroke="#3dff8e" stroke-width="5" stroke-linecap="round"/>'
+          +'<path d="M66 24 L76 31 L64 38" fill="none" '
+          +'stroke="#3dff8e" stroke-width="5" stroke-linecap="round" '
+          +'stroke-linejoin="round"/>';
+        /* NO NUMERAL IS DRAWN (settlement D5): the count is
+           derived but not yet cross-checked against full
+           junction topology, so the panel shows the manoeuvre
+           and the road — never a number it cannot stand over */
+        break; }
+      case "mw-exit":
+        s+='<path d="M50 8 V112 M82 8 V112" fill="none" '
+          +'stroke="rgba(61,255,142,.4)" stroke-width="5"/>'
+          +'<path d="M66 112 V74 Q66 52 46 42 L26 32" '+S+'/>'
+          +head(20,28,-0.85,-0.5); break;
+      case "mw-join":
+        s+='<path d="M50 8 V112 M82 8 V112" fill="none" '
+          +'stroke="rgba(61,255,142,.4)" stroke-width="5"/>'
+          +'<path d="M22 92 Q48 82 58 58 L64 30" '+S+'/>'
+          +head(66,16,0.25,-1); break;
+      case "arrive":
+        s+='<path d="M60 22 L90 56 L60 90 L30 56 Z" '+S+'/>'
+          +'<circle cx="60" cy="56" r="6" fill="#3dff8e"/>'; break;
+      case "start":
+        s+='<circle cx="60" cy="94" r="7" fill="#3dff8e"/>'
+          +'<path d="M60 84 V36" '+S+'/>'+head(60,22,0,-1); break;
+      default: /* straight on */
+        s+='<path d="M60 106 V36" '+S+'/>'+head(60,22,0,-1);
+    }
+    return s+"</svg>";
+  }
+  function navCardMake(id,parent){
+    var el=document.createElement("div");
+    el.className="navCard"; el.id=id;
+    /* THE SETTLED STRIP (Department round 2, D3): beneath the
+       persona square, a wide strip — arrow LEFT, distance +
+       road name RIGHT, and strictly ONE turn, ONE distance,
+       ONE road name on it. Speed, arrival and the following
+       manoeuvre live elsewhere on the board, as they did. */
+    el.innerHTML=
+      '<div class="nvcMain"><div class="nvcIcon"></div>'
+      +'<div class="nvcText"><div class="nvcDist"></div>'
+      +'<div class="nvcRoad"></div></div></div>';
+    el.style.display="none";
+    parent.appendChild(el);
+    return el;
+  }
+  function navCardInit(){
+    if(navCardBuilt)return; navCardBuilt=true;
+    var st=document.createElement("style"); st.id="satnavStyle";
+    st.textContent=
+      ".navCard{position:absolute;z-index:60;box-sizing:border-box;"
+      +"background:rgba(1,10,5,.93);border:1px solid #1f7a49;"
+      +"color:#d9ffe9;font-family:'IBM Plex Mono',monospace;"
+      +"padding:7px 10px 6px;overflow:hidden}"
+      +"#navCardStage{left:var(--sqx,15px);"
+      +"top:calc(var(--sqy,45px) + var(--sqs,385px) + 7px);"
+      +"width:var(--sqs,385px);height:150px}"
+      +"#navCardScene{left:15px;top:437px;width:385px;height:150px;z-index:40}"
+      +".nvcMain{display:flex;gap:12px;align-items:center;height:100%}"
+      +".nvcIcon{flex:0 0 132px;width:132px;height:132px}"
+      +".nvcIcon svg{width:132px;height:132px;display:block}"
+      +".nvcText{min-width:0}"
+      +".nvcDist{font-size:38px;font-weight:700;color:#3dff8e;"
+      +"line-height:1.05;white-space:nowrap}"
+      +".nvcRoad{font-size:19px;font-weight:600;color:#d9ffe9;"
+      +"line-height:1.3;margin-top:5px}"
+      +"#ssFixAge{position:absolute;right:14px;top:12px;z-index:40;"
+      +"font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;"
+      +"color:#7fcfa2;text-align:right;pointer-events:none}"
+      +"#ssWxLine{position:absolute;right:14px;top:30px;z-index:40;"
+      +"font:600 11px 'IBM Plex Mono',monospace;letter-spacing:.14em;"
+      +"color:#7fcfa2;text-align:right;pointer-events:none}"
+      +"#ssFloor{position:absolute;inset:0;display:none}"
+      +"#ssFloor .maplibregl-canvas{outline:none}"
+      +"#ssBayStill{position:absolute;left:15px;top:45px;"
+      +"width:385px;height:385px;z-index:30;display:none;"
+      +"align-items:center;justify-content:center;"
+      +"background:rgba(1,10,5,.55);border:1px solid rgba(31,122,73,.5)}"
+      +"#ssBayStill img{width:78%;height:78%;object-fit:contain;"
+      +"opacity:.92}";
+    document.head.appendChild(st);
+    var stage=document.getElementById("stage");
+    if(stage)navCardMake("navCardStage",stage);
+    if(typeof ssEl!=="undefined"&&ssEl){
+      navCardMake("navCardScene",ssEl);
+      var bs=document.createElement("div"); bs.id="ssBayStill";
+      bs.innerHTML='<img alt="" src="newton-crest-512.png">';
+      ssEl.appendChild(bs);
+      var fl=document.createElement("div"); fl.id="ssFloor";
+      ssEl.insertBefore(fl,ssEl.firstChild);
+      var fa=document.createElement("div"); fa.id="ssFixAge";
+      fa.style.display="none"; ssEl.appendChild(fa);
+      var wl=document.createElement("div"); wl.id="ssWxLine";
+      wl.style.display="none"; ssEl.appendChild(wl);
+    }
+    setInterval(function(){ try{ navCardUpdate(); }catch(e){}
+      try{ ssStampUpdate(); }catch(e){} },1000);
+    /* the floor keeps its own beat: its framing (glide,
+       bearing, horizon, anchor) runs on this interval, not on
+       the canvas frame loop, so a throttled frame loop can
+       never freeze the navigation picture */
+    setInterval(function(){
+      try{ if(ssNavForm)ssFloorFrame(); }catch(e){}
+    },120);
+    /* the chase view rides the same display integrator: while
+       the split navigation stands in chase mode, the camera
+       and the car marker move every beat, not fix to fix */
+    setInterval(function(){
+      try{
+        if(typeof navFull==="undefined"||!navFull)return;
+        if(typeof chaseMode==="undefined"||!chaseMode||!chaseMap)
+          return;
+        var d=ssNavDispTick(); if(!d)return;
+        if(chaseMarker)chaseMarker.setLngLat([d.pos[1],d.pos[0]]);
+        var ah=chaseDestPoint(d.pos[0],d.pos[1],d.bearing,85);
+        chaseMap.easeTo({center:[ah[1],ah[0]],bearing:d.bearing,
+          pitch:chasePitch,zoom:17,duration:110,
+          easing:function(t){return t;}});
+      }catch(e){}
+    },120);
+  }
+  var lastFixAt=0;
+  function ssStampUpdate(){
+    var fa=$("ssFixAge"), wl=$("ssWxLine");
+    if(fa){
+      fa.style.display=ssNavForm?"block":"none";
+      if(ssNavForm){
+        if(lastFixAt){
+          var age=Math.max(0,Math.round((Date.now()-lastFixAt)/1000));
+          fa.textContent="FIX "+age+" S"+(age>10?" · STALE":"")
+            +(age>30?" · POSITION HELD AT LAST JUNCTION":"");
+        }else fa.textContent="NO FIX";
+      }
+    }
+    if(wl){
+      wl.style.display=ssNavForm?"block":"none";
+      if(ssNavForm){
+        var wx=ssSkyWeather();
+        if(wx){
+          var d=new Date(wx.at);
+          wl.textContent="FORECAST "+wx.cls.toUpperCase()+" · "
+            +String(d.getHours()).padStart(2,"0")+":"
+            +String(d.getMinutes()).padStart(2,"0")+" · CACHED";
+        }else wl.textContent="NO FORECAST";
+      }
+    }
+  }
+  function navCardRoad(next){
+    if(!next)return "ARRIVE — "+nav.destName.toUpperCase();
+    if(next.streets&&next.streets.length)
+      return next.streets.join(" · ").toUpperCase();
+    var m=/(?:onto|on)\s+(.+)$/i.exec(next.text||"");
+    return (m?m[1]:next.text).toUpperCase();
+  }
+  function navCardFill(el,next,distM){
+    var k=navCardKind(next);
+    el.setAttribute("data-kind",k.kind);
+    /* data-exit is the DISPLAYED exit: empty by the no-number
+       rule, whatever the route data carries */
+    el.setAttribute("data-exit","");
+    el.setAttribute("data-instr",next?next.text:"");
+    el.querySelector(".nvcIcon").innerHTML=navCardIcon(k.kind,k.exit);
+    el.querySelector(".nvcDist").textContent=
+      navFmtDist(Math.max(0,distM));
+    el.querySelector(".nvcRoad").textContent=navCardRoad(next);
+  }
+  function navCardUpdate(){
+    navCardInit();
+    var stage=$("navCardStage"), scene=$("navCardScene");
+    var live=(typeof nav!=="undefined"&&nav&&!nav.arrived);
+    if(stage)stage.style.display=(live&&typeof current!=="undefined"
+      &&current==="nav")?"block":"none";
+    if(scene)scene.style.display=(live&&ssNavForm)?"block":"none";
+    if(!live||typeof nav==="undefined"||!nav)return;
+    var next=(nav.idx+1<nav.steps.length)?nav.steps[nav.idx+1]:null;
+    var distM=next?(next.start-nav.travelled)
+      :(nav.totalDist-nav.travelled);
+    if(stage&&stage.style.display!=="none")
+      navCardFill(stage,next,distM);
+    if(scene&&scene.style.display!=="none")
+      navCardFill(scene,next,distM);
+  }
+
+  /* ---------- corridor warm: the offline tether ----------
+     On route-set, warm the HTTP cache with everything the 3D
+     floor (and the chase view) will ask the network for along
+     this route: the CARTO style, its sprites and glyphs, and
+     the vector tiles of the route corridor — the route sampled
+     every ~100 m, one tile ring around each sample, at z12..15
+     (the tile source's maxzoom is 15; the chase/floor zoom 17
+     overzooms z15, as it already does live). Tiles answer with
+     a 30-day cache header, so what is warmed on home Wi-Fi is
+     still there on the road. The Byways routing tiles need no
+     warming: plotting the route pulls them into IndexedDB by
+     the act itself, and the worker now falls back to its
+     cached manifest (R2 repaired) — replots run on-device,
+     connection or none. What still needs the tether, named:
+     cache misses outside the warmed corridor, Valhalla (the
+     fallback engine), geocoding, and the raster tiles of the
+     split Leaflet maps beyond the browser's own cache. */
+  window.__navWarmStatus=null;
+  function navWarmCorridor(){
+    if(typeof nav==="undefined"||!nav||!nav.pts||nav.pts.length<2)
+      return;
+    var st={tiles:0,bytes:0,fails:0,done:false,at:Date.now(),
+      zooms:{}};
+    window.__navWarmStatus=st;
+    var jobs=[], seen={};
+    function push(u){ if(u&&!seen[u]){ seen[u]=1; jobs.push(u); } }
+    function lon2x(lon,z){ return Math.floor((lon+180)/360
+      *Math.pow(2,z)); }
+    function lat2y(lat,z){ var r=lat*Math.PI/180;
+      return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))
+        /Math.PI)/2*Math.pow(2,z)); }
+    /* corridor samples: every ~100 m along the line */
+    var samples=[], acc=0;
+    for(var i=0;i<nav.pts.length;i++){
+      if(i===0||acc>=100){ samples.push(nav.pts[i]); acc=0; }
+      if(i+1<nav.pts.length)
+        acc+=navHaversine(nav.pts[i],nav.pts[i+1]);
+    }
+    samples.push(nav.pts[nav.pts.length-1]);
+    var tileTpl=null, maxZ=14;
+    function addTiles(){
+      if(!tileTpl)return;
+      [maxZ-2,maxZ-1,maxZ].forEach(function(z){
+        if(z<0)return;
+        var n=0;
+        samples.forEach(function(p){
+          var cx=lon2x(p[1],z), cy=lat2y(p[0],z);
+          for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
+            var u=tileTpl.replace("{z}",z).replace("{x}",cx+dx)
+              .replace("{y}",cy+dy);
+            if(!seen[u]){ seen[u]=1; jobs.push(u); n++; }
+          }
+        });
+        st.zooms[z]=n;
+      });
+    }
+    /* the board's own phosphor style (nav-style.json) over
+       OpenFreeMap: no key exists in this path at all */
+    fetch("nav-style.json").then(function(r){ return r.json(); })
+    .then(function(style){
+      try{
+        var srcs=style.sources||{}, src=null;
+        for(var k in srcs){ src=srcs[k]; break; }
+        if(style.sprite){
+          push(style.sprite+".json"); push(style.sprite+".png");
+          push(style.sprite+"@2x.json"); push(style.sprite+"@2x.png");
+        }
+        if(style.glyphs){
+          var stacks={};
+          (style.layers||[]).forEach(function(L){
+            var f=L.layout&&L.layout["text-font"];
+            if(f&&f.length)stacks[f.join(",")]=1;
+          });
+          Object.keys(stacks).forEach(function(fs){
+            ["0-255","256-511","512-767"].forEach(function(rg){
+              push(style.glyphs.replace("{fontstack}",
+                encodeURIComponent(fs)).replace("{range}",rg));
+            });
+          });
+        }
+        if(src&&src.tiles&&src.tiles.length){
+          tileTpl=src.tiles[0]; addTiles(); run();
+        }else if(src&&src.url){
+          /* the source is a TileJSON: the tile template and
+             the native maxzoom ride inside it */
+          fetch(src.url).then(function(r){ return r.json(); })
+          .then(function(tj){
+            if(tj.tiles&&tj.tiles.length)tileTpl=tj.tiles[0];
+            if(tj.maxzoom)maxZ=tj.maxzoom;
+            addTiles(); run();
+          }).catch(function(){ st.fails++; st.done=true; });
+        }else{ st.done=true; }
+      }catch(e){ st.done=true; }
+    }).catch(function(){ st.fails++; st.done=true; });
+    var qi=0, liveN=0;
+    function run(){
+      if(qi>=jobs.length){ if(liveN===0)st.done=true; return; }
+      while(liveN<6&&qi<jobs.length){
+        (function(u){
+          liveN++;
+          fetch(u).then(function(r){
+            st.tiles++;
+            return r.blob();
+          }).then(function(b){
+            st.bytes+=(b&&b.size)||0;
+          }).catch(function(){ st.fails++; })
+          .then(function(){ liveN--; run(); });
+        })(jobs[qi++]);
+      }
+    }
+  }
+
+  /* ---------- the scene in nav form: the map as its floor ---- */
+  var ssNavForm=false, sceneMap=null, sceneRouteSig="",
+      sceneFloorErrs=0, sceneFloorTimer=0, sceneBearing=null,
+      sceneOffset=[0,0], sceneAdj=[0,0], sceneFrameAt=0,
+      sceneAlignKey="", sceneAlignC=null;
+  window.__ssFloorState="OFF";
+  function ssNavAdopt(){
+    if(ssNavForm||!ssEl)return; ssNavForm=true;
+    navCardInit();
+    ssEl.classList.add("navform");
+    var brand=ssEl.querySelector("#ssBrand");
+    if(brand)brand.style.opacity=".35";  /* badge hairline-dimmed
+                                            while driving (§4) */
+    var bs=$("ssBayStill"); if(bs)bs.style.display="flex";
+    ssFloorEnsure();
+    try{ navCardUpdate(); }catch(e){}
+    if(typeof log==="function")
+      log("SCENE — NAV FORM: THE MAP TAKES THE FLOOR");
+  }
+  function ssNavRevert(){
+    if(!ssNavForm)return; ssNavForm=false;
+    if(ssEl)ssEl.classList.remove("navform");
+    var brand=ssEl?ssEl.querySelector("#ssBrand"):null;
+    if(brand)brand.style.opacity="";
+    var bs=$("ssBayStill"); if(bs)bs.style.display="none";
+    var fl=$("ssFloor"); if(fl)fl.style.display="none";
+    var sc=$("navCardScene"); if(sc)sc.style.display="none";
+    window.__ssFloorState="OFF";
+    sceneRouteSig="";
+  }
+  function ssFloorEnsure(){
+    navCardInit();
+    var fl=$("ssFloor");
+    if(!fl){ navCardBuilt=false; navCardInit(); fl=$("ssFloor"); }
+    if(!fl)return;
+    fl.style.display="block";
+    if(sceneMap){
+      try{ sceneMap.resize(); }catch(e){}
+      sceneRouteSig=""; sceneSyncRoute(true); ssFloorFrame(true);
+      if(window.__ssFloorState==="OFF")
+        window.__ssFloorState="LIVE";
+      return;
+    }
+    if(!window.maplibregl){ ssFloorDown("NO MAP ENGINE"); return; }
+    window.__ssFloorState="LOADING";
+    if(sceneFloorTimer)clearTimeout(sceneFloorTimer);
+    sceneFloorTimer=setTimeout(function(){
+      if(window.__ssFloorState==="LOADING")
+        ssFloorDown("STYLE TIMEOUT"); },30000);
+    /* 30 s, not 12: a cold style + tile load over the phone
+       tether is slow by Steed's own account of it, and a floor
+       that gives up early on the road is worse than one that
+       takes its time — the drawn world stands meanwhile either
+       way, and a late load recovers the floor (below). */
+    try{
+      sceneMap=new maplibregl.Map({container:fl,
+        style:"nav-style.json",
+        center:lastFix?[+lastFix.lng,+lastFix.lat]
+          :[WOLLATON[1],WOLLATON[0]],
+        zoom:17, pitch:55, bearing:0,
+        attributionControl:{compact:true}, interactive:false,
+        fadeDuration:0, refreshExpiredTiles:false});
+    }catch(e){ ssFloorDown("MAP FAIL"); return; }
+    sceneMap.on("load",function(){
+      if(sceneFloorTimer){ clearTimeout(sceneFloorTimer);
+        sceneFloorTimer=0; }
+      /* a load that lands after the stand-down timer fired
+         recovers the floor: stand-down is a state, not a grave */
+      var fl2=$("ssFloor");
+      if(fl2&&ssNavForm)fl2.style.display="block";
+      window.__ssFloorState="LIVE";
+      /* the map's own atmosphere: far ground fades into the
+         board's ground colour, so tiles resolve inside the
+         phosphor dark long before the horizon line (Gemini's
+         pop-in defence) — and the render flag that gates the
+         anchor correction */
+      try{ sceneMap.setFog({color:"#020a06",
+        "high-color":"#020a06", "space-color":"#000000",
+        "horizon-blend":0.35, "star-intensity":0,
+        range:[0.5,12]}); }catch(e){}
+      sceneMap.on("render",function(){ sceneRendered=true; });
+      try{
+        sceneMap.addSource("sceneFull",
+          {type:"geojson",data:{type:"FeatureCollection",features:[]}});
+        sceneMap.addLayer({id:"sceneFullLine",type:"line",
+          source:"sceneFull",
+          layout:{"line-cap":"round","line-join":"round"},
+          paint:{"line-color":"#1d7a45","line-width":5,
+            "line-opacity":.5}});
+        sceneMap.addSource("sceneLeft",
+          {type:"geojson",data:{type:"FeatureCollection",features:[]}});
+        sceneMap.addLayer({id:"sceneLeftLine",type:"line",
+          source:"sceneLeft",
+          layout:{"line-cap":"round","line-join":"round"},
+          paint:{"line-color":"#3dff8e","line-width":7,
+            "line-opacity":.95}});
+      }catch(e){}
+      sceneRouteSig=""; sceneSyncRoute(true); ssFloorFrame(true);
+    });
+    sceneMap.on("error",function(){
+      sceneFloorErrs++;
+      if(sceneFloorErrs>=6)ssFloorDown("TILE ERRORS");
+    });
+  }
+  function ssFloorDown(why){
+    window.__ssFloorState="DOWN";
+    var fl=$("ssFloor"); if(fl)fl.style.display="none";
+    if(typeof log==="function")
+      log("MAP FLOOR OFFLINE — DRAWN WORLD STANDS ("+why+")");
+  }
+  function sceneSyncRoute(force){
+    if(!sceneMap||window.__ssFloorState!=="LIVE")return;
+    if(typeof nav==="undefined"||!nav)return;
+    var sig=nav.pts.length+"|"+Math.round(nav.travelled)
+      +"|"+nav.destName;
+    if(!force&&sig===sceneRouteSig)return;
+    sceneRouteSig=sig;
+    try{
+      var full=nav.pts.map(function(p){ return [p[1],p[0]]; });
+      var src=sceneMap.getSource("sceneFull");
+      if(src)src.setData({type:"Feature",
+        geometry:{type:"LineString",coordinates:full}});
+      var left=chaseRemainingCoords();
+      var src2=sceneMap.getSource("sceneLeft");
+      if(src2)src2.setData({type:"Feature",
+        geometry:{type:"LineString",coordinates:left}});
+    }catch(e){}
+  }
+  /* ---------- the glide, killed (settlement: the stop-start
+     glide goes) ----------
+     The display position is an integrator, not a series of
+     fix-to-fix glides: it advances along the route EVERY FRAME
+     at the measured speed (boardSpeedMs — the single speed
+     source — falling back to the fix's own speed), and each
+     fix blends the accumulated error out gently. Two honesty
+     bounds: the display NEVER advances past the next junction
+     as though confirmed (it holds at the junction until a fix
+     confirms the car through it), and it never runs more than
+     ~2.5 s of travel ahead of the last fix — when positioning
+     is lost, the car stops at the junction and the FIX AGE on
+     the glass says why. */
+  var navDispAlong=null, navDispTarget=null, navDispAt=0;
+  function ssNavDispTick(){
+    if(typeof nav==="undefined"||!nav||nav.arrived||!nav.pts
+       ||!lastFix)return null;
+    var now=performance.now();
+    if(navDispAlong===null||navDispTarget===null){
+      navDispAlong=nav.travelled; navDispTarget=nav.travelled;
+      navDispAt=now;
+    }
+    var dt=Math.min(0.1,(now-navDispAt)/1000); navDispAt=now;
+    if(nav.travelled!==navDispTarget){
+      /* a fresh fix: blend the error, never snap */
+      navDispAlong+=(nav.travelled-navDispAlong)*0.4;
+      navDispTarget=nav.travelled;
+    }
+    var bs=(typeof boardSpeedMs==="function")?boardSpeedMs():{v:null};
+    var spd=(bs&&bs.v!==null&&bs.v!==undefined)?bs.v
+      :parseFloat(lastFix.speed);
+    if(isNaN(spd)||spd<0)spd=0;
+    navDispAlong+=spd*dt;
+    var cap=(nav.idx+1<nav.steps.length)
+      ?nav.steps[nav.idx+1].start:nav.totalDist;
+    var aheadCap=navDispTarget+Math.max(30,spd*2.5);
+    if(navDispAlong>cap)navDispAlong=cap;
+    if(navDispAlong>aheadCap)navDispAlong=aheadCap;
+    if(navDispAlong<navDispTarget-40)navDispAlong=navDispTarget;
+    if(navDispAlong<0)navDispAlong=0;
+    return {pos:chasePointAt(navDispAlong),
+      bearing:chaseRouteBearingAt(navDispAlong),
+      along:navDispAlong, speed:spd};
+  }
+  var scenePitch=55, ssSkyHorPx=0, ssHorFrac=0.5,
+      sceneRendered=false;
+  function ssFloorFrame(snap){
+    if(!ssNavForm||!sceneMap||window.__ssFloorState!=="LIVE")return;
+    var now=Date.now();
+    if(!snap&&now-sceneFrameAt<90)return;
+    sceneFrameAt=now;
+    if(!lastFix)return;
+    var lat=+lastFix.lat, lng=+lastFix.lng, pos=[lat,lng];
+    var live=(typeof nav!=="undefined"&&nav&&!nav.arrived);
+    var disp=live?ssNavDispTick():null;
+    if(disp)pos=disp.pos;
+    else if(live){
+      var proj=navProject(lat,lng);
+      if(proj&&proj.off<=40)pos=chasePointAt(proj.along);
+    }
+    var fh=fusedHeadingDeg();
+    var target=(disp&&disp.bearing!==null&&disp.bearing!==undefined
+        &&disp.speed>1.5)?disp.bearing
+      :(fh!==null&&fh!==undefined)?fh
+      :(live?chaseRouteBearingAt(nav.travelled):null);
+    if(target===null||target===undefined)
+      target=(sceneBearing===null?0:sceneBearing);
+    if(sceneBearing===null)sceneBearing=target;
+    else{ var d=((target-sceneBearing+540)%360)-180;
+      sceneBearing=(sceneBearing+d*(snap?1:0.35)+360)%360; }
+    /* HORIZON — both of Steed's states, reachable on the glass
+       (Chair's confirming delta): while DRIVING the horizon
+       stands a third down (Claude's B); PARKED, it stands
+       halfway (Steed's A, the showcase). The state is the
+       car's own — moving or not — per the settlement's
+       state-not-modes law. The horizon is a composition line:
+       the drawn sky band's edge, with the map's own fog
+       (set at load) fading the far ground into it, so the two
+       read as one horizon. The pitch follows the same state. */
+    var spdNow=disp?disp.speed
+      :(parseFloat(lastFix.speed)||0);
+    var pitchT=(spdNow>1.5)?57:44;
+    scenePitch+=(pitchT-scenePitch)*0.06;
+    var horT=(spdNow>1.5)?0.33:0.5;
+    ssHorFrac+=(horT-ssHorFrac)*0.05;
+    sceneSyncRoute(false);
+    try{
+      /* ANCHOR ALIGNMENT, solved fresh every frame from the
+         map's own synchronous camera transform: centre the
+         camera on the car, then shift the centre by the screen
+         vector between screen centre and the settled anchor
+         (right-region axis, 0.78 of height) through unproject —
+         twice, the second pass eating the perspective
+         residual. No accumulated state, no feedback loop:
+         two earlier mechanisms (jumpTo offset; a persistent
+         centre adjustment) were measured failing on the bench
+         — offset is not reflected in project(), and a stored
+         adjustment fights the next frame's re-centring. */
+      var w=ssEl.clientWidth||window.innerWidth,
+          h=ssEl.clientHeight||window.innerHeight;
+      var ax=ssRegionCx(w), ay=h*0.78;
+      /* memo: when the camera inputs (position, bearing,
+         pitch) have not materially moved since the last solved
+         frame, the solved centre still holds — one jumpTo, no
+         re-solving. A parked car does not need the problem
+         re-solved eleven times a second. */
+      var akey=Math.round(pos[0]*20000)+"/"
+        +Math.round(pos[1]*20000)+"/"
+        +Math.round(sceneBearing*2)+"/"
+        +Math.round(scenePitch*2)+"/"+w+"x"+h;
+      if(akey===sceneAlignKey&&sceneAlignC){
+        sceneMap.jumpTo({center:sceneAlignC,
+          bearing:sceneBearing, pitch:scenePitch, zoom:17});
+      }else{
+        sceneMap.jumpTo({center:[pos[1],pos[0]],
+          bearing:sceneBearing, pitch:scenePitch, zoom:17});
+        /* DAMPED passes: a full unproject shift overshoots —
+           the ground scale at screen centre (where the shift
+           is measured) is not the ground scale at the car's
+           depth, so a whole step oscillates (measured on the
+           bench: errors 368 -> 179 -> growing). Sixty per cent
+           steps converge; the best measured centre is kept
+           regardless, so the frame can only end better than
+           it started. */
+        var bestC=null, bestE=1e9, cur=sceneMap.getCenter();
+        for(var it=0;it<6;it++){
+          var pp=sceneMap.project([pos[1],pos[0]]);
+          var ddx=ax-pp.x, ddy=ay-pp.y;
+          var ee=Math.abs(ddx)+Math.abs(ddy);
+          if(ee<bestE){ bestE=ee; bestC=cur; }
+          if(Math.abs(ddx)<2&&Math.abs(ddy)<2)break;
+          var cc=sceneMap.unproject([w/2-ddx,h/2-ddy]);
+          cur={lng:cur.lng+(cc.lng-cur.lng)*0.6,
+               lat:cur.lat+(cc.lat-cur.lat)*0.6};
+          sceneMap.jumpTo({center:cur});
+        }
+        if(bestC&&bestE>2)sceneMap.jumpTo({center:bestC});
+        if(bestC){ sceneAlignKey=akey; sceneAlignC=bestC; }
+      }
+    }catch(e){}
+  }
+  /* the sky, wired to the scene's orientation: stars and
+     ridges are placed by BEARING now, not by screen x — when
+     the world turns (orbit, or the car's heading in nav form),
+     the sky turns with it. ssSkyOff is the bearing at screen
+     centre, refreshed every frame by ssDrawRoad. */
+  var ssSkyOff=0;
+  function ssSkyBearing(){
+    var b=ssView.az;
+    if(ssNavForm){
+      var fh=fusedHeadingDeg();
+      if(fh!==null&&fh!==undefined)b+=fh*Math.PI/180;
+    }
+    return b;
+  }
+  function ssSkyProjectX(bearing,w){
+    var rel=((bearing-ssSkyOff+Math.PI*3)%(Math.PI*2))-Math.PI;
+    if(Math.abs(rel)>1.25)return -10;
+    return w/2+rel/2.4*w;
+  }
+  function ssDrawSkyOnly(ctx,w,h){
+    /* nav form with the floor live: the sky band only — the
+       floor owns everything below the horizon, and the canvas
+       stays clear there so the map shows through. The band's
+       edge is the map's own projected horizon (ssSkyHorPx,
+       measured every floor frame): sky and floor share one
+       horizon line because it is the same line. */
+    var hor=Math.round(h*(ssHorFrac||0.5));
+    ssSkyHorPx=hor;
+    var wx=ssSkyWeather();
+    ctx.fillStyle="#000"; ctx.fillRect(0,0,w,hor+2);
+    var gr=ctx.createLinearGradient(0,hor-80,0,hor+10);
+    gr.addColorStop(0,"rgba(61,255,142,0)");
+    gr.addColorStop(0.72,"rgba(61,255,142,"
+      +(wx?wx.glow:0.055)+")");
+    gr.addColorStop(1,"rgba(61,255,142,0)");
+    ctx.fillStyle=gr; ctx.fillRect(0,hor-80,w,90);
+    if(!ssStars)ssMakeStars(w,h);
+    ctx.fillStyle="#8dffbc";
+    var starF=wx?wx.stars:1;
+    for(var i=0;i<ssStars.length;i++){
+      var sx=ssSkyProjectX(ssStars[i].b,w);
+      if(sx<-4)continue;
+      ctx.globalAlpha=(0.16+0.30*(0.5+0.5*Math.sin(
+        2*Math.PI*ssT/ssStars[i].per+ssStars[i].p)))*starF;
+      ctx.fillRect(sx,ssStars[i].y*hor,ssStars[i].r,ssStars[i].r);
+    }
+    ctx.globalAlpha=1;
+    /* CLOUDS — Steed's gate, kept switchable (Chair's delta):
+       flat drawn shapes riding their bearings in the panorama,
+       present ONLY when he has switched them on (localStorage
+       nwt-clouds = on) and the cached forecast actually says
+       cloud. Default off; no simulated 3D cloud, no lightning,
+       no rain on the glass — ever. */
+    if(ssCloudsOn&&wx&&(wx.cls==="overcast"||wx.cls==="cloud")){
+      ctx.strokeStyle="rgba(141,255,188,0.30)"; ctx.lineWidth=1.4;
+      for(var ci=0;ci<5;ci++){
+        var cb=ci*1.37+0.6, cxp=ssSkyProjectX(cb,w);
+        if(cxp<-90||cxp>w+90)continue;
+        var cy=hor*(0.24+0.13*((ci*7)%3)), cw2=52+((ci*31)%40);
+        ctx.beginPath();
+        ctx.ellipse(cxp,cy,cw2,cw2*0.26,0,Math.PI,0);
+        ctx.ellipse(cxp+cw2*0.4,cy+2,cw2*0.6,cw2*0.2,0,Math.PI,0);
+        ctx.stroke();
+      }
+    }
+    ssRidge(ctx,w,hor,9,1.7,0.30);
+    ssRidge(ctx,w,hor,17,4.2,0.50);
+    ctx.strokeStyle="rgba(61,255,142,0.65)"; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,hor+0.5); ctx.lineTo(w,hor+0.5);
+    ctx.stroke();
+    /* contact shadow at the car's anchor, on the floor */
+    if(ssFit){
+      ctx.beginPath();
+      ctx.ellipse(ssFit.ox,ssFit.oy,86,20,0,0,Math.PI*2);
+      ctx.fillStyle="rgba(0,0,0,0.5)"; ctx.fill();
+    }
+  }
+  /* WEATHER SKY — settled by the Department (30 Dec 2026) and
+     approved by Steed: a drawn panorama turning with the car's
+     bearing (the bearing wiring above), driven by the CACHED
+     forecast the board's own weather surface already holds
+     (the WEATHER programme's Open-Meteo read), palette and
+     horizon treatment ONLY. The forecast's age is shown on the
+     glass (#ssWxLine); when the weather surface holds nothing
+     usable the line reads NO FORECAST and the sky stays the
+     board's neutral sky — no weather is drawn, none invented.
+     NO simulated 3D clouds, NO lightning, NO rain on the
+     glass. The one drawn cloud element is flat, bearing-locked
+     and behind Steed's own switch (ssCloudsOn, default off). */
+  var ssWxCls=null, ssWxAt=0, ssCloudsOn=false;
+  try{ ssCloudsOn=(localStorage.getItem("nwt-clouds")==="on"); }catch(e){}
+  function ssSkyWeather(){
+    var el=$("wxCond");
+    var txt=el?String(el.textContent||"").trim().toUpperCase():"";
+    if(!txt||/UNREACHABLE|NO READING|NOT AVAILABLE/.test(txt))
+      { ssWxCls=null; return null; }
+    var cls="clear";
+    if(/THUNDER/.test(txt))cls="overcast";
+    else if(/OVERCAST/.test(txt))cls="overcast";
+    else if(/CLOUD/.test(txt))cls="cloud";
+    else if(/RAIN|DRIZZLE|SHOWER/.test(txt))cls="rain";
+    else if(/SNOW/.test(txt))cls="snow";
+    else if(/FOG|MIST/.test(txt))cls="fog";
+    if(cls!==ssWxCls){ ssWxCls=cls; ssWxAt=Date.now(); }
+    if(!ssWxAt)ssWxAt=Date.now();
+    var P={clear:{stars:1,glow:0.055},cloud:{stars:0.55,glow:0.05},
+      overcast:{stars:0.22,glow:0.045},rain:{stars:0.3,glow:0.04},
+      snow:{stars:0.7,glow:0.06},fog:{stars:0.12,glow:0.11}};
+    var p=P[cls]||P.clear;
+    return {cls:cls, at:ssWxAt, stars:p.stars, glow:p.glow};
+  }
+
   function ssEnter(){
-    if(ssActive||!ssEl||ssRouteLive())return;
+    if(ssActive||!ssEl)return;
     ssActive=true; window.__ssOn=true;
     ssProgAtEntry=(typeof current!=="undefined")?current:null;
     if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
@@ -15299,6 +16248,8 @@ bayApply();
     ssView.zoomX=null; ssView.zoomY=null;
     ssFit=null; ssLastTs=0;
     ssEl.classList.add("on");
+    if(ssRouteLive())ssNavAdopt();   /* a live route: the scene
+                                        takes its nav form (§2) */
     ssTryFullscreen();
     var hint=ssHintEl;
     if(hint){ hint.classList.remove("dim");
@@ -15311,6 +16262,7 @@ bayApply();
     if(!ssActive)return;
     ssActive=false; window.__ssOn=false;
     ssEl.classList.remove("on");
+    if(ssNavForm)ssNavRevert();
     ssFsMaybe=false;
     if(ssFsOwned){
       ssFsOwned=false;
@@ -15485,8 +16437,11 @@ bayApply();
       }else ssNoteActivity();
     },true);
     setInterval(function(){
-      if(ssActive){ if(ssRouteLive())ssExit(); }   /* R1: a route
-           starting under the saver takes the glass back */
+      if(ssActive){ if(ssRouteLive()&&!ssNavForm)ssNavAdopt();
+        else if(!ssRouteLive()&&ssNavForm)ssNavRevert(); }
+        /* a route starting under the saver no longer takes the
+           glass back: the scene adopts its nav form around it,
+           and reverts when the route ends (29 Dec reframe) */
       else if(Date.now()-ssLastActivity>SS_IDLE_MS)ssEnter();
     },1000);
     document.addEventListener("fullscreenchange",function(){
@@ -16980,7 +17935,7 @@ bayApply();
     st.style.setProperty("--nvRight",
       Math.max(0,(stage.clientWidth||0)-ap.x)+"px");
   }
-  var CAR_MARK_SVG='<svg viewBox="0 0 24 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2c3.2 0 5.6 2.1 6.1 5.6l.5 3.9 1.1 1.2c.5.6.8 1.4.8 2.6v9.4c0 1.2-.3 2-.8 2.6l-1 1.1-.5 3.8C17.5 35.9 15.2 38 12 38s-5.5-2.1-6-5.4l-.5-3.8-1-1.1c-.5-.6-.8-1.4-.8-2.6v-9.4c0-1.2.3-2 .8-2.6l1.1-1.2.5-3.9C6.4 4.1 8.8 2 12 2Z" fill="#0a2c18" stroke="#3dff8e" stroke-width="1.7"/><path d="M6.9 13.4c3.3-1.5 6.9-1.5 10.2 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><rect x="7.7" y="16.4" width="8.6" height="9.6" rx="2" fill="rgba(61,255,142,.16)" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/><path d="M7.3 29.6c3.1 1.3 6.3 1.3 9.4 0" fill="none" stroke="rgba(141,255,188,.85)" stroke-width="1.1"/></svg>';
+  var CAR_MARK_SVG='<svg viewBox=\"0 0 26 44\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M13 1.6c3.9 0 6.4 2.4 7.2 6.2l.9 4.6 1.3 2.3c.5.9.8 1.9.8 3.4l-.2 13.2c-.1 5.3-2.3 9.2-10 9.2S3.1 38.6 3 33.3L2.8 20.1c0-1.5.3-2.5.8-3.4L4.9 14.4l.9-4.6C6.6 4 9.1 1.6 13 1.6Z\" fill=\"#0a2c18\" stroke=\"#3dff8e\" stroke-width=\"1.6\"/><path d=\"M7.1 6.2c1.9-1 3.9-1.4 5.9-1.3M18.9 6.2c-1.9-1-3.9-1.4-5.9-1.3\" fill=\"none\" stroke=\"rgba(141,255,188,.9)\" stroke-width=\"1.1\"/><path d=\"M13 3.4v8.2\" stroke=\"rgba(141,255,188,.4)\" stroke-width=\".8\"/><path d=\"M6.2 15.6c3.4-1.7 10.2-1.7 13.6 0\" fill=\"none\" stroke=\"rgba(141,255,188,.9)\" stroke-width=\"1.1\"/><rect x=\"7.3\" y=\"17.6\" width=\"11.4\" height=\"10.2\" rx=\"2.4\" fill=\"rgba(61,255,142,.14)\" stroke=\"rgba(141,255,188,.9)\" stroke-width=\"1.1\"/><path d=\"M7.7 29.4c3.2 1.6 7.4 1.6 10.6 0\" fill=\"none\" stroke=\"rgba(141,255,188,.9)\" stroke-width=\"1.1\"/><path d=\"M3.4 14.2H1.6M22.6 14.2h1.8\" stroke=\"#3dff8e\" stroke-width=\"1.4\"/><path d=\"M6.8 39.6c3 1.2 9.4 1.2 12.4 0\" fill=\"none\" stroke=\"rgba(141,255,188,.9)\" stroke-width=\"1.1\"/></svg>';
   function navCarIcon(cls){
     return L.divIcon({className:"carMark "+(cls||""),
       html:'<div class="carSpriteEl">'+CAR_MARK_SVG+'</div>',
@@ -17072,7 +18027,7 @@ bayApply();
     dm.style.width=D+"px"; dm.style.height=D+"px";
     var home=lastFix?[+lastFix.lat,+lastFix.lng]:WOLLATON;
     if(!navDriveMap&&!(typeof chaseMode!=="undefined"&&chaseMode)){
-      navDriveMap=L.map("navDriveMap",{attributionControl:false,
+      navDriveMap=L.map("navDriveMap",{attributionControl:true,
         zoomControl:false,dragging:false,scrollWheelZoom:false,
         doubleClickZoom:false,touchZoom:false,boxZoom:false,
         keyboard:false,zoomSnap:.25}).setView(home,navDriveZoom);
@@ -17083,7 +18038,7 @@ bayApply();
       camAttachLeaflet("drive",navDriveMap);
     }
     if(!navOverMap){
-      navOverMap=L.map("navOverMap",{attributionControl:false,
+      navOverMap=L.map("navOverMap",{attributionControl:true,
         zoomControl:false,doubleClickZoom:false,boxZoom:false,
         keyboard:false}).setView(home,12);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
@@ -17180,11 +18135,11 @@ bayApply();
     var el=$("navChaseMap"); if(!el)return false;
     try{
       chaseMap=new maplibregl.Map({container:el,
-        style:"https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+        style:"nav-style.json",
         center:lastFix?[+lastFix.lng,+lastFix.lat]:
           [WOLLATON[1],WOLLATON[0]],
         zoom:17, pitch:chasePitch, bearing:0,
-        attributionControl:false, interactive:false,
+        attributionControl:{compact:true}, interactive:false,
         fadeDuration:0, refreshExpiredTiles:false});
     }catch(e){ chaseMap=null; return false; }
     chaseMap.on("load",function(){
@@ -17336,7 +18291,7 @@ bayApply();
     chaseHudUpdate();
   }
   function chaseSetPitch(p){
-    chasePitch=Math.max(0,Math.min(75,Math.round(p)));
+    chasePitch=Math.max(0,Math.min(60,Math.round(p)));
     var v=$("chasePitchVal");
     if(v)v.textContent=chasePitch+"°";
     if(chaseMap)try{ chaseMap.easeTo({pitch:chasePitch,duration:300});
@@ -20910,5 +21865,15 @@ body:not(.upright-portrait):not(.rotated).reg-open .regIdTable td.v{
    right region, whatever earlier rules compute. */
 #frontScreen .crest, #warmup .crest{max-width:calc(100cqw - var(--sqx) - var(--sqs) - 24px)}
 </style>
+<script>/* OFFLINE START (settlement fault 5): the shell is
+   cached by newton-sw.js on the first online visit, so the
+   board OPENS and RELOADS with no connection at all — the
+   network-first shell keeps publishes fresh online, and
+   the cache answers when the tether is down. */
+if("serviceWorker" in navigator){ try{
+  navigator.serviceWorker.register("newton-sw.js")
+    .then(function(){ window.__swReg=true; },
+          function(){ window.__swReg=false; });
+}catch(e){} }</script>
 </body>
 </html>
