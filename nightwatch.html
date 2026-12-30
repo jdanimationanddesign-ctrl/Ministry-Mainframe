@@ -142,6 +142,22 @@
   }
   #noiseCanvas{ display:block; width:100%; height:56px; margin-top:8px; background:#010a04; border:1px solid var(--hairline); }
   .alarm-count{ color:var(--ink-dim); font-size:20px; letter-spacing:.06em; }
+
+  /* radio — same furniture language as the noise control */
+  .radio-readout{ margin:8px 0 0; }
+  .glance-row.radio-block{ margin-bottom:0; }
+  .editor-sub{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:19px; text-transform:uppercase; margin-top:26px; }
+  .quick-row button.on{ border-color:var(--phosphor); color:var(--phosphor); }
+
+  /* ---------- station menu (overlay inside wire panel) ---------- */
+  .radio-menu{ display:none; position:absolute; inset:0; z-index:6; padding:30px 28px; background:#02120a; overflow:hidden; flex-direction:column; }
+  .radio-menu.open{ display:flex; }
+  .radio-list{ flex:1 1 auto; min-height:0; overflow-y:auto; }
+  .radio-group{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:19px; text-transform:uppercase; margin:22px 0 10px; }
+  .radio-group:first-child{ margin-top:0; }
+  .radio-station{ display:block; width:100%; text-align:left; background:none; border:1px solid var(--hairline); color:var(--ink); padding:14px 18px; font-size:23px; letter-spacing:.06em; min-height:56px; margin-bottom:10px; font-family:inherit; cursor:pointer; }
+  .radio-station.on{ border-color:var(--phosphor); color:var(--phosphor); font-weight:700; }
+  .radio-menu .btn-clear{ margin-top:18px; flex:0 0 auto; }
   .wire-rule{ border:none; border-top:1px solid var(--hairline); margin:6px 28px 0; }
   .wire-list{ list-style:none; margin:0; padding:24px 28px 26px; flex:1 1 auto; min-height:0; overflow:hidden; }
   .wire-list li{ display:flex; gap:20px; padding:13px 0; font-size:24px; line-height:1.45; }
@@ -272,6 +288,24 @@
             <div class="noise-label"><span id="noiseState">Noise — Off</span><span id="noiseLevel"></span></div>
             <canvas id="noiseCanvas" width="640" height="56"></canvas>
           </div>
+          <div class="glance-row radio-block">
+            <div class="k">Radio</div>
+            <div class="noise-controls">
+              <div class="noise-modes" role="group" aria-label="Radio">
+                <button class="noise-mode" id="radioPlayBtn" type="button">Play</button>
+                <button class="noise-mode" id="radioMenuBtn" type="button">Stations →</button>
+              </div>
+              <div class="noise-vol">
+                <span class="lab">Vol</span>
+                <button class="noise-btn" id="radioVolDn" type="button" aria-label="Radio volume down">−</button>
+                <span class="noise-val" id="radioVolVal">5</span>
+                <button class="noise-btn" id="radioVolUp" type="button" aria-label="Radio volume up">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="radio-readout">
+            <div class="noise-label"><span id="radioState">Radio — Off</span><span></span></div>
+          </div>
         </div>
 
         <hr class="wire-rule" />
@@ -302,12 +336,23 @@
             <button type="button" data-quick="480">+8h</button>
             <button type="button" data-quick="10">In 10 min</button>
           </div>
+          <div class="editor-sub">Wake With</div>
+          <div class="quick-row">
+            <button type="button" id="sndTheme">Theme</button>
+            <button type="button" id="sndRadio">Radio</button>
+          </div>
           <div class="editor-actions">
             <button class="btn-set" id="btnSet" type="button">Set Alarm</button>
             <button class="btn-clear" id="btnClear" type="button">Clear</button>
             <button class="btn-test" id="btnTest" type="button">Test Sound</button>
           </div>
           <div class="editor-note">Keep this page open and the tablet awake — the alarm sounds from this page. Setting the alarm also switches the sound on, so there is nothing else to arm.</div>
+        </div>
+
+        <div class="radio-menu" id="radioMenu">
+          <div class="editor-title">Radio — Stations</div>
+          <div class="radio-list" id="radioList"></div>
+          <button class="btn-clear" id="radioMenuClose" type="button">Close</button>
         </div>
       </div>
     </aside>
@@ -649,6 +694,7 @@
   }
   function startRinging(){
     noiseDuck(true);
+    radioDuck(true);
     playTheme(true);
     if(navigator.vibrate){ try{ navigator.vibrate([400,200,400,200,400]); }catch(e){} }
   }
@@ -657,14 +703,33 @@
     ringing = true;
     document.body.classList.add("ringing");
     ringTime.textContent = "IT IS " + (alarm ? pad(alarm.h)+":"+pad(alarm.m) : "") + " — NIGHT WATCH CALLING";
-    startRinging();
+    if(alarm && alarm.snd === "radio") startRadioAlarm();
+    else startRinging();
     requestWakeLock();
+  }
+  function startRadioAlarm(){
+    // wake to the chosen station; if it cannot be raised promptly the
+    // theme takes over — an alarm must sound either way
+    noiseDuck(true);
+    if(navigator.vibrate){ try{ navigator.vibrate([400,200,400,200,400]); }catch(e){} }
+    if(radioPlaying){ radioStartedByAlarm = false; return; }
+    radioStartedByAlarm = true;
+    radioPlay();
+    setTimeout(function(){
+      if(ringing && radioStartedByAlarm && !radioPlaying){
+        radioStartedByAlarm = false;
+        radioStop();
+        playTheme(true);
+      }
+    }, 6000);
   }
   function stopRinging(){
     ringing = false;
     document.body.classList.remove("ringing");
     stopTheme();
     noiseDuck(false);
+    radioDuck(false);
+    if(radioStartedByAlarm){ radioStartedByAlarm = false; if(!radioState.on) radioStop(); }
   }
 
   /* ---------- noise: white / brown, generated live ---------- */
@@ -744,6 +809,7 @@
   }
   function noiseSetMode(mode){
     noiseState.mode = mode; saveNoise(); noiseRender();
+    if(mode!=="off") radioYield(); // one sound at a time: the radio gives way
     if(mode==="off"){
       noiseRamp();
       if(noiseSrc){ var s = noiseSrc; noiseSrc = null; setTimeout(function(){ try{ s.stop(); }catch(e){} }, 600); }
@@ -806,6 +872,188 @@
   noiseRender();
   noiseDrawFlat();
 
+  /* ---------- radio: internet stations, verified one by one ----------
+     Every station on this dial was proven playing from a web page before
+     it was listed (see the build notes). One sound at a time: starting
+     the radio stops the noise and starting the noise stops the radio.
+     While the alarm rings the radio ducks exactly as the noise does. */
+  var RADIO_LS_KEY = "ministry-night-watch-radio";
+  var RADIO_STATIONS = [
+    { group:"BBC" },
+    { id:"bbc2", name:"BBC Radio 2", url:"https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d128000.norewind.m3u8" },
+    { id:"bbc3", name:"BBC Radio 3", url:"https://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio%3d128000.norewind.m3u8" },
+    { id:"bbc4", name:"BBC Radio 4", url:"https://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio%3d128000.norewind.m3u8" },
+    { id:"bbc5", name:"BBC Radio 5 Live", url:"https://as-hls-ww-live.akamaized.net/pool_89021708/live/ww/bbc_radio_five_live/bbc_radio_five_live.isml/bbc_radio_five_live-audio%3d128000.norewind.m3u8" },
+    { id:"bbc6", name:"BBC Radio 6 Music", url:"https://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d128000.norewind.m3u8" },
+    { id:"bbcws", name:"BBC World Service", url:"https://stream.live.vc.bbcmedia.co.uk/bbc_world_service" },
+    { group:"London" },
+    { id:"classicfm", name:"Classic FM", url:"https://media-ice.musicradio.com/ClassicFMMP3" },
+    { id:"lbc", name:"LBC", url:"https://media-ice.musicradio.com/LBCUKMP3" },
+    { group:"The World" },
+    { id:"wnyc", name:"WNYC — New York", url:"https://fm939.wnyc.org/wnycfm-web" },
+    { id:"rfi", name:"RFI Monde — Paris", url:"https://rfiafrique64k.ice.infomaniak.ch/rfimonde-64.mp3" },
+    { id:"rai1", name:"RAI Radio 1 — Milan", url:"https://icecdn-19d24861e90342cc8decb03c24c8a419.msvdn.net/icecastRelay/S16355530/Q4zh3NTu28Rx/icecast" },
+    { id:"oe1", name:"Ö1 — Vienna", url:"https://orf-live.ors-shoutcast.at/oe1-q1a" },
+    { id:"fm4", name:"FM4 — Vienna", url:"https://orf-live.ors-shoutcast.at/fm4-q1a" },
+    { id:"kossuth", name:"Kossuth — Budapest", url:"https://icast.connectmedia.hu/4736/mr1.mp3" },
+    { id:"petofi", name:"Petőfi — Budapest", url:"https://icast.connectmedia.hu/4738/mr2.mp3" },
+    { id:"rra", name:"Radio România Actualități — Bucharest", url:"https://stream4.srr.ro:8443/romania-actualitati" },
+    { id:"nhk", name:"NHK World Radio — Tokyo", url:"https://nhkworld-radio.nhkworld.jp/hls/live/nhkworld-radio-media2/index.m3u8" },
+    { id:"sputnik", name:"Radio Sputnik — Moscow", url:"https://icecast-rian.cdnvideo.ru/voicestm" }
+  ];
+  var radioState = { station:"bbcws", vol:5, on:false };
+  try{
+    var rSaved = localStorage.getItem(RADIO_LS_KEY);
+    if(rSaved){
+      var rp = JSON.parse(rSaved);
+      if(rp && typeof rp.station==="string" && typeof rp.vol==="number" && rp.vol>=1 && rp.vol<=10){
+        radioState.station = rp.station; radioState.vol = rp.vol; radioState.on = !!rp.on;
+      }
+    }
+  }catch(e){}
+  function radioStation(){
+    for(var i=0;i<RADIO_STATIONS.length;i++) if(RADIO_STATIONS[i].id === radioState.station) return RADIO_STATIONS[i];
+    return null;
+  }
+  if(!radioStation()){ radioState.station = "bbcws"; radioState.on = false; }
+  var radioEl = null, radioPlaying = false, radioTuning = false, radioSignalFail = false;
+  var radioDucked = false, radioDuckWas = false, radioTuneTimer = 0, radioStartedByAlarm = false;
+  var radioStateEl = document.getElementById("radioState");
+  var radioVolVal = document.getElementById("radioVolVal");
+  var radioPlayBtn = document.getElementById("radioPlayBtn");
+  var radioMenu = document.getElementById("radioMenu");
+  var radioList = document.getElementById("radioList");
+
+  function saveRadio(){ try{ localStorage.setItem(RADIO_LS_KEY, JSON.stringify(radioState)); }catch(e){} }
+  function radioRender(){
+    var st = radioStation();
+    radioVolVal.textContent = radioState.vol;
+    radioPlayBtn.textContent = (radioPlaying || radioTuning) ? "Stop" : "Play";
+    radioPlayBtn.classList.toggle("on", radioPlaying);
+    if(radioSignalFail) radioStateEl.textContent = "Radio — No Signal";
+    else if(radioPlaying) radioStateEl.textContent = "Radio — " + (st ? st.name : "") + " · On";
+    else if(radioDucked && radioState.on) radioStateEl.textContent = "Radio — " + (st ? st.name : "") + " · Ducked — Alarm";
+    else if(radioTuning) radioStateEl.textContent = "Radio — " + (st ? st.name : "") + " · Tuning";
+    else if(radioState.on) radioStateEl.textContent = "Radio — " + (st ? st.name : "") + " · On";
+    else radioStateEl.textContent = "Radio — Off";
+    var rows = radioList.children;
+    for(var i=0;i<rows.length;i++){
+      if(rows[i].classList.contains("radio-station"))
+        rows[i].classList.toggle("on", rows[i].getAttribute("data-station") === radioState.station && (radioState.on || radioPlaying));
+    }
+  }
+  function radioEnsureEl(){
+    if(radioEl) return radioEl;
+    radioEl = new Audio();
+    radioEl.preload = "none";
+    radioEl.addEventListener("playing", function(){
+      radioPlaying = true; radioTuning = false; radioSignalFail = false;
+      if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
+      radioRender();
+    });
+    radioEl.addEventListener("error", function(){ if(radioState.on || radioTuning || radioStartedByAlarm) radioFail(); }, true);
+    return radioEl;
+  }
+  function radioFail(){
+    radioPlaying = false; radioTuning = false; radioSignalFail = true;
+    if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
+    if(radioEl){ try{ radioEl.pause(); }catch(e){} }
+    radioRender();
+  }
+  function radioPlay(){
+    var st = radioStation(); if(!st) return;
+    if(noiseState.mode !== "off") noiseSetMode("off"); // one sound at a time
+    radioSignalFail = false;
+    radioEnsureEl();
+    radioEl.src = st.url;
+    radioEl.volume = radioState.vol/10;
+    radioTuning = true; radioRender();
+    if(radioTuneTimer) clearTimeout(radioTuneTimer);
+    radioTuneTimer = setTimeout(function(){ if(!radioPlaying) radioFail(); }, 12000);
+    var p = null;
+    try{ p = radioEl.play(); }catch(e){}
+    if(p && p.catch) p.catch(function(){ if(!radioPlaying) radioFail(); });
+  }
+  function radioStop(){
+    if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
+    radioPlaying = false; radioTuning = false;
+    if(radioEl){
+      try{ radioEl.pause(); }catch(e){}
+      try{ radioEl.removeAttribute("src"); radioEl.load(); }catch(e){}
+    }
+    radioRender();
+  }
+  function radioSetOn(on){
+    radioState.on = on; saveRadio();
+    if(on) radioPlay();
+    else { radioSignalFail = false; radioStop(); }
+    radioRender();
+  }
+  function radioYield(){ // the noise is starting: the radio gives way
+    if(radioState.on || radioPlaying || radioTuning){
+      radioState.on = false; saveRadio(); radioSignalFail = false; radioStop(); radioRender();
+    }
+  }
+  function radioDuck(on){ // the alarm cuts through: the radio ducks while it rings
+    if(radioDucked === on) return;
+    radioDucked = on;
+    if(on){
+      radioDuckWas = radioPlaying;
+      if(radioEl && radioPlaying){ try{ radioEl.pause(); }catch(e){} radioPlaying = false; }
+    } else if(radioDuckWas && radioState.on){
+      radioDuckWas = false;
+      radioPlay();
+    } else radioDuckWas = false;
+    radioRender();
+  }
+  // the station menu: built from the same table the player reads
+  for(var ri=0; ri<RADIO_STATIONS.length; ri++){
+    var rs = RADIO_STATIONS[ri];
+    if(rs.group){
+      var rg = document.createElement("div");
+      rg.className = "radio-group"; rg.textContent = rs.group;
+      radioList.appendChild(rg);
+    } else {
+      var rb = document.createElement("button");
+      rb.type = "button"; rb.className = "radio-station"; rb.textContent = rs.name;
+      rb.setAttribute("data-station", rs.id);
+      (function(id){
+        rb.addEventListener("click", function(){
+          radioState.station = id; radioState.on = true; saveRadio();
+          radioMenu.classList.remove("open");
+          radioPlay(); radioRender();
+        });
+      })(rs.id);
+      radioList.appendChild(rb);
+    }
+  }
+  document.getElementById("radioMenuBtn").addEventListener("click", function(){
+    radioMenu.classList.add("open"); radioRender();
+  });
+  document.getElementById("radioMenuClose").addEventListener("click", function(){
+    radioMenu.classList.remove("open");
+  });
+  radioPlayBtn.addEventListener("click", function(){
+    if(radioPlaying || radioTuning) radioSetOn(false);
+    else radioSetOn(true);
+  });
+  document.getElementById("radioVolDn").addEventListener("click", function(){
+    radioState.vol = Math.max(1, radioState.vol-1); saveRadio();
+    if(radioEl) radioEl.volume = radioState.vol/10;
+    radioRender();
+  });
+  document.getElementById("radioVolUp").addEventListener("click", function(){
+    radioState.vol = Math.min(10, radioState.vol+1); saveRadio();
+    if(radioEl) radioEl.volume = radioState.vol/10;
+    radioRender();
+  });
+  // A saved radio setting starts on the first tap anywhere — autoplay rules
+  // keep all audio silent until then; the same tap takes the fullscreen.
+  document.addEventListener("pointerdown", function(){
+    if(radioState.on && !radioPlaying && !radioTuning && !ringing) radioPlay();
+  }, true);
+  radioRender();
+
   /* ---------- wake lock ---------- */
   var wakeLock = null;
   function requestWakeLock(){
@@ -853,12 +1101,17 @@
 
   /* ---------- editor ---------- */
   var editH = alarm ? alarm.h : 7, editM = alarm ? alarm.m : 0;
+  var editSnd = (alarm && alarm.snd === "radio") ? "radio" : "theme";
   var hVal = document.getElementById("hVal"), mVal = document.getElementById("mVal");
-  function renderEditor(){ hVal.textContent = pad(editH); mVal.textContent = pad(editM); }
+  function renderEditor(){
+    hVal.textContent = pad(editH); mVal.textContent = pad(editM);
+    document.getElementById("sndTheme").classList.toggle("on", editSnd !== "radio");
+    document.getElementById("sndRadio").classList.toggle("on", editSnd === "radio");
+  }
   renderEditor(); renderAlarm();
 
   function openEditor(){
-    if(alarm){ editH = alarm.h; editM = alarm.m; }
+    if(alarm){ editH = alarm.h; editM = alarm.m; editSnd = (alarm.snd === "radio") ? "radio" : "theme"; }
     renderEditor();
     editor.classList.add("open");
     alarmLine.setAttribute("aria-expanded","true");
@@ -880,6 +1133,8 @@
   bindStep("hDn", function(){ editH = (editH+23)%24; });
   bindStep("mUp", function(){ editM = (editM+1)%60; });
   bindStep("mDn", function(){ editM = (editM+59)%60; });
+  document.getElementById("sndTheme").addEventListener("click", function(){ editSnd = "theme"; renderEditor(); });
+  document.getElementById("sndRadio").addEventListener("click", function(){ editSnd = "radio"; renderEditor(); });
 
   var quickBtns = document.querySelectorAll("[data-quick]");
   for(var q=0;q<quickBtns.length;q++){
@@ -894,7 +1149,7 @@
 
   document.getElementById("btnSet").addEventListener("click", function(){
     ensureAudio();
-    alarm = { h: editH, m: editM };
+    alarm = { h: editH, m: editM, snd: editSnd };
     lastFiredKey = "";
     saveAlarm(); renderAlarm(); renderCountdown();
     closeEditor();
@@ -914,10 +1169,11 @@
     renderAlarm();
   });
   document.getElementById("btnSnooze").addEventListener("click", function(){
+    var sndKeep = (alarm && alarm.snd === "radio") ? "radio" : "theme";
     stopRinging();
     var target = new Date(Date.now() + 9*60000);
     var lp = londonParts(target);
-    alarm = { h: parseInt(lp.hour,10), m: parseInt(lp.minute,10) };
+    alarm = { h: parseInt(lp.hour,10), m: parseInt(lp.minute,10), snd: sndKeep };
     lastFiredKey = "";
     saveAlarm(); renderAlarm(); renderCountdown();
   });
