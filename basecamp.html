@@ -119,6 +119,20 @@
   .prep-line::before{ content:"—"; position:absolute; left:0; color:var(--phosphor-faint); }
   .prep-none{ color:var(--ink-dim); font-size:22px; letter-spacing:.04em; padding-left:26px; }
 
+  /* ---------- TODAY: the morning loop (Stage 6) ----------
+     The loop's furniture stands at the head of the preparation
+     panel: the standing count as the panel's one large figure
+     (annex §7.4), and OBJECTIVE COMPLETE itself when the acts
+     have earned it (§7.3). Display only — no control stands here,
+     and none ever will: the completion is the system's reading of
+     the states, not a claim the agent makes. */
+  .loop-box{ margin-bottom:26px; }
+  .loop-figure{ color:var(--phosphor); font-size:72px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  .loop-complete{ color:var(--phosphor); font-size:50px; font-weight:700; letter-spacing:.1em; line-height:1.2; border:1px solid var(--phosphor-dim); padding:20px 24px; }
+  .loop-line{ color:var(--ink); font-size:22px; margin-top:14px; letter-spacing:.05em; text-transform:uppercase; line-height:1.45; }
+  .loop-sub{ color:var(--phosphor-dim); font-size:20px; margin-top:10px; letter-spacing:.06em; text-transform:uppercase; line-height:1.45; }
+  .loop-obj-line{ color:var(--phosphor-dim); font-weight:700; font-size:21px; margin-top:20px; padding-top:16px; border-top:1px solid var(--hairline); letter-spacing:.08em; text-transform:uppercase; line-height:1.45; }
+
   /* ---------- TODAY: engagement & word ---------- */
   .eng-figure{ color:var(--phosphor); font-size:72px; font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
   .eng-title{ color:var(--ink); font-size:27px; margin-top:14px; letter-spacing:.04em; line-height:1.4; }
@@ -886,8 +900,13 @@
     bcRenderWotd(snap,bWotdState,bWotdBody);
     bcRenderState();
   }
-  /* the render path, exposed for the bench harness */
-  window.BaseCampFeed={ applySnapshot:bcApplySnapshot };
+  /* the render path, exposed for the bench harness — and, from
+     Stage 6, the snapshot and the standing-mission reading, so the
+     morning loop judges the same mission TODAY renders, by the
+     same rule, and the two can never drift */
+  window.BaseCampFeed={ applySnapshot:bcApplySnapshot,
+    snapshot:function(){ return bcSnap; },
+    standingMission:standingMission };
 
   /* ---------- relay machinery, the board's pattern ---------- */
   var bcPeers=BC_RELAYS.map(function(url){
@@ -1374,6 +1393,7 @@
     storeWrite(o);
     refreshCache();
     annotatePrep();
+    renderLoop();
   }
 
   var cacheView={mode:"index",slot:"",indexScroll:0};
@@ -1717,6 +1737,173 @@
       });
     });
   }
+  /* ---------- Stage 6: THE MORNING LOOP — OBJECTIVE COMPLETE ----------
+     Annex §7.3's hard rule governs everything below: the completion
+     is EARNED by the actual load/equip acts checked against the
+     mission's own list — never a button that claims ready, never a
+     manual tick. There is no control anywhere in this section. The
+     system watches the same merged states the reflection shows and
+     reads them against the standing mission:
+       · an arsenal/equipment line is satisfied when its record
+         stands LOADED IN NEWTON;
+       · an attire requirement stands only where the mission's
+         written attire line names a filed attire piece (the
+         reflection's own rule), and is satisfied when that piece
+         stands EQUIPPED;
+       · a line naming the vessel ("Newton") is no requirement at
+         all — he carries no state anywhere in this house, so there
+         is nothing to check and nothing to earn; the loop counts
+         only what it can check;
+       · a name with no record stands NOT FILED: it can never be
+         satisfied, and a list carrying one can never complete
+         (§7.4/§7.5) — the remedy is at composition, not here.
+     A mission whose list yields NO checkable requirement (it calls
+     for no kit, or names only the vessel, or its attire prose names
+     no filed piece) never fires: OBJECTIVE COMPLETE is earned by
+     acts, and a list with nothing on it offers no act to earn it.
+     It does not stand incomplete either — it simply has no
+     preparation to stand in. The panel says so, and no completion
+     is recorded.
+     THE RECORDING: the firing is filed against the mission's own
+     identity (its published id; a mission published without one
+     binds by title + expiry) in the same store family as the cache
+     acts — a second key of the same glass store. The record keeps
+     the first-earned timestamp and every re-earning: if a required
+     piece is unloaded or unequipped afterwards, the mission falls
+     back to standing preparation and says so, and the record keeps
+     when it stood complete. The house records a firing at the first
+     moment it SEES the list stand satisfied — on the act that
+     completes it, or on the render that first finds it so — because
+     that is the only timestamp the house can honestly state. */
+  var LOOP_STORE_KEY="basecamp-mission-record-v1";
+  function loopStoreRead(){
+    try{
+      var v=window.localStorage.getItem(LOOP_STORE_KEY);
+      var o=v?JSON.parse(v):null;
+      return (o&&typeof o==="object"&&!Array.isArray(o))?o:{};
+    }catch(e){ return {}; }
+  }
+  function loopStoreWrite(o){
+    try{ window.localStorage.setItem(LOOP_STORE_KEY,JSON.stringify(o)); }catch(e){}
+  }
+  var loopTimeFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  function loopHHMM(ms){ return loopTimeFmt.format(new Date(ms)).replace(/^24:/,"00:"); }
+  var loopDayFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short"});
+  function loopWhen(ms){ return (loopDayFmt.format(new Date(ms))+" · "+loopHHMM(ms)).toUpperCase(); }
+
+  function missionKey(m){
+    if(m&&m.id)return String(m.id);
+    return "TITLE:"+normName(m&&m.title)+"|EXPIRES:"+((m&&m.expires)||"");
+  }
+  function prepRequirements(mission){
+    var reqs=[];
+    function listReq(kind,items){
+      if(!Array.isArray(items))return;
+      items.forEach(function(it){
+        var name=String(it);
+        if(normName(name)==="NEWTON")return; /* the vessel: no state stands, nothing to prepare */
+        var rec=matchRecord(name);
+        if(!rec){ reqs.push({kind:kind,name:name,slot:null,filed:false,ready:false,state:"NOT FILED"}); return; }
+        var loc=effLoc(rec);
+        reqs.push({kind:kind,name:name,slot:rec.slot_id,filed:true,ready:loc==="LOADED IN NEWTON",state:loc});
+      });
+    }
+    listReq("ARSENAL",mission.arsenal);
+    listReq("EQUIPMENT",mission.equipment);
+    /* attire stands in the mission as a written line: a requirement
+       stands only where the prose names a filed attire piece, and
+       EQUIP is the act that satisfies it */
+    var prose=normName(mission.attire||"");
+    if(prose){
+      allRecords(cacheData()).filter(isAttire).forEach(function(rec){
+        var code=normName(rec.display_code);
+        if(code&&(" "+prose+" ").indexOf(" "+code+" ")>=0){
+          var eq=effEquip(rec);
+          reqs.push({kind:"ATTIRE",name:rec.display_code,slot:rec.slot_id,filed:true,ready:eq==="EQUIPPED",state:eq});
+        }
+      });
+    }
+    return reqs;
+  }
+  function loopEvaluate(mission){
+    var reqs=prepRequirements(mission);
+    var ready=0, blocked=false;
+    reqs.forEach(function(r){ if(r.ready)ready++; if(!r.filed)blocked=true; });
+    return { reqs:reqs, total:reqs.length, ready:ready, blocked:blocked,
+             complete:reqs.length>0&&ready===reqs.length };
+  }
+  /* file the firing, or the fall-back, against the mission's own
+     record — first-earned kept, re-earnings counted, the standing
+     flag the house's last sight of the list */
+  function loopRecord(mission,ev){
+    var key=missionKey(mission);
+    var store=loopStoreRead();
+    var rec=store[key]||null;
+    var dirty=false;
+    if(ev.complete){
+      if(!rec){ rec={title:"",first:0,last:0,firings:0,standing:false}; store[key]=rec; dirty=true; }
+      if(!rec.standing){
+        var now=Date.now();
+        if(!rec.first)rec.first=now;
+        rec.last=now; rec.firings+=1; rec.standing=true; dirty=true;
+      }
+      if(rec.title!==String(mission.title||"")){ rec.title=String(mission.title||""); dirty=true; }
+    }else if(rec&&rec.standing){
+      rec.standing=false; dirty=true;
+    }
+    if(dirty)loopStoreWrite(store);
+    return rec;
+  }
+  function standingMissionNow(){
+    var F=window.BaseCampFeed;
+    if(!F||!F.snapshot||!F.standingMission)return null;
+    var snap=F.snapshot(); if(!snap)return null;
+    var r=F.standingMission(snap);
+    return (r&&r.mission)?r.mission:null;
+  }
+  function renderLoop(){
+    var prepBodyEl=document.getElementById("prepBody");
+    var prepStateEl=document.getElementById("prepState");
+    var objBodyEl=document.getElementById("objBody");
+    if(objBodyEl){
+      var oldLine=objBodyEl.querySelector(".loop-obj-line");
+      if(oldLine)oldLine.parentNode.removeChild(oldLine);
+    }
+    if(!prepBodyEl)return;
+    var oldBox=prepBodyEl.querySelector(".loop-box");
+    if(oldBox)oldBox.parentNode.removeChild(oldBox);
+    var mission=standingMissionNow();
+    if(!mission||!cacheData())return; /* no mission, or the cache not on the glass: the list stands as the mission states it */
+    var ev=loopEvaluate(mission);
+    var rec=loopRecord(mission,ev);
+    var box=el("div","loop-box");
+    if(ev.total===0){
+      box.appendChild(el("div","loop-line","THE MISSION CALLS FOR NO KIT — NO PREPARATION STANDS, AND NO COMPLETION STANDS TO BE EARNED."));
+    }else if(ev.complete){
+      box.appendChild(el("div","loop-complete","OBJECTIVE COMPLETE"));
+      box.appendChild(el("div","loop-line",ev.ready+" OF "+ev.total+" READY — EARNED "+loopWhen(rec.last)));
+      if(rec.firings>1)box.appendChild(el("div","loop-sub","FIRST EARNED "+loopWhen(rec.first)+" · EARNED "+rec.firings+" TIMES IN ALL"));
+      if(prepStateEl)prepStateEl.textContent="OBJECTIVE COMPLETE";
+    }else{
+      box.appendChild(el("div","loop-figure",ev.ready+" OF "+ev.total+" READY"));
+      if(rec&&rec.first){
+        box.appendChild(el("div","loop-sub","OBJECTIVE COMPLETE STOOD — EARNED "+loopWhen(rec.last)+
+          (rec.firings>1?" · FIRST EARNED "+loopWhen(rec.first):"")+" — PREPARATION STANDS AGAIN"));
+      }
+      if(ev.blocked){
+        box.appendChild(el("div","loop-sub","A LINE STANDS NOT FILED — THE MISSION CANNOT COMPLETE ON THIS LIST AS WRITTEN"));
+      }
+      if(prepStateEl)prepStateEl.textContent=ev.ready+" OF "+ev.total+" READY";
+    }
+    prepBodyEl.insertBefore(box,prepBodyEl.firstChild);
+    /* the mission is read on BULLETIN too — its state stands there */
+    if(objBodyEl&&ev.total>0){
+      objBodyEl.appendChild(el("div","loop-obj-line", ev.complete
+        ? "OBJECTIVE COMPLETE — "+ev.ready+" OF "+ev.total+" READY · EARNED "+loopWhen(rec.last)
+        : "PREPARATION — "+ev.ready+" OF "+ev.total+" READY"+(rec&&rec.first?" · OBJECTIVE COMPLETE STOOD "+loopWhen(rec.last):"")));
+    }
+  }
+
   /* the reflection follows the feed: every snapshot the house renders
      is annotated once the render has landed */
   if(window.BaseCampFeed&&window.BaseCampFeed.applySnapshot){
@@ -1724,6 +1911,7 @@
     window.BaseCampFeed.applySnapshot=function(snap){
       bcApplySnapshot(snap);
       annotatePrep();
+      renderLoop();
     };
   }
 
@@ -1742,19 +1930,33 @@
     annotate:function(){ annotatePrep(); }
   };
 
+  /* the morning loop, exposed for the bench harness */
+  window.BaseCampLoop={
+    evaluate:function(){
+      var m=standingMissionNow();
+      return (m&&cacheData())?loopEvaluate(m):null;
+    },
+    record:function(id){
+      var s=loopStoreRead();
+      return id?(s[id]||null):s;
+    },
+    render:function(){ renderLoop(); }
+  };
+
   /* ---------- bring the cache up: the data file, as-is ---------- */
   if(cacheData()){
     renderCacheIndex();
     annotatePrep();
+    renderLoop();
   }else{
     var s=document.createElement("script");
     s.src="cache-data.js";
-    s.onload=function(){ renderCacheIndex(); annotatePrep(); };
+    s.onload=function(){ renderCacheIndex(); annotatePrep(); renderLoop(); };
     s.onerror=function(){ renderCacheIndex(); };
     document.body.appendChild(s);
     var tries=0;
     var watch=setInterval(function(){
-      if(cacheData()){ clearInterval(watch); renderCacheIndex(); annotatePrep(); }
+      if(cacheData()){ clearInterval(watch); renderCacheIndex(); annotatePrep(); renderLoop(); }
       else if(++tries>120){ clearInterval(watch); renderCacheIndex(); }
     },250);
   }
