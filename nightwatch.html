@@ -109,8 +109,8 @@
 
   /* ---------- wire panel ---------- */
   .wire-panel{ position:relative; border:1px solid var(--hairline); flex:1; display:flex; flex-direction:column; overflow:hidden; }
-  .glance{ padding:26px 28px 8px; }
-  .glance-row{ margin-bottom:30px; }
+  .glance{ padding:20px 28px 2px; }
+  .glance-row{ margin-bottom:23px; }
   .glance-row .k{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:23px; text-transform:uppercase; }
   .glance-row .v{ color:var(--ink); margin-top:7px; font-size:27px; letter-spacing:.04em; }
   .alarm-line{ width:100%; text-align:left; background:none; border:none; padding:0; color:inherit; min-height:44px; }
@@ -135,7 +135,7 @@
     background:#02120a; border:1px solid var(--hairline-bright); cursor:pointer; font-family:inherit;
   }
   .noise-val{ font-size:26px; min-width:44px; text-align:center; }
-  .noise-readout{ margin:-8px 0 26px; }
+  .noise-readout{ margin:-8px 0 20px; }
   .noise-label{
     display:flex; justify-content:space-between;
     font-size:15px; letter-spacing:.22em; color:var(--phosphor-dim); text-transform:uppercase;
@@ -144,7 +144,8 @@
   .alarm-count{ color:var(--ink-dim); font-size:20px; letter-spacing:.06em; }
 
   /* radio — same furniture language as the noise control */
-  .radio-readout{ margin:8px 0 0; }
+  .radio-readout{ margin:2px 0 0; }
+  #radioCanvas{ display:block; width:100%; height:56px; margin-top:8px; background:#010a04; border:1px solid var(--hairline); }
   .glance-row.radio-block{ margin-bottom:0; }
   .editor-sub{ color:var(--phosphor-dim); font-weight:700; letter-spacing:.16em; font-size:19px; text-transform:uppercase; margin-top:26px; }
   .quick-row button.on{ border-color:var(--phosphor); color:var(--phosphor); }
@@ -159,7 +160,7 @@
   .radio-station.on{ border-color:var(--phosphor); color:var(--phosphor); font-weight:700; }
   .radio-menu .btn-clear{ margin-top:18px; flex:0 0 auto; }
   .wire-rule{ border:none; border-top:1px solid var(--hairline); margin:6px 28px 0; }
-  .wire-list{ list-style:none; margin:0; padding:24px 28px 26px; flex:1 1 auto; min-height:0; overflow:hidden; }
+  .wire-list{ list-style:none; margin:0; padding:14px 28px 26px; flex:1 1 auto; min-height:0; overflow:hidden; }
   .wire-list li{ display:flex; gap:20px; padding:13px 0; font-size:24px; line-height:1.45; }
   .wire-list .t{ color:var(--phosphor-dim); font-weight:700; flex:0 0 84px; font-variant-numeric:tabular-nums; }
   .wire-list .m{ color:var(--ink-dim); letter-spacing:.03em; }
@@ -304,7 +305,8 @@
             </div>
           </div>
           <div class="radio-readout">
-            <div class="noise-label"><span id="radioState">Radio — Off</span><span></span></div>
+            <div class="noise-label"><span id="radioState">Radio — Off</span><span id="radioLevel"></span></div>
+            <canvas id="radioCanvas" width="640" height="56"></canvas>
           </div>
         </div>
 
@@ -714,7 +716,9 @@
     if(navigator.vibrate){ try{ navigator.vibrate([400,200,400,200,400]); }catch(e){} }
     if(radioPlaying){ radioStartedByAlarm = false; return; }
     radioStartedByAlarm = true;
+    radioForceDirect = true; // an alarm must sound: the plain element path needs no audio context
     radioPlay();
+    radioForceDirect = false;
     setTimeout(function(){
       if(ringing && radioStartedByAlarm && !radioPlaying){
         radioStartedByAlarm = false;
@@ -918,7 +922,22 @@
   if(!radioStation()){ radioState.station = "bbcws"; radioState.on = false; }
   var radioEl = null, radioPlaying = false, radioTuning = false, radioSignalFail = false;
   var radioDucked = false, radioDuckWas = false, radioTuneTimer = 0, radioStartedByAlarm = false;
+  /* the tap: a second element routed through Web Audio (element -> gain ->
+     analyser -> destination) so the readout trace can show the real
+     signal, exactly as the noise readout does. Routed playback is only
+     audible where the stream answers CORS; where it does not, the tap
+     attempt fails and playback falls back to the plain element — the
+     sound never depends on the tap, and the trace only runs when the
+     tap is genuinely carrying the station. */
+  var radioTapEl = null, radioTapGain = null, radioTapAnalyser = null;
+  var radioActiveEl = null;      // the element carrying the sound right now
+  var radioTapBad = {};          // station id -> the routed path failed for it (this session)
+  var radioTapLive = false;      // the analyser is genuinely fed by the playing station
+  var radioSilenceTimer = 0, radioForceDirect = false;
   var radioStateEl = document.getElementById("radioState");
+  var radioLevelEl = document.getElementById("radioLevel");
+  var radioCanvas = document.getElementById("radioCanvas");
+  var radioRAF = 0;
   var radioVolVal = document.getElementById("radioVolVal");
   var radioPlayBtn = document.getElementById("radioPlayBtn");
   var radioMenu = document.getElementById("radioMenu");
@@ -942,45 +961,134 @@
         rows[i].classList.toggle("on", rows[i].getAttribute("data-station") === radioState.station && (radioState.on || radioPlaying));
     }
   }
+  function radioOnPlaying(){
+    radioPlaying = true; radioTuning = false; radioSignalFail = false;
+    if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
+    radioRender();
+  }
   function radioEnsureEl(){
     if(radioEl) return radioEl;
     radioEl = new Audio();
     radioEl.preload = "none";
-    radioEl.addEventListener("playing", function(){
-      radioPlaying = true; radioTuning = false; radioSignalFail = false;
-      if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
-      radioRender();
-    });
-    radioEl.addEventListener("error", function(){ if(radioState.on || radioTuning || radioStartedByAlarm) radioFail(); }, true);
+    radioEl.addEventListener("playing", function(){ if(radioActiveEl === radioEl) radioOnPlaying(); });
+    radioEl.addEventListener("error", function(){ if(radioActiveEl === radioEl && (radioState.on || radioTuning || radioStartedByAlarm)) radioFail(); }, true);
     return radioEl;
   }
+  function radioEnsureTap(){
+    if(radioTapEl) return true;
+    if(!ensureAudio()) return false;
+    var el = new Audio();
+    el.crossOrigin = "anonymous"; // a routed element only sounds where the stream answers CORS
+    el.preload = "none";
+    var src = null;
+    try{ src = actx.createMediaElementSource(el); }catch(e){ return false; }
+    radioTapGain = actx.createGain(); radioTapGain.gain.value = radioState.vol/10;
+    radioTapAnalyser = actx.createAnalyser(); radioTapAnalyser.fftSize = 1024;
+    src.connect(radioTapGain); radioTapGain.connect(radioTapAnalyser); radioTapAnalyser.connect(actx.destination);
+    el.addEventListener("playing", function(){ if(radioActiveEl === radioTapEl){ radioOnPlaying(); radioTapWatch(); } });
+    el.addEventListener("error", function(){ if(radioActiveEl === radioTapEl) radioTapFallback(); }, true);
+    radioTapEl = el;
+    return true;
+  }
+  /* While the tap carries the station, watch its analyser: real
+     programme audio is never digital silence, so a tap that plays yet
+     reads flat for seconds on end — with the audio context running — is
+     a muted route, and playback falls back to the plain element. Only
+     the trace is ever at stake in that decision, never the sound: the
+     fallback keeps the same station playing. Samples taken while the
+     context is not running prove nothing and are not counted. */
+  function radioTapWatch(){
+    if(radioSilenceTimer){ clearTimeout(radioSilenceTimer); radioSilenceTimer = 0; }
+    if(!radioTapAnalyser) return;
+    var data = new Uint8Array(radioTapAnalyser.fftSize), tries = 0;
+    var step = function(){
+      radioSilenceTimer = 0;
+      if(radioActiveEl !== radioTapEl || radioDucked || !radioPlaying) return;
+      if(actx && actx.state === "running"){
+        radioTapAnalyser.getByteTimeDomainData(data);
+        var flat = true;
+        for(var i=0;i<data.length;i+=7){ if(data[i] !== 128){ flat = false; break; } }
+        if(!flat){ radioTapLive = true; radioDrawStart(); return; }
+        if(++tries >= 5){ radioTapFallback(); return; }
+      }
+      radioSilenceTimer = setTimeout(step, 900);
+    };
+    radioSilenceTimer = setTimeout(step, 900);
+  }
+  function radioTapFallback(){
+    if(radioActiveEl !== radioTapEl) return;
+    var st = radioStation(); if(!st) return;
+    radioTapBad[st.id] = true;
+    radioTapLive = false;
+    if(radioSilenceTimer){ clearTimeout(radioSilenceTimer); radioSilenceTimer = 0; }
+    try{ radioTapEl.pause(); }catch(e){}
+    try{ radioTapEl.removeAttribute("src"); radioTapEl.load(); }catch(e){}
+    radioDrawFlat();
+    if(radioDucked){ radioEnsureEl(); radioActiveEl = radioEl; return; } // stays paused; the un-duck replays it, direct
+    radioPlayDirect(st);
+  }
+  function radioPlayDirect(st){
+    radioEnsureEl();
+    radioActiveEl = radioEl;
+    if(radioTapEl){ try{ radioTapEl.pause(); }catch(e){} }
+    radioEl.src = st.url;
+    radioEl.volume = radioState.vol/10;
+    radioTuning = true; radioRender();
+    var p = null;
+    try{ p = radioEl.play(); }catch(e){}
+    if(p && p.catch) p.catch(function(){ if(radioActiveEl === radioEl && !radioPlaying) radioFail(); });
+  }
+  function radioApplyVolume(){
+    if(radioEl) radioEl.volume = radioState.vol/10;
+    if(radioTapGain) radioTapGain.gain.value = radioState.vol/10;
+  }
   function radioFail(){
-    radioPlaying = false; radioTuning = false; radioSignalFail = true;
+    radioPlaying = false; radioTuning = false; radioSignalFail = true; radioTapLive = false;
     if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
+    if(radioSilenceTimer){ clearTimeout(radioSilenceTimer); radioSilenceTimer = 0; }
     if(radioEl){ try{ radioEl.pause(); }catch(e){} }
+    if(radioTapEl){ try{ radioTapEl.pause(); }catch(e){} }
+    radioDrawFlat();
     radioRender();
   }
   function radioPlay(){
     var st = radioStation(); if(!st) return;
     if(noiseState.mode !== "off") noiseSetMode("off"); // one sound at a time
     radioSignalFail = false;
-    radioEnsureEl();
-    radioEl.src = st.url;
-    radioEl.volume = radioState.vol/10;
-    radioTuning = true; radioRender();
+    radioTapLive = false;
+    radioDrawFlat();
     if(radioTuneTimer) clearTimeout(radioTuneTimer);
     radioTuneTimer = setTimeout(function(){ if(!radioPlaying) radioFail(); }, 12000);
-    var p = null;
-    try{ p = radioEl.play(); }catch(e){}
-    if(p && p.catch) p.catch(function(){ if(!radioPlaying) radioFail(); });
+    // the tap first, where this station has not already failed it, so the
+    // readout can show the real signal; a tap that cannot sound falls
+    // back to the plain element inside the same tune window
+    if(!radioForceDirect && !radioTapBad[st.id] && radioEnsureTap()){
+      radioActiveEl = radioTapEl;
+      if(radioEl){ try{ radioEl.pause(); }catch(e){} }
+      if(radioTapGain) radioTapGain.gain.value = radioState.vol/10;
+      radioTapEl.src = st.url;
+      radioTuning = true; radioRender();
+      var p = null;
+      try{ p = radioTapEl.play(); }catch(e){}
+      if(p && p.catch) p.catch(function(){ if(radioActiveEl === radioTapEl && !radioPlaying) radioTapFallback(); });
+    } else {
+      radioPlayDirect(st);
+    }
   }
   function radioStop(){
     if(radioTuneTimer){ clearTimeout(radioTuneTimer); radioTuneTimer = 0; }
-    radioPlaying = false; radioTuning = false;
+    if(radioSilenceTimer){ clearTimeout(radioSilenceTimer); radioSilenceTimer = 0; }
+    radioPlaying = false; radioTuning = false; radioTapLive = false;
+    radioActiveEl = null; // teardown errors from either element are not signal failures
     if(radioEl){
       try{ radioEl.pause(); }catch(e){}
       try{ radioEl.removeAttribute("src"); radioEl.load(); }catch(e){}
     }
+    if(radioTapEl){
+      try{ radioTapEl.pause(); }catch(e){}
+      try{ radioTapEl.removeAttribute("src"); radioTapEl.load(); }catch(e){}
+    }
+    radioDrawFlat();
     radioRender();
   }
   function radioSetOn(on){
@@ -999,7 +1107,8 @@
     radioDucked = on;
     if(on){
       radioDuckWas = radioPlaying;
-      if(radioEl && radioPlaying){ try{ radioEl.pause(); }catch(e){} radioPlaying = false; }
+      if(radioActiveEl && radioPlaying){ try{ radioActiveEl.pause(); }catch(e){} radioPlaying = false; }
+      radioDrawFlat(); // the trace rests while the radio is ducked — the ducked truth
     } else if(radioDuckWas && radioState.on){
       radioDuckWas = false;
       radioPlay();
@@ -1039,12 +1148,12 @@
   });
   document.getElementById("radioVolDn").addEventListener("click", function(){
     radioState.vol = Math.max(1, radioState.vol-1); saveRadio();
-    if(radioEl) radioEl.volume = radioState.vol/10;
+    radioApplyVolume();
     radioRender();
   });
   document.getElementById("radioVolUp").addEventListener("click", function(){
     radioState.vol = Math.min(10, radioState.vol+1); saveRadio();
-    if(radioEl) radioEl.volume = radioState.vol/10;
+    radioApplyVolume();
     radioRender();
   });
   // A saved radio setting starts on the first tap anywhere — autoplay rules
@@ -1053,6 +1162,44 @@
     if(radioState.on && !radioPlaying && !radioTuning && !ringing) radioPlay();
   }, true);
   radioRender();
+
+  /* readout: the same scrambly line as the noise readout, in the same
+     phosphor — drawn from the tap's analyser, so what it shows is the
+     station actually playing. Where the tap could not sound for a
+     station, the radio plays on the plain element and this trace rests
+     flat: the page shows no level it does not have. */
+  function radioDrawFlat(){
+    if(radioRAF){ cancelAnimationFrame(radioRAF); radioRAF = 0; }
+    radioLevelEl.textContent = "";
+    var c2 = radioCanvas.getContext("2d"), W = radioCanvas.width, H = radioCanvas.height;
+    c2.fillStyle = "#010a04"; c2.fillRect(0,0,W,H);
+    c2.strokeStyle = "rgba(61,255,142,0.28)"; c2.lineWidth = 1;
+    c2.beginPath(); c2.moveTo(0, H/2); c2.lineTo(W, H/2); c2.stroke();
+  }
+  function radioDrawStart(){
+    if(radioRAF || !radioTapLive || !radioTapAnalyser) return;
+    var c2 = radioCanvas.getContext("2d"), W = radioCanvas.width, H = radioCanvas.height;
+    var data = new Uint8Array(radioTapAnalyser.fftSize);
+    var frame = function(){
+      radioRAF = 0;
+      if(!radioTapLive || !radioPlaying || radioActiveEl !== radioTapEl || radioDucked){ radioDrawFlat(); return; }
+      radioTapAnalyser.getByteTimeDomainData(data);
+      c2.fillStyle = "#010a04"; c2.fillRect(0,0,W,H);
+      c2.strokeStyle = "rgba(61,255,142,0.55)"; c2.lineWidth = 1.5;
+      c2.beginPath();
+      var step = Math.floor(data.length/W), sum = 0, x2, v;
+      for(x2=0;x2<W;x2++){
+        v = data[x2*step]/255;
+        sum += (v-0.5)*(v-0.5);
+        if(x2===0) c2.moveTo(x2, v*H); else c2.lineTo(x2, v*H);
+      }
+      c2.stroke();
+      radioLevelEl.textContent = "Level " + Math.round(Math.sqrt(sum/W)*200) + "%";
+      radioRAF = requestAnimationFrame(frame);
+    };
+    radioRAF = requestAnimationFrame(frame);
+  }
+  radioDrawFlat();
 
   /* ---------- wake lock ---------- */
   var wakeLock = null;
