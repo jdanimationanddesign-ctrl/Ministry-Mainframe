@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v62-20261229a">
+<meta name="newton-version" content="v63-20261229a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6289,7 +6289,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v62-20261229a";
+  var NEWTON_VERSION="v63-20261229a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6304,7 +6304,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="76a7f57394d9";
+  var NEWTON_BUILD_REV="6311bdafc36a";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="__BUILDREV__"
@@ -11956,6 +11956,81 @@ bayApply();
        the geometric cut also removed body panels - pass through. */
     return T;
   }
+  /* TYRE SOLIDITY (v63 - Steed's glass, 30 Dec: "See straight
+     through the tires all the time. They're completely
+     transparent."): the GLB mesh around each wheel is a clutter
+     of separate parts - tyre, rim, brake, suspension, arch -
+     not a closed solid, and the wheel well behind it is open.
+     Its projection into the depth buffer leaves holes across
+     the tyre band (measured on the published v62 bytes at the
+     CAR programme's own buffer: front band 89.6% covered, rear
+     band 66.7%), and the lenient 3x3 depth read turns every
+     hole into a window: at SIDE on the published bytes, 27% of
+     the far tyre's band samples and 16% of its centre samples
+     pass the depth test and draw through the near tyre, and
+     the black mask - sampled from the same holed buffer -
+     leaks the scene through too. The body, a closed skin,
+     projects solidly; the tyres never could. Build k's
+     occluder carried the answer - an annular proxy solid at
+     each wheel, backed by the body loft - and the GLB ship
+     dropped both. Restored here, in the tyre's own shape: a
+     band at r 318 (the drawn tread tops out at r 314.5, so
+     every drawn band line stays proud of it), a sidewall cone
+     on each face running from (r 246, +/-102 mm) out to
+     (r 318, +/-88 mm), open inside r 246 so rim and spokes
+     stay visible - and a dished backing cone from (r 246,
+     -/+102) inboard to the axle point at -/+150, standing in
+     for the wheel tub the mesh never had, so the far wheel's
+     spokes can no longer ghost through the open centre.
+     Dimensions are measured from the shipped data: the drawn
+     sidewall ring (r ~300) sits at |dy| 93-99, a few mm in
+     front of the cone at that radius; the rim-lip ring
+     (r ~250) sits at |dy| 101-105, in front of the cone's
+     inner edge; the tread ring (r ~310) at |dy| ~101, in
+     front of the cone along the face and within the depth
+     test's standing 10 mm tolerance of the band at the crown;
+     the near wheel's own brake and inner-lip lines (dy -13
+     and -65) stand well in front of the dish. Everything
+     behind the proxy - the same wheel's inner sidewall, the
+     far wheel, the scene - is culled, exactly as the body
+     culls. The proxy is a surface of revolution about the
+     axle, so wheel spin (carOccWheel tags its vertices like
+     any other) leaves it invariant within the 32-gon scallop
+     (~1.5 mm). 224 triangles a wheel, 896 in all; the drawn
+     segment set is untouched (6,744) and the occluder data
+     file is untouched - the proxy is built here, where the
+     occluder is built. */
+  function carWheelProxy(){
+    if(typeof CAR_WHEEL_CENTRES==="undefined")return null;
+    var V=[], T=[], SEG=32, w, k, k2, ring;
+    for(w=0;w<4;w++){
+      var C=CAR_WHEEL_CENTRES[w], cx=C[0], cy=C[1], cz=C[2];
+      var sgn=cy>=0?1:-1;
+      var base=V.length/3;
+      var rings=[[cy+sgn*102,246],[cy+sgn*88,318],
+                 [cy-sgn*88,318],[cy-sgn*102,246]];
+      for(ring=0;ring<4;ring++){
+        for(k=0;k<SEG;k++){
+          var a=k/SEG*Math.PI*2;
+          V.push(cx+Math.cos(a)*rings[ring][1], rings[ring][0],
+                 cz+Math.sin(a)*rings[ring][1]);
+        }
+      }
+      var hub=base+4*SEG;
+      V.push(cx, cy-sgn*150, cz);
+      for(k=0;k<SEG;k++){
+        k2=(k+1)%SEG;
+        T.push(base+k, base+k2, base+SEG+k,
+               base+k2, base+SEG+k2, base+SEG+k);
+        T.push(base+SEG+k, base+SEG+k2, base+2*SEG+k,
+               base+SEG+k2, base+2*SEG+k2, base+2*SEG+k);
+        T.push(base+2*SEG+k, base+2*SEG+k2, base+3*SEG+k,
+               base+2*SEG+k2, base+3*SEG+k2, base+3*SEG+k);
+        T.push(base+3*SEG+k, base+3*SEG+k2, hub);
+      }
+    }
+    return {V:V, T:T};
+  }
   function carBuildOccluder(){
     var mv=CAR_MESH_V, mt=carCutGlass(CAR_MESH_V,CAR_MESH_T,false);
     if(carTopUp&&typeof CAR_MESH2_V!=="undefined"&&CAR_MESH2_V.length){
@@ -11964,6 +12039,13 @@ bayApply();
       var rt=carCutGlass(CAR_MESH2_V,CAR_MESH2_T,true);
       mt=mt.slice();
       for(var i=0;i<rt.length;i++)mt.push(rt[i]+off);
+    }
+    var wp=carWheelProxy();
+    if(wp){
+      var wbase=mv.length/3;
+      mv=mv.concat(wp.V);
+      if(mt===CAR_MESH_T)mt=mt.slice();
+      for(var j=0;j<wp.T.length;j++)mt.push(wp.T[j]+wbase);
     }
     CAR_OCC={V:new Float32Array(mv), T:new Int32Array(mt)};
     carOccKey=carTopUp?"up":"down";
