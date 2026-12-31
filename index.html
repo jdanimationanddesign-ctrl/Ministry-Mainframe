@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v86-20261231a">
+<meta name="newton-version" content="v87-20261231a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -2109,8 +2109,8 @@
 
   /* MISSION ARCHIVE — VIDEO EVIDENCE: the filed missions and
      their footage. A reading surface in the registry's own
-     furniture: the record stands in a regDoc; the footage lives
-     at Prime Video and the doorway is a plain key out — no
+     furniture: the record stands in a regDoc, and the footage
+     section carries the entry's PROJECTION ROOM key — no
      embed, no framed player, nothing pretends otherwise. */
   #dataPanel #st-archive{overflow-y:auto; -webkit-overflow-scrolling:touch;
     touch-action:pan-y; scrollbar-width:thin;
@@ -2129,52 +2129,13 @@
     font-size:1.1cqw; letter-spacing:.06em; color:var(--soft);
     margin-bottom:.55cqh}
   .archAgent b{color:var(--white); font-weight:600}
-  .archPrime{display:inline-block; margin-top:.4cqh;
+  .archProj{display:inline-block; margin-top:.4cqh;
     border:1px solid var(--phos); color:var(--white);
     background:rgba(10,44,24,.45); text-decoration:none;
     font-size:1.12cqw; letter-spacing:.16em; padding:1cqh 1.4cqw;
     cursor:pointer}
-  .archPrime:hover,.archPrime:focus-visible{
+  .archProj:hover,.archProj:focus-visible{
     background:rgba(10,44,24,.75); outline:none}
-
-  /* THE EPISODE SCREEN — the archive's floating window. It
-     floats over the board in the brief's own area (its float
-     rect is measured from the data panel at raise time) and
-     rests at the proven fact, settled on Steed's glass
-     (30 Dec): PRIME BARS THE FRAME. No frame stands in it and
-     no filter hangs on it — the window is the notice's
-     furniture: the fact, the line that the episode stands at
-     Prime, and the deliberate OPEN AT PRIME key beside it.
-     RETURN closes it; the board never navigates. */
-  #epWin{position:absolute; z-index:66; display:flex; flex-direction:column;
-    background:#020a06; border:1px solid var(--phos);
-    box-shadow:0 0 0 1px rgba(2,10,6,.9), 0 2.2cqh 4.5cqh rgba(0,0,0,.65);
-    color:var(--soft)}
-  #epWin[hidden]{display:none}
-  #epWin .epBar{display:flex; align-items:center; gap:1cqw; flex-wrap:wrap;
-    padding:.9cqh 1cqw; border-bottom:1px solid rgba(61,255,142,.4);
-    background:rgba(10,44,24,.45)}
-  #epWin .epTitle{font-size:1.12cqw; letter-spacing:.16em; color:var(--white)}
-  #epWin .epState{font-size:1.02cqw; letter-spacing:.12em; color:var(--dim);
-    flex:1 1 auto; min-width:12em}
-  #epWin .epKeys{display:flex; align-items:center; gap:.7cqw; flex-wrap:wrap}
-  .epKey{display:inline-flex; align-items:center; justify-content:center;
-    min-height:7.6cqh; padding:.6cqh 1.1cqw; border:1px solid var(--phos);
-    background:rgba(10,44,24,.45); color:var(--white); font:inherit;
-    font-size:1.05cqw; letter-spacing:.14em; cursor:pointer;
-    text-decoration:none; box-sizing:border-box}
-  .epKey:hover,.epKey:focus-visible{background:rgba(10,44,24,.8); outline:none}
-  #epBody{flex:1 1 auto; display:flex; flex-direction:column; min-height:0;
-    background:#000}
-  #epNotice{flex:1 1 auto; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:1.8cqh;
-    padding:2cqh 2cqw; text-align:center}
-  #epNotice .epNoticeFact{font-size:1.7cqw; letter-spacing:.2em;
-    color:var(--white)}
-  #epNotice .epNoticeSub{font-size:1.05cqw; letter-spacing:.1em;
-    line-height:1.6; color:var(--soft)}
-  #epNotice .epKey{min-height:7.6cqh; font-size:1.15cqw;
-    padding:.8cqh 1.6cqw}
 
   /* operations board inside the centre square */
   .opsTop{flex:none; gap:.8cqw;
@@ -4044,9 +4005,9 @@ body.nav-turn-on #pipBay{z-index:30}
 
         <!-- MISSION ARCHIVE — VIDEO EVIDENCE: Steed's past
              missions and the Avengers episode library, filed as
-             mission records. The footage itself is held at Prime
-             Video; each entry's key raises the episode screen,
-             a floating window inside the board. One proof entry stands
+             mission records. The footage itself is held in the
+             Archive's keeping; each entry's PROJECTION ROOM key
+             is the road to it. One proof entry stands
              filed — MURDERSVILLE; the rest of Series 4 + 5
              follows on the Chair's commission. -->
         <div class="state" id="st-archive">
@@ -6729,7 +6690,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v86-20261231a";
+  var NEWTON_VERSION="v87-20261231a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6744,7 +6705,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="8c47461d71ef";
+  var NEWTON_BUILD_REV="ce6896e44f42";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -12395,11 +12356,10 @@ bayApply();
      The filed missions. A reading surface: while the car is
      moving the entry stands as its parked card (the registry's
      own pattern); parked, the full record renders. The footage
-     is held at Prime Video — the entry's key raises the
-     EPISODE SCREEN, a floating window inside Newton that
-     states the proven fact (Steed's glass, 30 Dec: Prime
-     bars the frame here) and carries the deliberate OPEN
-     AT PRIME key; the board never navigates itself away. Agents on a mission link
+     is held in the Archive's keeping — the entry's
+     PROJECTION ROOM key carries the episode's own address
+     to a new surface, tapped by choice; the board never
+     navigates itself away. Agents on a mission link
      to their Registry files through openRegistryEntry, the
      board's own file-opening path. One proof entry stands
      filed; the rest of Series 4 + 5 is the follow-on library
@@ -12422,7 +12382,7 @@ bayApply();
         "Held in the village museum with the residents who had refused the enterprise, Mrs Peel was put to the ducking stool and made to telephone her “husband”. She telephoned Steed and spoke in code: endearments; four children — Albert, Julian, Gordon and the baby, Brian; and car trouble near Salisbury. Steed read the code.",
         "Steed arrived, freed Mrs Peel and the prisoners, and the arrangement to take Mrs Peel out by helicopter and dispose of her at sea came to nothing. The enterprise was broken up in the village inn, in a custard-pie fight.",
         "POSTSCRIPT: Mrs Peel attended the ambassadorial ball still wearing a helmet from the museum."],
-      prime:"https://www.primevideo.com/region/eu/detail/0GQG59R84RCYLLBDELP8UNQJ2M?ref_=atv_sr_fle_c_sr09b671_pvsearchresults_1_7" }
+      addr:"https://www.primevideo.com/region/eu/detail/0GQG59R84RCYLLBDELP8UNQJ2M?ref_=atv_sr_fle_c_sr09b671_pvsearchresults_1_7" }
   ];
   var archRenderedMoving=null;
   function renderArchive(){
@@ -12432,7 +12392,6 @@ bayApply();
     host.innerHTML="";
     var e=ARCHIVE_ENTRIES[0]; if(!e)return;
     if(moving){
-      closeEpisodeScreen();
       /* a reading surface waits for the car to rest — the
          registry's parked card, in its own furniture */
       var card=regEl("div","regParkedCard");
@@ -12470,108 +12429,22 @@ bayApply();
     var sBrief=regSection(doc,"THE BRIEF");
     regParas(sBrief,e.brief);
     var sFoot=regSection(doc,"FOOTAGE");
-    var fp=regEl("p",null,"HELD AT PRIME VIDEO — PRIME BARS THE FRAME HERE IN NEWTON. THE EPISODE STANDS AT PRIME.");
+    var fp=regEl("p",null,"HELD IN THE ARCHIVE'S KEEPING.");
     sFoot.appendChild(fp);
-    var key=regEl("button","archPrime","OPEN THE EPISODE ▸");
-    key.setAttribute("type","button");
-    key.addEventListener("click",function(){ openEpisodeScreen(e); });
+    var key=regEl("a","archProj","PROJECTION ROOM");
+    key.setAttribute("href",e.addr);
+    key.setAttribute("target","_blank");
+    key.setAttribute("rel","noopener");
     sFoot.appendChild(key);
     host.appendChild(doc);
   }
-  /* ---------- THE EPISODE SCREEN — A FLOATING WINDOW ----------
-     Raised by the entry's FOOTAGE key. The window floats over
-     the board in the brief's own area — its float rect is
-     measured from the data panel at raise time — and rests at
-     the proven fact, settled on Steed's own glass (30 Dec):
-     PRIME BARS THE FRAME. The episode does not play inside
-     Newton; it stands at Prime, and the window's one road out
-     is the deliberate OPEN AT PRIME key beside the notice —
-     an ordinary new-surface anchor carrying the episode's own
-     address, byte-for-byte as supplied, tapped by choice. The
-     board's top page NEVER navigates. RETURN closes the
-     window and restores the board exactly as it stood.
-     What stood here before — the frame itself, the prove
-     schedule that waited to learn whether a picture would
-     come, the colour step control and the filter it drove,
-     the FULL SCREEN state that gave the picture room — all of
-     it existed to host or to judge a picture. Steed's glass
-     judged it: the frame shows Prime's error face, there is
-     no picture for a filter to reach, and his word settles
-     the rest: "those filters don't work — won't play with
-     them." It is all removed. The window remains as the
-     notice's furniture, and nothing on it claims or implies
-     a picture that is not there. */
-  var epWin=null, epStateEl=null, epNotice=null, epPrimeKey=null,
-      epFloatRect=null;
-  function epSetState(txt){ if(epStateEl)epStateEl.textContent=txt; }
-  function epApplyRect(r){
-    if(!epWin)return;
-    epWin.style.left=r.left+"%"; epWin.style.top=r.top+"%";
-    epWin.style.width=r.width+"%"; epWin.style.height=r.height+"%";
-  }
-  function epFitFloat(){
-    var stage=$("stage"), panel=$("dataPanel");
-    if(!stage||!panel||!epWin)return;
-    var sr=stage.getBoundingClientRect(), pr=panel.getBoundingClientRect();
-    if(!sr.width||!sr.height)return;
-    var ix=pr.width*0.022, iy=pr.height*0.03;
-    epFloatRect={ left:(pr.left-sr.left+ix)/sr.width*100,
-                  top:(pr.top-sr.top+iy)/sr.height*100,
-                  width:(pr.width-2*ix)/sr.width*100,
-                  height:(pr.height-2*iy)/sr.height*100 };
-    epApplyRect(epFloatRect);
-  }
-  function epBuild(){
-    if(epWin)return;
-    var stage=$("stage"); if(!stage)return;
-    epWin=regEl("div"); epWin.id="epWin"; epWin.hidden=true;
-    epWin.setAttribute("role","dialog");
-    epWin.setAttribute("aria-label","Episode screen");
-    var bar=regEl("div","epBar");
-    bar.appendChild(regEl("span","epTitle","EPISODE SCREEN"));
-    epStateEl=regEl("span","epState","PRIME BARS THE FRAME");
-    bar.appendChild(epStateEl);
-    var keys=regEl("div","epKeys");
-    var ret=regEl("button","epKey","RETURN");
-    ret.setAttribute("type","button");
-    ret.addEventListener("click",function(){ closeEpisodeScreen(); });
-    keys.appendChild(ret);
-    bar.appendChild(keys);
-    epWin.appendChild(bar);
-    var epBodyEl=regEl("div"); epBodyEl.id="epBody";
-    epNotice=regEl("div"); epNotice.id="epNotice";
-    epNotice.appendChild(regEl("div","epNoticeFact",
-      "PRIME BARS THE FRAME"));
-    epNotice.appendChild(regEl("div","epNoticeSub",
-      "THE EPISODE STANDS AT PRIME."));
-    epPrimeKey=regEl("a","epKey","OPEN AT PRIME ▸");
-    epPrimeKey.setAttribute("target","_blank");
-    epPrimeKey.setAttribute("rel","noopener");
-    epNotice.appendChild(epPrimeKey);
-    epBodyEl.appendChild(epNotice);
-    epWin.appendChild(epBodyEl);
-    stage.appendChild(epWin);
-  }
-  function openEpisodeScreen(e){
-    epBuild(); if(!epWin||!e)return;
-    if(epPrimeKey)epPrimeKey.setAttribute("href",e.prime);
-    epSetState("PRIME BARS THE FRAME");
-    epWin.hidden=false;
-    epFitFloat();
-  }
-  function closeEpisodeScreen(){
-    if(!epWin)return;
-    epWin.hidden=true;
-  }
-
   /* the parked card and the full record are different faces of
      the same entry: if the car's motion state turns over while
      the archive stands open, the face follows — checked on the
      board's own one-second rhythm, in this block only */
   setInterval(function(){
-    if(current!=="archive"){ closeEpisodeScreen(); return; }
+    if(current!=="archive")return;
     var moving=!!(window.NEWTON_STATE&&NEWTON_STATE.moving);
-    if(moving)closeEpisodeScreen();
     if(archRenderedMoving!==null&&moving!==archRenderedMoving)renderArchive();
   },1000);
   function renderRegistryInto(host){
