@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v85-20261231a">
+<meta name="newton-version" content="v86-20261231a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -2375,6 +2375,56 @@
   .sigList::-webkit-scrollbar{display:none}
   .sigEmpty{font-size:1.15cqw; line-height:1.5; color:var(--dim);
     letter-spacing:.06em; padding:1.6cqh .6cqw}
+  /* NEWS STREAM — THE WIRE ITSELF, ON THE CAR (31 Dec 2026):
+     the stream the feed carries stands in this pane beneath the
+     personal list, in Base Camp's uniform dress at this surface's
+     lean measure — the stamp as a line, the tap-through and the
+     take key standing on Base Camp. The personal list keeps the
+     head of the pane, capped; the stream takes the rest and
+     scrolls in its own region. */
+  #st-signals .sigList{flex:none; max-height:36%}
+  .cwHead{flex:none; margin-top:1.2cqh; padding-top:1cqh;
+    border-top:1px solid var(--faint); font-size:1.05cqw; font-weight:700;
+    letter-spacing:.3em; color:var(--dim)}
+  .cwList{flex:1 1 0%; min-height:0; overflow-y:auto; display:flex;
+    flex-direction:column; padding:.4cqh 0; scrollbar-width:none}
+  .cwList::-webkit-scrollbar{display:none}
+  .cwEmpty{font-size:1.15cqw; line-height:1.5; color:var(--dim);
+    letter-spacing:.06em; padding:1.6cqh .6cqw}
+  .cwItem{display:flex; gap:1.1cqw; flex-wrap:wrap; align-items:flex-start;
+    padding:1.2cqh .2cqw; border-bottom:1px solid var(--faint)}
+  .cwItem:last-child{border-bottom:none}
+  .cwT{flex:0 0 auto; min-width:7.4cqw; font-size:1.05cqw; font-weight:700;
+    color:var(--dim); font-variant-numeric:tabular-nums; white-space:nowrap;
+    padding-top:.25cqh}
+  .cwMark{flex:0 0 auto; width:2cqw; height:2cqw; min-width:18px; min-height:18px}
+  .cwMark svg{display:block; width:100%; height:100%}
+  .cwM{flex:1 1 55%; font-size:1.3cqw; line-height:1.45; color:var(--soft)}
+  .cwM b{color:var(--white); font-weight:700}
+  .cwSrc{flex:1 1 100%; font-size:1cqw; letter-spacing:.08em}
+  .cwSrc a{color:var(--dim); text-decoration:none; border-bottom:1px solid var(--faint)}
+  .cwStamp{flex:1 1 100%; font-size:.98cqw; letter-spacing:.1em; color:var(--phos);
+    border:1px solid var(--faint); padding:.7cqh .9cqw; margin-top:.4cqh}
+  .cwMission{flex:1 1 100%; margin-top:.8cqh; border:1px solid var(--faint);
+    padding:1cqh 1.1cqw}
+  .cwMission.lapsed{opacity:.62}
+  .cwMissionK{font-size:.95cqw; font-weight:700; letter-spacing:.24em; color:var(--phos)}
+  .cwMissionT{font-size:1.25cqw; font-weight:700; letter-spacing:.05em; color:var(--white);
+    margin-left:1cqw}
+  .cwMissionBrief{font-size:1.1cqw; line-height:1.5; color:var(--soft); margin-top:.6cqh}
+  .cwMissionMeta{font-size:1cqw; letter-spacing:.06em; color:var(--dim);
+    margin-top:.6cqh; line-height:1.5}
+  .cwItem.has-body{cursor:pointer}
+  .cwX{flex:0 0 auto; margin-left:auto; font-size:1.3cqw; font-weight:700; color:var(--dim)}
+  .cwBody{display:none; flex:1 1 100%; margin-top:1cqh; border:1px solid var(--faint);
+    padding:1.2cqh 1.2cqw; font-size:1.15cqw; line-height:1.6; color:var(--soft);
+    white-space:pre-wrap}
+  .cwItem.open .cwBody{display:block}
+  .cwPicState{font-size:1cqw; letter-spacing:.14em; color:var(--dim); padding:.6cqh 0}
+  .cwPicNote{font-size:1cqw; line-height:1.5; color:var(--dim); margin-top:.6cqh;
+    white-space:normal}
+  .cwPic{max-width:100%; display:block}
+  .cwPicCredit{font-size:.95cqw; color:var(--dim); margin-top:.5cqh; white-space:normal}
   .sigRow{display:flex; gap:1.2cqw; align-items:center; text-align:left;
     width:100%; border:1px solid var(--faint); background:rgba(6,26,14,.45);
     padding:1.1cqh 1.1cqw; cursor:pointer; color:var(--soft)}
@@ -4430,7 +4480,9 @@ body.nav-turn-on #pipBay{z-index:30}
           <div class="tag">THE WIRE · <b>FOR STEED PERSONALLY</b></div>
           <div class="sayBanner"><span class="phrase"><span class="to">Newton,</span> signals</span><span class="gets">CAST CALLS &amp; MESSAGES FOR YOU ALONE<br>THE FEED IS THE MINISTRY AT LARGE — THIS PANEL IS YOURS</span></div>
           <div class="sigList" id="sigList"><div class="sigEmpty">NOTHING FOR YOU YET, STEED — WHAT ARRIVES FOR YOU PERSONALLY STANDS HERE, AND NOTHING DISMISSED IS LOST.</div></div>
-          <div class="chanFoot">THE WIRE CARRIES THE MINISTRY'S OWN LINES TODAY — CAST CALLS, MESSAGES AND OPERATION ALERTS FROM THE FEED. <b>REAL TELEPHONE CALLS AND TEXTS CANNOT REACH A WEB PAGE</b>; THIS PANEL IS BUILT TO TAKE A TELEPHONE FEED WHEN ONE EXISTS, AND CLAIMS NOTHING MORE UNTIL THEN.</div>
+          <div class="cwHead">THE WIRE — THE MINISTRY AT LARGE</div>
+          <div class="cwList" id="cwList"><div class="cwEmpty">THE WIRE HAS NOT LANDED YET, STEED — THE RETURN STANDS HERE WHEN THE FEED DOES.</div></div>
+          <div class="chanFoot">THE WIRE CARRIES THE MINISTRY'S OWN LINES TODAY — CAST CALLS, MESSAGES AND OPERATION ALERTS FROM THE FEED, AND THE WIRE ITSELF BELOW THEM. <b>REAL TELEPHONE CALLS AND TEXTS CANNOT REACH A WEB PAGE</b>; THIS PANEL IS BUILT TO TAKE A TELEPHONE FEED WHEN ONE EXISTS, AND CLAIMS NOTHING MORE UNTIL THEN.</div>
         </div>
 
 
@@ -6195,6 +6247,193 @@ body.nav-turn-on #pipBay{z-index:30}
     else{ imgEl.hidden=true; phEl.hidden=false;
       phEl.innerHTML=sigPlaceholderSVG(); }
   }
+  /* ===== THE WIRE ON THE CAR — the stream itself (31 Dec 2026) =====
+     The feed's "wire" array is the stream: the real news the
+     poller admits and the Ministry's own world items, stamped,
+     newest first. Until tonight NOTHING on this board read that
+     field: the stream stood on Base Camp and Night Watch only,
+     while this pane — the programme tab the board itself labels
+     THE WIRE — showed Steed his personal list and, at boot, its
+     placeholder alone (his glass report, 31 Dec 01:38: "that's
+     all it says"). The personal list keeps the head of the pane;
+     the stream now stands beneath it, in the same uniform dress
+     as Base Camp at this surface's lean measure (DESIGN §2):
+     the outlet stamp as a line of text — the tap-through card
+     stands on Base Camp — and the mission strip without its
+     take key, taking standing in MISSIONS and on Base Camp.
+     The markers are Set 1 (Meridian & Diamond), the ruled set,
+     drawn exactly as Base Camp draws them. */
+  function cwSvg(inner){
+    return '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#3dff8e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+inner+'</svg>';
+  }
+  var CW_MARKERS={
+    real:cwSvg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12 H20.5"/><path d="M12 1.6 V4.2"/>'),
+    ministry:cwSvg('<path d="M12 3 L20 12 L12 21 L4 12 Z"/><circle cx="12" cy="12" r="1.4" fill="#3dff8e" stroke="none"/>'),
+    crossover:cwSvg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12 H20.5"/><path d="M12 8.2 L15.3 12 L12 15.8 L8.7 12 Z"/>'),
+    press:cwSvg('<path d="M12 3 L20 12 L12 21 L4 12 Z"/><path d="M7.2 12 H16.8"/>')
+  };
+  var cwTimeFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hour:"2-digit",minute:"2-digit",hour12:false});
+  var cwDayFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short"});
+  var cwTodayFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/London",year:"numeric",month:"2-digit",day:"2-digit"});
+  function cwHHMM(ms){ return cwTimeFmt.format(new Date(ms)).replace(/^24:/,"00:"); }
+  function cwEl(tag,cls,text){
+    var d=document.createElement(tag);
+    if(cls)d.className=cls;
+    if(text!=null)d.textContent=text;
+    return d;
+  }
+  function cwStampText(o){
+    var nm=String(o.name||"UNNAMED OUTLET").toUpperCase();
+    if(!o.indep||o.indep==="UNRATED")return nm+" \u00B7 UNRATED";
+    var parts=[nm,String(o.indepWord||o.indep).toUpperCase()];
+    if(o.lean)parts.push(String(o.lean).toUpperCase());
+    if(o.rel)parts.push(String(o.rel).toUpperCase());
+    return parts.join(" \u00B7 ");
+  }
+  function cwPicture(img,headline){
+    var wrap=document.createElement("div");
+    var state=cwEl("div","cwPicState","RECEIVING PICTURE");
+    wrap.appendChild(state);
+    var im=document.createElement("img");
+    im.className="cwPic";
+    im.alt=String(img.alt||headline||"");
+    im.referrerPolicy="no-referrer";
+    im.addEventListener("load",function(){
+      state.remove();
+      if(img.credit)wrap.appendChild(cwEl("div","cwPicCredit",String(img.credit)));
+    });
+    im.addEventListener("error",function(){
+      im.remove();
+      state.textContent="PICTURE NOT RECEIVED";
+      wrap.appendChild(cwEl("div","cwPicNote","THE ARTICLE'S OWN PICTURE DID NOT ARRIVE. NOTHING STANDS IN ITS PLACE \u2014 NO SUBSTITUTE IS OFFERED."));
+    });
+    im.src=String(img.src);
+    wrap.appendChild(im);
+    return wrap;
+  }
+  function cwMissionStrip(it){
+    var ms=it.mission;
+    if(!ms||typeof ms!=="object"||typeof ms.closes!=="number"||!isFinite(ms.closes))return null;
+    var now=Date.now();
+    /* the window's state derived from both ends, as on Base
+       Camp (feed contract, OPENS AMENDMENT): taken as PUBLISHED
+       is the read here — this board's own taking stands in the
+       MISSIONS programme, and no take key is offered on a strip */
+    var beforeOpen=(typeof ms.opens==="number"&&isFinite(ms.opens)&&now<ms.opens);
+    var lapsed=(!beforeOpen&&now>=ms.closes);
+    var taken=(ms.taken===true);
+    var strip=cwEl("div","cwMission"+((lapsed||beforeOpen)&&!taken?" lapsed":""));
+    strip.addEventListener("click",function(e){ e.stopPropagation(); });
+    var head=cwEl("div");
+    head.appendChild(cwEl("span","cwMissionK","MISSION"));
+    head.appendChild(cwEl("span","cwMissionT",String(ms.title||"UNTITLED")));
+    strip.appendChild(head);
+    if(ms.brief)strip.appendChild(cwEl("div","cwMissionBrief",String(ms.brief)));
+    var closeWhen=cwDayFmt.format(new Date(ms.closes)).toUpperCase()+" \u00B7 "+cwHHMM(ms.closes);
+    if(taken){
+      strip.appendChild(cwEl("div","cwMissionMeta","TAKEN \u2014 THE MISSION IS YOURS"));
+    }else if(beforeOpen){
+      var openWhen=cwDayFmt.format(new Date(ms.opens)).toUpperCase()+" \u00B7 "+cwHHMM(ms.opens);
+      strip.appendChild(cwEl("div","cwMissionMeta","BEFORE OPEN \u2014 THE WINDOW OPENS "+openWhen+" \u00B7 CLOSES "+closeWhen));
+    }else if(lapsed){
+      if(ms.fallback){
+        strip.appendChild(cwEl("div","cwMissionMeta","WINDOW CLOSED "+closeWhen+" \u2014 LAPSED UNTAKEN. IT PASSES TO "+String(ms.fallback).toUpperCase()+" AND THE PLOT MOVES ON; NO PENALTY STANDS."));
+      }else{
+        strip.appendChild(cwEl("div","cwMissionMeta","WINDOW CLOSED "+closeWhen+" \u2014 THIS MISSION HAS LAPSED"));
+      }
+    }else{
+      strip.appendChild(cwEl("div","cwMissionMeta","WINDOW CLOSES "+closeWhen));
+    }
+    return strip;
+  }
+  var cwOpenItem=null;
+  function applyFeedWire(list){
+    var box=$("cwList"); if(!box)return;
+    box.innerHTML="";
+    cwOpenItem=null;
+    if(!Array.isArray(list)){
+      box.appendChild(cwEl("div","cwEmpty","THE RETURN CARRIES NO WIRE, STEED."));
+      return;
+    }
+    var shown=0;
+    /* the whole standing wire, as Base Camp reads it: the feed's
+       own cap is 48 and the reader shows what stands */
+    list.slice(0,48).forEach(function(it){
+      if(!it||typeof it.at!=="number")return;
+      shown++;
+      var row=cwEl("div","cwItem");
+      var when=cwHHMM(it.at);
+      if(cwTodayFmt.format(new Date(it.at))!==cwTodayFmt.format(new Date())){
+        when=cwDayFmt.format(new Date(it.at)).toUpperCase()+" \u00B7 "+when;
+      }
+      row.appendChild(cwEl("span","cwT",when));
+      var src=(it.source==="real"||it.source==="ministry"||it.source==="crossover")?it.source:null;
+      var headline=String(it.text||"");
+      var glyphKey=(it.paper&&CW_MARKERS.press)?"press":src;
+      if(src&&CW_MARKERS[glyphKey]){
+        var mk=cwEl("span","cwMark");
+        mk.innerHTML=CW_MARKERS[glyphKey];
+        mk.title=(glyphKey==="press")?"PRESS":src.toUpperCase();
+        row.appendChild(mk);
+        headline=headline.replace(/^\[(REAL|MINISTRY|CROSSOVER)\]\s*/,"");
+      }
+      var m=cwEl("span","cwM");
+      m.appendChild(cwEl("b",null,String(it.from||"\u2014").toUpperCase()));
+      m.appendChild(document.createTextNode(" \u2014 "+headline));
+      row.appendChild(m);
+      if(src==="real"&&it.link){
+        var sl=cwEl("span","cwSrc");
+        var a=cwEl("a",null,"SOURCE \u2014 "+String(it.link).replace(/^https?:\/\//,"").split("/")[0].toUpperCase());
+        a.href=String(it.link); a.target="_blank"; a.rel="noopener";
+        a.addEventListener("click",function(e){ e.stopPropagation(); });
+        sl.appendChild(a);
+        row.appendChild(sl);
+      }
+      if(src==="real"&&it.outlet&&typeof it.outlet==="object"){
+        row.appendChild(cwEl("div","cwStamp",cwStampText(it.outlet)));
+      }
+      var strip=cwMissionStrip(it);
+      if(strip)row.appendChild(strip);
+      var hasBody=!!(it.body&&String(it.body).trim());
+      var hasPic=(src==="real"&&it.image&&typeof it.image==="object"&&!!it.image.src);
+      if(hasBody||hasPic){
+        row.classList.add("has-body");
+        row.setAttribute("role","button");
+        row.setAttribute("tabindex","0");
+        row.setAttribute("aria-expanded","false");
+        var x=cwEl("span","cwX","+");
+        row.appendChild(x);
+        var body=cwEl("div","cwBody");
+        if(hasPic)body.appendChild(cwPicture(it.image,headline));
+        if(hasBody)body.appendChild(document.createTextNode(String(it.body)));
+        row.appendChild(body);
+        var toggle=function(){
+          var was=(cwOpenItem===row);
+          if(cwOpenItem){
+            cwOpenItem.classList.remove("open");
+            cwOpenItem.setAttribute("aria-expanded","false");
+            var ox=cwOpenItem.querySelector(".cwX");
+            if(ox)ox.textContent="+";
+            cwOpenItem=null;
+          }
+          if(!was){
+            row.classList.add("open");
+            row.setAttribute("aria-expanded","true");
+            x.textContent="\u2013";
+            cwOpenItem=row;
+          }
+        };
+        row.addEventListener("click",toggle);
+        row.addEventListener("keydown",function(e){
+          if(e.key==="Enter"||e.key===" "){ e.preventDefault(); toggle(); }
+        });
+      }
+      box.appendChild(row);
+    });
+    if(!shown){
+      box.appendChild(cwEl("div","cwEmpty","NOTHING ON THE WIRE AT THIS RETURN, STEED."));
+    }
+  }
   function sigRenderBadge(){
     var b=$("sigBadge"); if(!b)return;
     b.hidden=!sigUnread;
@@ -6490,7 +6729,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v85-20261231a";
+  var NEWTON_VERSION="v86-20261231a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6505,7 +6744,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="5c78c4f22d12";
+  var NEWTON_BUILD_REV="8c47461d71ef";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -11316,6 +11555,7 @@ bayApply();
     if("alias" in snapshot)applyFeedAlias(snapshot.alias);
     if("missions" in snapshot)applyFeedMissions(snapshot.missions);
     if("wotd" in snapshot)applyFeedWotd(snapshot.wotd);
+    if("wire" in snapshot)applyFeedWire(snapshot.wire);
     if("engagement" in snapshot)applyFeedEngagement(snapshot.engagement);
     if("flight" in snapshot)applyFeedFlight(snapshot.flight);
     if("profiles" in snapshot)applyFeedProfiles(snapshot.profiles);
