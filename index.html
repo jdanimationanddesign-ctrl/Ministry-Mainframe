@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v82-20261231a">
+<meta name="newton-version" content="v81-20261231a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3439,14 +3439,30 @@ body.avatar-min #pipProfile{display:none!important}
 #st-nav.nav-full .statuslines{display:none}
 #navSplit{display:none}
 #st-nav.nav-full #navSplit{display:grid;
-  grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr) minmax(0,1.85fr);
   gap:1cqw; min-height:0}
+/* ===== THE SPLIT, SWAPPED (Steed, 30 Dec 2026, from his glass):
+   in the maximised map the OVERVIEW stands in the middle and
+   the DRIVING view (chase or 2D) at the far right — PLACES
+   exchanged, SIZES kept: each panel holds the width it held
+   before (the overview its 1fr, the driving view its 1.85fr),
+   re-expressed on the flipped template; nothing resizes, and
+   the resting board is untouched. */
+#st-nav.nav-full #navOverFrame{grid-column:1; grid-row:1}
+#st-nav.nav-full #navChaseFrame,
+#st-nav.nav-full #navDriveFrame{grid-column:2; grid-row:1}
 #navDriveFrame{position:relative; overflow:hidden; min-width:0;
   border:1px solid var(--line); background:#02120a}
 #navDriveMap{position:absolute; left:50%; top:50%;
   background:#02120a; transition:transform .35s linear}
-#navDriveMap .leaflet-tile, #navOverMap .leaflet-tile{
+#navDriveMap .leaflet-tile{
   filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(2.4) brightness(.82) contrast(1.18)}
+/* ===== THE OVERHEAD MAP, DARKENED (Steed, 30 Dec 2026, from
+   his glass: "the overhead map needs to be darker because
+   it's a bit bright") — the overview's tiles alone step
+   down; the driving map beside it keeps its register. */
+#navOverMap .leaflet-tile{
+  filter:grayscale(1) sepia(1) hue-rotate(72deg) saturate(2.4) brightness(.55) contrast(1.18)}
 #navCarPod{position:absolute; left:50%; top:50%; z-index:5;
   width:18px; height:30px; transform:translate(-50%,-50%);
   pointer-events:none}
@@ -6474,7 +6490,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v82-20261231a";
+  var NEWTON_VERSION="v81-20261231a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6489,7 +6505,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="af58471ee84b";
+  var NEWTON_BUILD_REV="1aa9178bdb7e";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -9031,7 +9047,7 @@ bayApply();
         var pts=res.pts;
         if(routeLine)map.removeLayer(routeLine);
         poiLayer.clearLayers();
-        routeLine=L.polyline(pts,{color:"#3dff8e",weight:5,opacity:.95}).addTo(map);
+        routeLine=L.polyline(pts,{color:"#000",weight:5,opacity:.95}).addTo(map);
         L.marker([from.lat,from.lng],{icon:n7Icon("N7")}).addTo(poiLayer);
         L.marker([to.lat,to.lng],{icon:n7Icon("◆",true)}).addTo(poiLayer);
         map.fitBounds(routeLine.getBounds(),{padding:[26,26]});
@@ -9540,7 +9556,7 @@ bayApply();
     navVoiceLabel();
     if(routeLine)map.removeLayer(routeLine);
     poiLayer.clearLayers();
-    routeLine=L.polyline(result.pts,{color:"#3dff8e",weight:5,opacity:.95}).addTo(map);
+    routeLine=L.polyline(result.pts,{color:"#000",weight:5,opacity:.95}).addTo(map);
     L.marker(result.pts[0],{icon:n7Icon("N7")}).addTo(poiLayer);
     L.marker(result.pts[result.pts.length-1],{icon:n7Icon("◆",true)}).addTo(poiLayer);
     map.fitBounds(routeLine.getBounds(),{padding:[26,26]});
@@ -11377,20 +11393,10 @@ bayApply();
      submit, clear): whether the feed is unlocked, and the
      board's own decrypt. The passphrase itself never crosses
      — the decrypt handle closes over it here, on this device,
-     exactly as the state feed's own decrypts do.
-     THE RENDER MEMBER (v80, 30 Dec 2026): v79's book could be
-     fetched but never shown — Steed's glass stood at "830 FILED"
-     over an undrawn pane, because ctLoad, the pane's own render,
-     lives in this same closed scope and the module's calls to
-     it were the same dead global test one layer down. render
-     is the third handle: this scope's own ctLoad, closed over
-     here (declared above, in this same scope), so the module
-     can put the book it fetched onto the glass — and take it
-     off again when the feed locks. */
+     exactly as the state feed's own decrypts do. */
   window.NEWTON_FEED={
     isUnlocked:function(){ return !!feedPass; },
-    decrypt:function(content){ return decryptSnapshot(content); },
-    render:function(){ ctLoad(); }
+    decrypt:function(content){ return decryptSnapshot(content); }
   };
   var feedKeyDismissed=false, failedNostrEventId="";
   var nostrConnected=false, nostrDecrypted=false;
@@ -17931,11 +17937,17 @@ bayApply();
     if(navOverEnds){ navOverMap.removeLayer(navOverEnds);
       navOverEnds=null; }
     if(pts){
-      /* one bold route, full strength, start to destination */
+      /* one bold route, full strength, start to destination —
+         drawn BLACK (Steed, 30 Dec 2026, from his glass: the
+         bright phosphor line could not be read against the
+         bright map — "you can't really see it"); black is his
+         first-named candidate and carries the most contrast
+         on the tile field. The same black stands on the main
+         map's line and on the driving frame's. */
       if(navDriveMap)navDrivePts=L.polyline(pts,
-        {color:"#3dff8e",weight:5,opacity:.95}).addTo(navDriveMap);
+        {color:"#000",weight:5,opacity:.95}).addTo(navDriveMap);
       navOverPts=L.polyline(pts,
-        {color:"#3dff8e",weight:5,opacity:.95}).addTo(navOverMap);
+        {color:"#000",weight:5,opacity:.95}).addTo(navOverMap);
       navOverEnds=L.layerGroup([
         L.marker(pts[0],{icon:n7Icon("N7")}),
         L.marker(pts[pts.length-1],{icon:n7Icon("\u25C6",true)})
@@ -21356,23 +21368,6 @@ else spInit();
       return window.NEWTON_FEED.decrypt(content);
     return decryptSnapshot(content);
   }
-  /* THE RENDER SHIM (v80): the pane's render — ctLoad — lives in
-     the board's closed scope too, and this module's calls to it
-     were the v78 fault one layer down: the book applied, the
-     count note moved ("830 FILED"), and nothing ever drew the
-     list (Steed's glass, 23:43). The board now publishes the
-     render on the same bridge; the shim prefers it, falls back
-     to the old global test for pages that host this module the
-     old way, and then re-applies the search filter, so a
-     standing search survives every render. This shim is the
-     only door the module's renders flow through — the board's
-     handle itself is never wrapped or replaced. */
-  function feedRender(){
-    if(window.NEWTON_FEED&&typeof window.NEWTON_FEED.render==="function")
-      window.NEWTON_FEED.render();
-    else if(typeof ctLoad==="function")ctLoad();
-    applySearch();
-  }
   function setCountNote(txt){
     var cnt=document.getElementById("ctCount");
     if(!cnt)return;
@@ -21413,7 +21408,7 @@ else spInit();
     window.NEWTON_CONTACTS=payload.contacts;
     window.NEWTON_CONTACT_DOSSIERS=payload.dossiers||{};
     state.applied.book=true;
-    feedRender();
+    if(typeof ctLoad==="function")ctLoad();
     setCountNote(state.applied.photos?"":"PHOTOGRAPHS FOLLOWING");
     clog("CONTACTS — THE BOOK IS ON THE GLASS ("+payload.contacts.length+" FILED)");
     return true;
@@ -21434,7 +21429,7 @@ else spInit();
       d.gallery.forEach(function(img,i){ if(g[i]&&g[i].src)img.src=g[i].src; });
     });
     state.applied.photos=true;
-    feedRender();
+    if(typeof ctLoad==="function")ctLoad();
     setCountNote("");
     clog("CONTACTS — PHOTOGRAPHS FILED");
     return true;
@@ -21545,13 +21540,7 @@ else spInit();
     var rows=document.querySelectorAll("#ctList .ctRow");
     rows.forEach(function(r){
       if(!q){ r.style.display=""; return; }
-      /* ctData is the pane's own array inside the board's scope
-         and cannot be seen from here; the module's book is the
-         same records in the same order (ctLoad slices
-         NEWTON_CONTACTS), so the filter reads it from window —
-         the old global test stands for old-way pages. */
-      var book=(typeof ctData!=="undefined"&&ctData)?ctData:(window.NEWTON_CONTACTS||[]);
-      var c=book[+r.getAttribute("data-ct")]||null;
+      var c=(typeof ctData!=="undefined")?ctData[+r.getAttribute("data-ct")]:null;
       var hay=c?((c.name||"")+" "+(c.descriptor||"")+" "+(c.org||"")).toLowerCase():"";
       r.style.display=hay.indexOf(q)>=0?"":"none";
     });
@@ -21568,10 +21557,12 @@ else spInit();
       state.searchText=inp.value; applySearch();
     });
     head.appendChild(inp);
-    /* no wrap (v80): renders flow through feedRender(), which
-       re-applies the filter after every render. The old wrap
-       hung on the same dead ctLoad global as the render calls
-       and never installed. */
+    if(typeof ctLoad==="function"&&!ctLoad.__nctWrapped){
+      var orig=ctLoad;
+      var wrapped=function(){ orig(); applySearch(); };
+      wrapped.__nctWrapped=true;
+      window.ctLoad=wrapped;
+    }
   }
   /* ---------- lifecycle ---------- */
   function unlocked(){
@@ -21596,7 +21587,7 @@ else spInit();
       state.wasUnlocked=false;
       state.applied={book:false,photos:false};
       window.NEWTON_CONTACTS=[]; window.NEWTON_CONTACT_DOSSIERS={};
-      feedRender();
+      if(typeof ctLoad==="function")ctLoad();
       clog("CONTACTS — BOOK CLOSED WITH THE FEED");
     }
   }
