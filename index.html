@@ -6631,7 +6631,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="b75744c49cda";
+  var NEWTON_BUILD_REV="39e87306313b";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -11536,10 +11536,20 @@ bayApply();
      submit, clear): whether the feed is unlocked, and the
      board's own decrypt. The passphrase itself never crosses
      — the decrypt handle closes over it here, on this device,
-     exactly as the state feed's own decrypts do. */
+     exactly as the state feed's own decrypts do.
+     THE RENDER MEMBER (v80, 30 Dec 2026): v79's book could be
+     fetched but never shown — Steed's glass stood at "830 FILED"
+     over an undrawn pane, because ctLoad, the pane's own render,
+     lives in this same closed scope and the module's calls to
+     it were the same dead global test one layer down. render
+     is the third handle: this scope's own ctLoad, closed over
+     here (declared above, in this same scope), so the module
+     can put the book it fetched onto the glass — and take it
+     off again when the feed locks. */
   window.NEWTON_FEED={
     isUnlocked:function(){ return !!feedPass; },
-    decrypt:function(content){ return decryptSnapshot(content); }
+    decrypt:function(content){ return decryptSnapshot(content); },
+    render:function(){ ctLoad(); }
   };
   var feedKeyDismissed=false, failedNostrEventId="";
   var nostrConnected=false, nostrDecrypted=false;
@@ -13742,22 +13752,19 @@ bayApply();
     var seen=new Uint8Array(M.length);
     ctx.save();
     ctx.lineJoin="round";
-    /* THE OUTLINE STANDS (Steed's ruling, 30 Dec 2026): the
-       green line is on at all times — a standing state of the
-       car, not a per-frame accident. The 1500-point gate alone
-       made it one: on the smaller silhouettes (the saver and
-       the nav scene, the bay's scale) the true contour runs
-       under the gate and the line vanished for whole poses at
-       a time. The walk is unchanged and a contour that reaches
-       the gate is stroked exactly as before; but the longest
-       contour the walk found is remembered, and if nothing
-       reached the gate, that contour is stroked instead —
-       the car's own silhouette, never nothing. The 200-point
-       floor is a debris guard only: the stray fragments the
-       walk turns up run to single figures, and no standing
-       view of this car has a silhouette under four figures. */
-    var best=null, bestLen=0, stroked=false;
-    function strokeContour(p){
+    for(var y=1;y<h2;y++)for(var x=1;x<w2;x++){
+      if(!(at(x,y)&&!at(x,y-1))||seen[y*w2+x])continue;
+      var X=x, Y=y, dd=0, p=[], nn=0;
+      var dx=[1,0,-1,0], dy=[0,1,0,-1];
+      var FL=[[0,-1],[0,0],[-1,0],[-1,-1]], FR=[[0,0],[-1,0],[-1,-1],[0,-1]];
+      do{
+        if(dd==0)seen[Y*w2+X]=1;
+        p.push([X,Y]);
+        X+=dx[dd]; Y+=dy[dd];
+        if(at(X+FL[dd][0],Y+FL[dd][1]))dd=(dd+3)%4;
+        else if(!at(X+FR[dd][0],Y+FR[dd][1]))dd=(dd+1)%4;
+      }while((X!=x||Y!=y||dd!=0)&&++nn<40000);
+      if(p.length<1500)continue;
       var z=p.filter(function(_,ii){ return ii%4==0; });
       for(var t=0;t<5;t++)z=z.map(function(a,ii){
         var b=z[(ii+z.length-1)%z.length], e=z[(ii+1)%z.length];
@@ -13772,22 +13779,6 @@ bayApply();
       ctx.lineWidth=5; ctx.strokeStyle="rgba(61,255,142,.22)"; ctx.stroke();
       ctx.lineWidth=2; ctx.strokeStyle="#c8ffdf"; ctx.stroke();
     }
-    for(var y=1;y<h2;y++)for(var x=1;x<w2;x++){
-      if(!(at(x,y)&&!at(x,y-1))||seen[y*w2+x])continue;
-      var X=x, Y=y, dd=0, p=[], nn=0;
-      var dx=[1,0,-1,0], dy=[0,1,0,-1];
-      var FL=[[0,-1],[0,0],[-1,0],[-1,-1]], FR=[[0,0],[-1,0],[-1,-1],[0,-1]];
-      do{
-        if(dd==0)seen[Y*w2+X]=1;
-        p.push([X,Y]);
-        X+=dx[dd]; Y+=dy[dd];
-        if(at(X+FL[dd][0],Y+FL[dd][1]))dd=(dd+3)%4;
-        else if(!at(X+FR[dd][0],Y+FR[dd][1]))dd=(dd+1)%4;
-      }while((X!=x||Y!=y||dd!=0)&&++nn<40000);
-      if(p.length>=1500){ strokeContour(p); stroked=true; }
-      else if(p.length>bestLen){ best=p; bestLen=p.length; }
-    }
-    if(!stroked&&best&&bestLen>=200)strokeContour(best);
     ctx.restore();
   }
   function drawCarFrame(ts){
@@ -14620,14 +14611,6 @@ bayApply();
         ctx.globalAlpha=1;
       }
     }
-    /* THE OUTLINE STANDS IN THE BAY TOO (Steed's ruling,
-       30 Dec 2026): the bay drew the bands and the lamp fill
-       but never called the silhouette tracer, so the bay's
-       car stood without the green line on every frame — the
-       other half of the on-and-off he reported. The depth
-       buffer above is this frame's own; the call is the same
-       one the CAR programme and the saver end with. */
-    if(CAR_OUTLINE)carStrokeOutline(ctx,w,h);
   }
   function bayCarLoop(ts){
     bayCar.raf=0;
@@ -21538,6 +21521,23 @@ else spInit();
       return window.NEWTON_FEED.decrypt(content);
     return decryptSnapshot(content);
   }
+  /* THE RENDER SHIM (v80): the pane's render — ctLoad — lives in
+     the board's closed scope too, and this module's calls to it
+     were the v78 fault one layer down: the book applied, the
+     count note moved ("830 FILED"), and nothing ever drew the
+     list (Steed's glass, 23:43). The board now publishes the
+     render on the same bridge; the shim prefers it, falls back
+     to the old global test for pages that host this module the
+     old way, and then re-applies the search filter, so a
+     standing search survives every render. This shim is the
+     only door the module's renders flow through — the board's
+     handle itself is never wrapped or replaced. */
+  function feedRender(){
+    if(window.NEWTON_FEED&&typeof window.NEWTON_FEED.render==="function")
+      window.NEWTON_FEED.render();
+    else if(typeof ctLoad==="function")ctLoad();
+    applySearch();
+  }
   function setCountNote(txt){
     var cnt=document.getElementById("ctCount");
     if(!cnt)return;
@@ -21578,7 +21578,7 @@ else spInit();
     window.NEWTON_CONTACTS=payload.contacts;
     window.NEWTON_CONTACT_DOSSIERS=payload.dossiers||{};
     state.applied.book=true;
-    if(typeof ctLoad==="function")ctLoad();
+    feedRender();
     setCountNote(state.applied.photos?"":"PHOTOGRAPHS FOLLOWING");
     clog("CONTACTS — THE BOOK IS ON THE GLASS ("+payload.contacts.length+" FILED)");
     return true;
@@ -21599,7 +21599,7 @@ else spInit();
       d.gallery.forEach(function(img,i){ if(g[i]&&g[i].src)img.src=g[i].src; });
     });
     state.applied.photos=true;
-    if(typeof ctLoad==="function")ctLoad();
+    feedRender();
     setCountNote("");
     clog("CONTACTS — PHOTOGRAPHS FILED");
     return true;
@@ -21710,7 +21710,13 @@ else spInit();
     var rows=document.querySelectorAll("#ctList .ctRow");
     rows.forEach(function(r){
       if(!q){ r.style.display=""; return; }
-      var c=(typeof ctData!=="undefined")?ctData[+r.getAttribute("data-ct")]:null;
+      /* ctData is the pane's own array inside the board's scope
+         and cannot be seen from here; the module's book is the
+         same records in the same order (ctLoad slices
+         NEWTON_CONTACTS), so the filter reads it from window —
+         the old global test stands for old-way pages. */
+      var book=(typeof ctData!=="undefined"&&ctData)?ctData:(window.NEWTON_CONTACTS||[]);
+      var c=book[+r.getAttribute("data-ct")]||null;
       var hay=c?((c.name||"")+" "+(c.descriptor||"")+" "+(c.org||"")).toLowerCase():"";
       r.style.display=hay.indexOf(q)>=0?"":"none";
     });
@@ -21727,12 +21733,10 @@ else spInit();
       state.searchText=inp.value; applySearch();
     });
     head.appendChild(inp);
-    if(typeof ctLoad==="function"&&!ctLoad.__nctWrapped){
-      var orig=ctLoad;
-      var wrapped=function(){ orig(); applySearch(); };
-      wrapped.__nctWrapped=true;
-      window.ctLoad=wrapped;
-    }
+    /* no wrap (v80): renders flow through feedRender(), which
+       re-applies the filter after every render. The old wrap
+       hung on the same dead ctLoad global as the render calls
+       and never installed. */
   }
   /* ---------- lifecycle ---------- */
   function unlocked(){
@@ -21757,7 +21761,7 @@ else spInit();
       state.wasUnlocked=false;
       state.applied={book:false,photos:false};
       window.NEWTON_CONTACTS=[]; window.NEWTON_CONTACT_DOSSIERS={};
-      if(typeof ctLoad==="function")ctLoad();
+      feedRender();
       clog("CONTACTS — BOOK CLOSED WITH THE FEED");
     }
   }
