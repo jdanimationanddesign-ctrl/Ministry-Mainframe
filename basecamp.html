@@ -409,6 +409,8 @@
 
   /* ---------- footer ---------- */
   .footbar{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; border-top:1px solid var(--hairline); padding:16px 2px 0; margin-top:24px; color:var(--phosphor-faint); letter-spacing:.14em; font-size:19px; text-transform:uppercase; white-space:nowrap; }
+  .footbar a#toneKey{ color:var(--phosphor-faint); text-decoration:none; border-bottom:1px solid var(--hairline); cursor:pointer; }
+  .footbar a#toneKey:hover{ color:var(--phosphor); }
 </style>
 </head>
 <body>
@@ -676,6 +678,7 @@
 
   <footer class="footbar">
     <span>Base Camp — The Home Newton</span>
+    <a id="toneKey" download="thumbprint-tone.mp3">THUMBPRINT TONE &#8595;</a>
     <span id="footState">NO FEED</span>
   </footer>
 </div>
@@ -3360,6 +3363,7 @@
   window.BaseCampProgramme={ render:renderAll, nodes:NODES, stages:STAGES, branches:BRANCHES };
 })();
 </script>
+<script>(function(){var a=document.getElementById("toneKey");if(a&&window.__BC_THEME_URI)a.href=window.__BC_THEME_URI;})();</script>
 </body>
 
 
