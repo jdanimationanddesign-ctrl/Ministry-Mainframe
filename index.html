@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v97-20270101a">
+<meta name="newton-version" content="v98-20270101d">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -2893,6 +2893,18 @@
     background:none; font:inherit; text-align:left;
     cursor:pointer; color:inherit}
   .msnRow:last-child{border-bottom:0}
+  .msnRowAccept{flex:none;margin-left:auto;border:1px solid var(--phos);
+    color:var(--phos);padding:.25cqh .8cqw;letter-spacing:.12em;
+    font-size:.95cqw;cursor:pointer;background:rgba(61,255,142,.08)}
+  .msnSteps li.msnDStep{display:flex;align-items:flex-start;gap:.8cqw;
+    cursor:pointer;border-top:1px solid var(--faint);
+    padding:.6cqh .2cqw;margin-left:-2.4cqw;list-style:none}
+  .msnSteps li.msnDStep .noBox{background:none}
+  .msnSteps li.msnDStep.done .noBox{background:var(--phos)}
+  .msnSteps li.msnDStep.done .msnDStepText{color:var(--dim);
+    text-decoration:line-through}
+  .msnDStepLaw{color:var(--dim);font-size:.95cqw;letter-spacing:.08em;
+    margin-top:.8cqh;line-height:1.5}
   .msnRowTitle{flex:none; font-size:1.22cqw; letter-spacing:.05em;
     color:var(--white); white-space:nowrap}
   .msnRowHook{flex:1; min-width:0; font-size:1.05cqw;
@@ -5706,6 +5718,8 @@ body.nav-turn-on #pipBay{z-index:30}
     if(!msnSelId)return null;
     var found=null;
     msnAvailable().forEach(function(m){ if(m.id===msnSelId)found=m; });
+    if(!found&&msnStore.accepted[msnSelId])
+      found=msnStore.accepted[msnSelId].mission;
     return found;
   }
   function msnActiveList(){
@@ -5726,7 +5740,13 @@ body.nav-turn-on #pipBay{z-index:30}
   function renderMsnDetail(m){
     var set=function(id,v){ var n=$(id); if(n)n.textContent=v; };
     set("msnDTitle",m.title);
-    set("msnDState","OFFERED \u2014 SHOULD YOU CHOOSE TO ACCEPT IT");
+    var dRec=msnStore.accepted[m.id], dRes=msnStore.resolved[m.id];
+    set("msnDState", dRec?("ACCEPTED — ORDERS IN FORCE"
+        +(dRec.viaFeed?" · TAKEN ON BY THE FEED":""))
+      : (dRes?("RESOLVED — "+dRes)
+        :"OFFERED — SHOULD YOU CHOOSE TO ACCEPT IT"));
+    var dAcc=$("msnAcceptBtn");
+    if(dAcc)dAcc.hidden=!!dRec||!!dRes;
     set("msnDHook",m.hook||"—");
     set("msnDPlace",m.place||"—");
     set("msnDPeople",m.people||"—");
@@ -5735,7 +5755,32 @@ body.nav-turn-on #pipBay{z-index:30}
     var ol=$("msnDSteps");
     if(ol){
       ol.innerHTML="";
-      if(m.steps.length)m.steps.forEach(function(s){
+      var dLaw=document.querySelector("#msnDetailView .msnDStepLaw");
+      if(dLaw)dLaw.remove();
+      if(dRec){
+        var dSteps=(m.steps&&m.steps.length)?m.steps
+          :["AS THE BRIEF DIRECTS"];
+        dSteps.forEach(function(s,ix){
+          var on=!!(dRec.checks&&dRec.checks[ix]);
+          var li=document.createElement("li");
+          li.className="msnDStep"+(on?" done":"");
+          var bx=document.createElement("span");
+          bx.className="noBox"; bx.textContent=on?"✓":"";
+          var tx=document.createElement("span");
+          tx.className="msnDStepText"; tx.textContent=s;
+          li.appendChild(bx); li.appendChild(tx);
+          li.addEventListener("click",function(){
+            msnStepToggle(m.id,ix); });
+          ol.appendChild(li);
+        });
+        var law2=document.createElement("div");
+        law2.className="msnDStepLaw";
+        law2.textContent="A TICKED STEP IS WORK DONE BY HAND — "
+          +"THE MISSION COMPLETES ONLY ON ITS EVIDENCE, "
+          +"FILED BY THE CHAIR.";
+        ol.parentNode.insertBefore(law2,ol.nextSibling);
+      }
+      else if(m.steps.length)m.steps.forEach(function(s){
         var li=document.createElement("li"); li.textContent=s;
         ol.appendChild(li);
       });
@@ -5818,7 +5863,7 @@ body.nav-turn-on #pipBay{z-index:30}
     var rec=msnStore.accepted[id]; if(!rec)return;
     rec.checks=rec.checks||{};
     if(rec.checks[ix])delete rec.checks[ix]; else rec.checks[ix]=1;
-    msnSaveStore(); renderNewOrders();
+    msnSaveStore(); renderNewOrders(); renderMissions();
   }
   function renderNewOrders(){
     var host=$("noMissionHost"); if(!host)return;
@@ -5883,7 +5928,22 @@ body.nav-turn-on #pipBay{z-index:30}
       var list=$("msnList");
       if(list){
         list.innerHTML="";
-        if(!avail.length){
+        msnActiveList().forEach(function(rec){
+          var am=rec.mission||{};
+          var ab=document.createElement("button");
+          ab.type="button"; ab.className="msnRow";
+          var at=document.createElement("span");
+          at.className="msnRowTitle"; at.textContent=am.title||rec.id;
+          var ah=document.createElement("span");
+          ah.className="msnRowHook";
+          ah.textContent="ACCEPTED — ORDERS IN FORCE";
+          var aw=document.createElement("span");
+          aw.className="msnRowWin"; aw.textContent=msnWindowText(am);
+          ab.appendChild(at); ab.appendChild(ah); ab.appendChild(aw);
+          ab.addEventListener("click",function(){ msnOpen(rec.id); });
+          list.appendChild(ab);
+        });
+        if(!avail.length&&!msnActiveList().length){
           var d=document.createElement("div"); d.className="msnEmpty";
           d.textContent="NO MISSIONS ON FILE — THE FEED CARRIES "+
             "NONE. ASK NEWTON FOR A NEW ONE.";
@@ -5898,6 +5958,11 @@ body.nav-turn-on #pipBay{z-index:30}
           var w=document.createElement("span");
           w.className="msnRowWin"; w.textContent=msnWindowText(m);
           b.appendChild(t); b.appendChild(h); b.appendChild(w);
+          var ac=document.createElement("span");
+          ac.className="msnRowAccept"; ac.textContent="ACCEPT MISSION";
+          ac.addEventListener("click",function(ev){
+            ev.stopPropagation(); msnAccept(m.id); });
+          b.appendChild(ac);
           b.addEventListener("click",function(){ msnOpen(m.id); });
           list.appendChild(b);
         });
@@ -6870,7 +6935,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v97-20270101a";
+  var NEWTON_VERSION="v98-20270101d";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6885,7 +6950,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="e828c8bd243c";
+  var NEWTON_BUILD_REV="3c224d34eb12";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -11337,8 +11402,27 @@ bayApply();
   var needed={active:false,started:false,src:null,retried:false,
     fallback:0,touchFn:null,entries:0,shows:0,plays:0,attempts:0,
     clears:0,held:false,heldCount:0,lapses:0,watchFn:null,
-    lastClear:""};
+    lastClear:"",ack:null};
   window.newtonNeeded=needed; /* the harness reads the counters */
+  var feedSummonsPressId=null; /* latest press id on the feed */
+  var feedPressFresh=false; /* an unseen id arrived this snapshot */
+  var pressBootBase=false; /* this page load has set its baseline:
+    the press standing in the first state a load ever applies
+    is parked, never replayed — the parked-press law, scoped
+    to the load, while the seen set below guards duplicates
+    for the board's whole life */
+  var pressSeen=null;
+  try{ var nps=localStorage.getItem("newton-feed-pressseen");
+    if(nps){ if(nps.charAt(0)==="["){ pressSeen=
+      JSON.parse(nps); } else { pressSeen=[String(
+      parseInt(nps,10))]; } } }catch(e){}
+  if(!Array.isArray(pressSeen))pressSeen=[];
+  function pressStore(){ try{ localStorage.setItem(
+    "newton-feed-pressseen",JSON.stringify(pressSeen));
+    }catch(e){} }
+  function pressMarkSeen(id){ if(pressSeen.indexOf(id)<0){
+    pressSeen.push(id); if(pressSeen.length>60)
+    pressSeen.splice(0,pressSeen.length-60); } pressStore(); }
   function neededKey(){
     return (lastFeedPersona||"")+"|"+(feedMode||"");
   }
@@ -11354,6 +11438,21 @@ bayApply();
       neededPrev=key; neededStore(key);
       mrStripWant(key===NEEDED_TARGET);
       return;
+    }
+    if(feedPressFresh){ feedPressFresh=false;
+      var pn2=feedSummonsPressId;
+      if(key===NEEDED_TARGET){
+        if(needed.active)neededClear("PRESS "+pn2+" - REPLAY");
+        neededEnter();
+        needed.ack={press:pn2,result:needed.held?"HELD":"PLAYING",
+          at:Date.now()};
+        log("SUMMONS PRESS "+pn2+" - "+needed.ack.result);
+        neededPrev=key; neededStore(key); mrStripWant(true);
+        return;
+      }
+      needed.ack={press:pn2,result:"NOTHING",at:Date.now()};
+      log("SUMMONS PRESS "+pn2+
+        " - NOTHING (STATE NOT MISSION READY)");
     }
     if(key===neededPrev)return;
     neededPrev=key; neededStore(key);
@@ -11471,7 +11570,12 @@ bayApply();
   }
   function neededPresent(){
     if(needed.active)return;
-    needed.active=true; needed.started=false;
+    needed.active=true;
+    if(needed.ack&&needed.ack.result==="HELD"){
+      needed.ack.result="PLAYING";
+      log("SUMMONS PRESS "+needed.ack.press+
+        " - PLAYING (HELD UNTIL REST)"); }
+    needed.started=false;
     needed.src=null; needed.retried=false;
     neededMeasure();
     var el=$("neededCard");
@@ -11853,6 +11957,12 @@ bayApply();
     morph.active=false; morph.done++;
     morph.phase="done";
     morph.seqPending=false;
+    if(needed.ack&&(needed.ack.result==="PLAYING"||
+       needed.ack.result==="HELD")){
+      needed.ack.result="PLAYED"; needed.ack.playedAt=Date.now();
+      needed.ack.theme="MUSE-SIDE — THE BOARD IS SILENT "+
+        "AND CANNOT SAY WHETHER IT SOUNDED";
+      log("SUMMONS PRESS "+needed.ack.press+" - PLAYED"); }
     seq.phase="off";
     clearTimeout(morph.timer); cancelAnimationFrame(morph.raf);
     var bay=$("pipBay"),ov=$("neededMorph");
@@ -12101,6 +12211,25 @@ bayApply();
     if("flight" in snapshot)applyFeedFlight(snapshot.flight);
     if("profiles" in snapshot)applyFeedProfiles(snapshot.profiles);
     if("mode" in snapshot)applyFeedMode(snapshot.mode);
+    if(!pressBootBase){ pressBootBase=true;
+      if("summonsPress" in snapshot&&
+         snapshot.summonsPress!==null&&
+         snapshot.summonsPress!=="")
+        pressMarkSeen(String(snapshot.summonsPress)); }
+    if("summonsPress" in snapshot&&
+       snapshot.summonsPress!==null&&
+       snapshot.summonsPress!==""){
+      var pid=String(snapshot.summonsPress);
+      if(pid!==feedSummonsPressId){ feedSummonsPressId=pid;
+        if(pressSeen.indexOf(pid)<0){
+          pressMarkSeen(pid);
+          var pm=/^p-([0-9a-z]+)-/.exec(pid),
+              minted=pm?parseInt(pm[1],36):NaN;
+          if(isFinite(minted)&&Date.now()-minted>300000){
+            log("SUMMONS PRESS "+pid+" - STALE ("+
+              Math.round((Date.now()-minted)/1000)+
+              "S OLD) - NOT PLAYED"); }
+          else feedPressFresh=true; } } }
     applyFeedStatus("status" in snapshot?snapshot.status:null);
     if("speaking" in snapshot)applyFeedSpeaking(snapshot.speaking);
     applyFeedIncoming("incoming" in snapshot?snapshot.incoming:null);
