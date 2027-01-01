@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v96-20270101a">
+<meta name="newton-version" content="v97-20270101a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3809,6 +3809,7 @@ body.nav-turn-on #pipBay{z-index:30}
           <button type="button" role="tab" data-program="signals" aria-selected="false">THE WIRE<span class="sigBadge" id="sigBadge" hidden>0</span></button>
           <button type="button" id="newOrdersBtn" aria-expanded="false" aria-controls="newOrdersPanel">NEW ORDERS</button>
           <a id="baseCampBtn" href="basecamp.html">BASE CAMP</a>
+          <button type="button" id="saverKey" title="The screensaver, at once — a tap on the scene dismisses it" aria-label="Screensaver — summon the saver at once"><svg width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="2.6" y="4.2" width="18.8" height="12.8" rx="1.6" fill="rgba(61,255,142,.07)" stroke="#3dff8e" stroke-width="1.6"/><path class="ssStar" d="M12 6.6 L13.05 9.55 L16 10.6 L13.05 11.65 L12 14.6 L10.95 11.65 L8 10.6 L10.95 9.55 Z" fill="rgba(61,255,142,.28)" stroke="rgba(141,255,188,.95)" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 17v3.8 M8.6 20.8h6.8" fill="none" stroke="#3dff8e" stroke-width="1.6" stroke-linecap="round"/></svg>SCREENSAVER</button>
         </div>
         <!-- NEW ORDERS — the Chair's games, standing beside the board (27 Dec 2026, build v33-20261227a) -->
         <style>
@@ -3827,6 +3828,27 @@ body.nav-turn-on #pipBay{z-index:30}
           #programBar a#baseCampBtn:hover,#programBar a#baseCampBtn:focus-visible{
             color:var(--white); outline:none}
           #programBar button#newOrdersBtn[aria-expanded="true"]{background:#0a2c18;color:var(--white);box-shadow:inset 0 -2px 0 var(--phos)}
+          /* THE SCREENSAVER KEY (Steed, 31 Dec 2026, 00:19): a
+             standing utility key at the bar's utility end, in the
+             NEW ORDERS / BASE CAMP precedent — not a programme, a
+             summons. ON only: one tap calls the saver's own door
+             (window.__ssEnter); the saver dismisses by tapping
+             the scene, as ever, so the key needs no off state.
+             THE SAT NAV RULE stands over it: while the maps are
+             up in any state, ssEnter's gate refuses this key
+             like every other road in. flex:none, like BASE CAMP,
+             so the tabs keep their shares; the bar's own height
+             is its touch height. Its mark is drawn, not fetched:
+             a screen outline with the saver's star inside, in
+             the board's phosphor strokes. */
+          #programBar button#saverKey{flex:none; display:flex; align-items:center;
+            gap:.55cqw; padding:0 1.1cqw; border-left:1px solid var(--faint);
+            border-right:0; color:var(--phos);
+            font-size:var(--tabfs,min(.86cqw,2.1cqh)); letter-spacing:.05em;
+            white-space:nowrap}
+          #programBar button#saverKey svg{display:block; flex:none}
+          #programBar button#saverKey:hover svg .ssStar,
+          #programBar button#saverKey:focus-visible svg .ssStar{stroke:var(--white)}
           #newOrdersPanel{flex:none;border-bottom:1px solid var(--line);background:rgba(1,7,4,.94);padding:1.2cqh 1.2cqw}
           #newOrdersPanel .noTag{color:var(--dim);letter-spacing:.14em;font-size:.92cqw;margin-bottom:.9cqh}
           #newOrdersPanel .noTag b{color:var(--phos);font-weight:600}
@@ -3902,6 +3924,20 @@ body.nav-turn-on #pipBay{z-index:30}
         </div>
         <script>
           (function(){var b=document.getElementById("newOrdersBtn"),p=document.getElementById("newOrdersPanel");if(!b||!p)return;b.addEventListener("click",function(){var open=p.hidden;p.hidden=!open;b.setAttribute("aria-expanded",String(open));});})();
+        </script>
+        <script>
+          /* THE SCREENSAVER KEY's wire (Steed, 31 Dec 2026,
+             00:19): one tap summons the saver through its own
+             door — window.__ssEnter, the same call the voice
+             branch and the presence-bay tap make — so THE SAT
+             NAV RULE's gate at ssEnter refuses this key over
+             the maps like every other road in. No private path.
+             ON only: ssExit — a tap on the scene, as ever — is
+             the off, and stands untouched. */
+          (function(){var b=document.getElementById("saverKey");if(!b)return;
+            b.addEventListener("click",function(){
+              if(typeof window.__ssEnter==="function")window.__ssEnter();
+            });})();
         </script>
         <div id="deptBar">
           <div class="deptGroup" data-deptgroup="sky">
@@ -4283,7 +4319,7 @@ body.nav-turn-on #pipBay{z-index:30}
             <button type="button" class="polKey" data-policy="fastest">FASTEST<span class="polSub">TIME ONLY</span></button>
             <button type="button" class="polKey" data-policy="nomotorways">NO MOTORWAYS<span class="polSub">AVOIDANCE</span></button>
             <button type="button" class="polKey" data-policy="noaroads">NO A ROADS<span class="polSub">AVOIDANCE</span></button>
-            <button type="button" class="polKey" data-policy="bonly">B ROADS ONLY<span class="polSub">REFUSAL</span></button>
+            <button type="button" class="polKey" data-policy="bonly">SCENIC<span class="polSub">REFUSAL</span></button>
           </div>
         </div>
 
@@ -6834,7 +6870,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v96-20270101a";
+  var NEWTON_VERSION="v97-20270101a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6849,7 +6885,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="f1339504f4a8";
+  var NEWTON_BUILD_REV="e828c8bd243c";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -9258,7 +9294,7 @@ bayApply();
       .catch(function(err){
         if(err&&err.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(err);
-          log("ROUTE — B ROADS ONLY: NO ROUTE TO "+toQ.toUpperCase());
+          log("ROUTE — SCENIC: NO ROUTE TO "+toQ.toUpperCase());
           tpPrint("NEWTON","No line to "+toQ+" on B roads and lanes, Steed — the refusal stands on the glass.");
           return;
         }
@@ -9484,7 +9520,7 @@ bayApply();
     fastest:{label:"FASTEST", kind:"TIME ONLY"},
     nomotorways:{label:"NO MOTORWAYS", kind:"AVOIDANCE"},
     noaroads:{label:"NO A ROADS", kind:"AVOIDANCE"},
-    bonly:{label:"B ROADS ONLY", kind:"REFUSAL"}};
+    bonly:{label:"SCENIC", kind:"REFUSAL"}};
   var navPolicy="bonly";   /* THE REFUSAL IS THE DEFAULT
      (Department settlement, fault 4, 30 Dec 2026): the board
      starts on B ROADS ONLY; a saved choice of Steed's still
@@ -9509,14 +9545,14 @@ bayApply();
       return "NO A ROADS — A ROADS "+policyKm(c.a)+" KM · DUAL CARRIAGEWAYS "
         +policyKm(r.dualM)+" KM (MEASURED · PACK "+P+")";
     if(r.policy==="bonly"&&c)
-      return "B ROADS ONLY — B ROADS "+policyKm(c.b)+" KM · LANES "
+      return "SCENIC — B ROADS "+policyKm(c.b)+" KM · LANES "
         +policyKm(c.minor)+" KM · A ROADS "+policyKm(c.a)+" KM · MOTORWAYS "
         +policyKm(c.mw)+" KM · DUAL CARRIAGEWAYS "+policyKm(r.dualM)
         +" KM (MEASURED · PACK "+P+")";
     return bywaysStatusText(r);
   }
   function policyNoRouteText(x){
-    return "B ROADS ONLY — NO ROUTE ON B ROADS AND LANES FROM HERE (MEASURED · PACK "
+    return "SCENIC — NO ROUTE ON B ROADS AND LANES FROM HERE (MEASURED · PACK "
       +(x&&x.packDate||"")+")";
   }
   function policyNotInForceSuffix(){
@@ -9552,7 +9588,7 @@ bayApply();
       case "noaroads":
         return "ROUTE OPTION — NO A ROADS · AN AVOIDANCE, NOT A REFUSAL · MEASURED ON THE CENTRE LINE";
       case "bonly":
-        return "ROUTE OPTION — B ROADS ONLY · THE ONE REFUSAL · A ROADS, MOTORWAYS AND DUAL CARRIAGEWAYS REFUSED";
+        return "ROUTE OPTION — SCENIC · THE ONE REFUSAL · A ROADS, MOTORWAYS AND DUAL CARRIAGEWAYS REFUSED";
       default:
         return "B ROADS PREFERRED · MOTORWAYS AVOIDED · DUAL CARRIAGEWAYS NOT REFUSED — THE SEPARATE ENGINE'S WORK";
     }
@@ -9618,7 +9654,7 @@ bayApply();
         }
         if(result&&result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(result);
-          log("ROUTE OPTION — B ROADS ONLY: NO ROUTE; THE STANDING LINE PREDATES THE OPTION");
+          log("ROUTE OPTION — SCENIC: NO ROUTE; THE STANDING LINE PREDATES THE OPTION");
           tpPrint("NEWTON","Under B roads only there is no line from here, Steed — the refusal stands on the glass. The standing line predates the option and remains plotted; say the word and I shall end it, or restore the default.");
           return;
         }
@@ -9834,7 +9870,7 @@ bayApply();
         }
         if(bundle.result&&bundle.result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(bundle.result);
-          log("NAVIGATION — B ROADS ONLY: NO ROUTE TO "+toQ.toUpperCase());
+          log("NAVIGATION — SCENIC: NO ROUTE TO "+toQ.toUpperCase());
           tpPrint("NEWTON","No line to "+toQ+" on B roads and lanes, Steed — the roads the option refuses ring the way. The refusal stands on the glass; the default, or another option, will plot it.");
           navSpeak("No route to "+toQ+" on B roads only.");
           return;
@@ -9899,7 +9935,7 @@ bayApply();
         }
         if(result&&result.policyNoRoute){
           $("mapNote").textContent=policyNoRouteText(result);
-          log("NAVIGATION — REPLOT REFUSED UNDER B ROADS ONLY; THE STANDING LINE HOLDS");
+          log("NAVIGATION — REPLOT REFUSED UNDER SCENIC; THE STANDING LINE HOLDS");
           return;
         }
         /* TURN WHEN SAFE (settlement D7): when the way round
@@ -14936,7 +14972,14 @@ bayApply();
      GPS speed if a fix speaks, its ≈20 mph fallback otherwise).
      The road is drawn under the car in the same phosphor palette.
      Entry: ?screensaver (or ?attract) opens it directly; after
-     SS_IDLE_MS without a touch the board falls into it.
+     SS_IDLE_MS without a touch the board falls into it — EXCEPT
+     while the sat nav is running (Steed's rule, 30 Dec 2026,
+     23:52: "If the sat nav is running we never have the
+     screensaver"). Every entry is refused at ssEnter's door by
+     ssNavSuppress, and while the rule suppresses the idle
+     fall-in the idle clock restarts rather than banking up, so
+     closing the sat nav can never drop the saver on him the
+     same second — a fresh SS_IDLE_MS runs from the close.
      Camera: home is the REAR chase view (SS_HOME_AZ). It drifts
      gently around home and always favours it. The scene stays
      fully live — drag orbits and pinch / wheel zoom exactly as
@@ -16029,6 +16072,27 @@ bayApply();
        fixes are not the criterion; the route is. */
     return (typeof nav!=="undefined"&&nav&&!nav.arrived);
   }
+  function ssNavSuppress(){   /* THE SAT NAV RULE (Steed,
+       30 Dec 2026, 23:52): while the sat nav is running the
+       screensaver NEVER kicks in. Running means, by name —
+       any one of these states stands the rule on:
+         · a route live — ssRouteLive(), the board's own test
+           (a route set and not yet arrived; guidance running,
+           whichever programme is on the glass);
+         · the sat nav standing full — navFull, the maximised
+           driving view;
+         · the MAP programme on the glass — current==="nav",
+           its resting stage form (the board boots onto it).
+       ssEnter is the saver's only door and asks here first,
+       so every road in — idle fall-in, the voice's "run the
+       screen", the presence-bay tap, the ?screensaver road —
+       is refused by the one check. Nothing else about the
+       saver changes: its scene, its car, its dismissal. */
+    if(ssRouteLive())return true;
+    if(typeof navFull!=="undefined"&&navFull)return true;
+    if(typeof current!=="undefined"&&current==="nav")return true;
+    return false;
+  }
   /* ================= THE DESIGNED SAT NAV (v77, 30 Dec 2026) ====
      The 29 Dec reframe, built: the attract scene is the primary
      navigation display. With a route live the scene enters NAV
@@ -16894,6 +16958,9 @@ bayApply();
 
   function ssEnter(){
     if(ssActive||!ssEl)return;
+    if(ssNavSuppress())return;   /* THE SAT NAV RULE: the door
+       itself refuses while the sat nav is running — the scene
+       stands aside and the road keeps the glass */
     ssActive=true; window.__ssOn=true;
     ssProgAtEntry=(typeof current!=="undefined")?current:null;
     if(typeof NEWTON_ENV!=="undefined"&&NEWTON_ENV)
@@ -17103,7 +17170,14 @@ bayApply();
         /* a route starting under the saver no longer takes the
            glass back: the scene adopts its nav form around it,
            and reverts when the route ends (29 Dec reframe) */
-      else if(Date.now()-ssLastActivity>SS_IDLE_MS)ssEnter();
+      else if(Date.now()-ssLastActivity>SS_IDLE_MS){
+        if(ssNavSuppress())ssNoteActivity();
+          /* the sat nav rule holds the fall-in off: restart
+             the idle clock rather than bank it up, so a fresh
+             SS_IDLE_MS runs from the moment the sat nav
+             closes — the same fresh start ssExit gives */
+        else ssEnter();
+      }
     },1000);
     document.addEventListener("fullscreenchange",function(){
       if((document.fullscreenElement||document.webkitFullscreenElement)
@@ -17112,7 +17186,8 @@ bayApply();
     window.__ssEnter=ssEnter;
     window.__ssExit=ssExit;
     window.__ssState=function(){
-      return {active:ssActive, t:ssT, scroll:ssScroll,
+      return {active:ssActive, navSuppress:ssNavSuppress(),
+        t:ssT, scroll:ssScroll,
         az:ssView.az, pitch:ssView.pitch, mode:ssView.mode,
         zoom:ssView.zoom, fps:ssFps, topUp:carTopUp,
         speed:boardSpeedMs(), wheelAng:carWheelAng,
@@ -18739,6 +18814,51 @@ bayApply();
   var wmStage=0, wmDeg=0, wmFpsEma=0, wmFpsN=0, wmErr="";
   var wmCv=null, wmCtx=null, wmBloomCv=null;
   var wmView={az:Math.PI/2, pitch:0.19};
+  var WM_HOME_AZ=Math.PI/2, WM_HOME_PITCH=0.19;
+  var wmOrbitHoldT=0, wmOrbitDrag=null, wmOrbitBound=false;
+  function wmViewTick(dt){
+    /* the corner car is rotatable, as it was in the old
+       saver: a drag orbits it, the pose holds a few
+       seconds, then it eases home to the driving view —
+       and while the car is moving it eases home
+       continuously, the road view being no pose to hold
+       at speed. */
+    var bs=null; try{ bs=boardSpeedMs(); }catch(e){}
+    var spd=(bs&&bs.v!==null&&bs.v!==undefined)?bs.v
+      :(typeof lastFix!=="undefined"&&lastFix
+        ?parseFloat(lastFix.speed):NaN);
+    var moving=!isNaN(spd)&&spd>1.5;
+    if(wmOrbitDrag)return;
+    if(wmOrbitHoldT>0&&!moving){ wmOrbitHoldT-=dt; return; }
+    var k=Math.min(1,dt*(moving?1.6:0.8));
+    var d=((WM_HOME_AZ-wmView.az+Math.PI*3)%(Math.PI*2))-Math.PI;
+    wmView.az+=d*k;
+    wmView.pitch+=(WM_HOME_PITCH-wmView.pitch)*k;
+  }
+  function wmOrbitBind(){
+    if(wmOrbitBound)return; var cv=wmEl(); if(!cv)return;
+    wmOrbitBound=true;
+    cv.style.touchAction="none";
+    cv.addEventListener("pointerdown",function(e){
+      wmOrbitDrag={x:e.clientX,y:e.clientY,
+        az:wmView.az,pitch:wmView.pitch};
+      try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    cv.addEventListener("pointermove",function(e){
+      if(!wmOrbitDrag)return;
+      var r=cv.getBoundingClientRect();
+      var dx=(e.clientX-wmOrbitDrag.x)/Math.max(60,r.width),
+          dy=(e.clientY-wmOrbitDrag.y)/Math.max(60,r.height);
+      wmView.az=wmOrbitDrag.az+dx*2.4;
+      wmView.pitch=Math.max(0.05,Math.min(0.6,
+        wmOrbitDrag.pitch+dy*0.5));
+      wmOrbitHoldT=4;
+    });
+    var end=function(){ if(wmOrbitDrag){
+      wmOrbitDrag=null; wmOrbitHoldT=4; } };
+    cv.addEventListener("pointerup",end);
+    cv.addEventListener("pointercancel",end);
+  }
   var wmFit=null, wmAlong=0, wmLastBrg=null, wmSkyOff=0, wmStars=null;
   var wmMan=null, wmWaysCls=null, wmTileCache={}, wmDisc=null,
       wmDiscBusy=false;
@@ -18746,7 +18866,9 @@ bayApply();
   function wmEl(){ if(!wmCv){ wmCv=$("wingmanCanvas");
     if(wmCv)wmCtx=wmCv.getContext("2d"); } return wmCv; }
   function wmShouldStand(){
-    try{ return !!(navFull&&ssRouteLive()); }catch(e){ return false; } }
+    try{ return !!(navFull&&(ssRouteLive()
+      ||(typeof NEWTON_STATE!=="undefined"&&NEWTON_STATE
+         &&NEWTON_STATE.moving))); }catch(e){ return false; } }
   function wmSync(){
     var want=wmShouldStand();
     if(want&&!wmOn)wmEnter();
@@ -18759,6 +18881,7 @@ bayApply();
     var t=$("wmStripTitle"); if(t)t.textContent="LOADING WINGMAN";
     var v=$("wmStripVer"); if(v)v.textContent="WINGMAN · v"+WM_VER;
     wmEl();
+    wmOrbitBind();
     if(!wmRaf)wmRaf=requestAnimationFrame(wmLoop);
   }
   function wmExit(){
@@ -18767,6 +18890,33 @@ bayApply();
     if(wmRaf){ cancelAnimationFrame(wmRaf); wmRaf=0; }
     wmLastTs=0;
   }
+  /* ---------- THE ROAD REVERT (Steed's ruling, 1 Jan 2027) ----------
+     The screensaver as a separate thing is abolished on the
+     road: after the standing idle time (SS_IDLE_MS) on the
+     map programme, while the car is moving, the board
+     reverts by itself to the full-screen map — the same
+     Wingman map, full screen, the 3D car in the top-left
+     corner where the persona floats. Not a scene over the
+     map: the map itself, with the corner car standing on
+     the movement (piece 2 of this build). The old saver's
+     gate (already in these bytes) refuses the saver over
+     the maps in every state, so nothing can cover this
+     view; the revert notes the activity as it fires, so
+     the state it makes is the state that stands. */
+  setInterval(function(){
+    try{
+      if(navFull)return;
+      if(typeof current==="undefined"||current!=="nav")return;
+      if(typeof NEWTON_STATE==="undefined"||!NEWTON_STATE
+         ||!NEWTON_STATE.moving)return;
+      if(window.__ssOn)return;
+      if(Date.now()-ssLastActivity<SS_IDLE_MS)return;
+      navSetFull(true);
+      ssNoteActivity();
+      if(typeof log==="function")
+        log("WINGMAN \u2014 THE MAP TAKES THE GLASS (ROAD REVERT)");
+    }catch(e){}
+  },1000);
   setInterval(function(){
     wmSync();
     /* Route Progress keeps its own house while the maps stand
@@ -19342,6 +19492,7 @@ bayApply();
     var ctx=wmCtx, w=sz.w, h=sz.h, dpr=sz.dpr;
     var dt=wmLastTs?Math.min(0.1,(ts-wmLastTs)/1000):0.016;
     wmLastTs=ts; wmT+=dt;
+    wmViewTick(dt);
     if(wmFpsN>0){
       var iv=dt*1000;
       wmFpsEma=wmFpsEma?wmFpsEma*0.95+iv*0.05:iv;
