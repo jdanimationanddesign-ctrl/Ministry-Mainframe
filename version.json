@@ -1,5 +1,5 @@
 {
-  "version": "v96-20270101a",
-  "revision": "f1339504f4a8",
-  "acceptance": "POSITION GATE TO THE COMMISSIONED STANDARD \u2014 every geolocation call high-accuracy with no cached fixes, APPROXIMATE band 100-500m with the amber ring, UNRELIABLE beyond 500m or 15s silent, every fix trailed (Steed, Asda Oadby, 1 Jan 2027)"
+  "version": "v97-20270101a",
+  "revision": "e828c8bd243c",
+  "acceptance": "THE ROAD REVERT \u2014 the screensaver never stands over the map, and after three untouched minutes on the move the full-screen Wingman map takes the glass with the 3D car travelling in the top-left corner, rotatable by hand; the B-roads refusal renamed SCENIC (Steed's rulings from the road, 1 Jan 2027)"
 }
