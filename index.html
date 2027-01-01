@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v101-20270101a">
+<meta name="newton-version" content="v102-20270101a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6964,7 +6964,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v101-20270101a";
+  var NEWTON_VERSION="v102-20270101a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6979,7 +6979,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="0e01359ab269";
+  var NEWTON_BUILD_REV="83f512753fba";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -15951,19 +15951,6 @@ bayApply();
         p:rnd()*6.28, per:(i%2?3:5)});
     }
   }
-  function ssRidge(ctx,w,hor,amp,seedP,alpha){
-    ctx.beginPath();
-    for(var x=0;x<=w;x+=8){
-      var rb=ssSkyOff+(x/w-0.5)*2.4;
-      var n=Math.sin(rb*10.2+seedP)*0.55
-           +Math.sin(rb*23.6+seedP*2.1)*0.30
-           +Math.sin(rb*4.7+seedP*0.7)*0.45;
-      var y=hor-3-Math.max(0,n)*amp;
-      if(x===0)ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    }
-    ctx.strokeStyle="rgba(61,255,142,"+alpha+")";
-    ctx.lineWidth=1.2; ctx.stroke();
-  }
   /* ----- THE HORIZON CITY (SS_CITY) — one self-contained
      block: generation, drawing, and nothing else.
      v44 (Steed's taste verdict, 29 Dec, on his glass): the
@@ -16089,72 +16076,6 @@ bayApply();
         SS_CITY_R*Math.cos(q.a),SS_CITY_R*Math.sin(q.a),zb+q.h);
     }
   }
-  /* ----- COUNTRYSIDE TREES (v40) — the other half of the
-     horizon. Where the city is not, the country is: a sparse
-     ring of line-drawn trees in the same phosphor discipline —
-     trunk, two branches, and a canopy drawn as two crossed
-     jittered outlines (the wireframe idiom the car itself is
-     drawn in, so the tree reads from every orbit angle),
-     nothing filled — standing on the ground plane at
-     55–125 m, seeded once so they are a place, not wallpaper
-     (design A3). Never on the road: any seed that lands
-     within 8 m of the road's band is re-thrown. Each tree's
-     strength is the COMPLEMENT of the city weight at its
-     bearing (NEWTON_ENV.cityWeightAt), eased by the same
-     crossfade, so as a town's sector rises the trees in it
-     quietly give way, and as it falls they return. Drawn
-     with the city, before the near grid, so the field stays
-     in front of them. ----- */
-  var ssTrees=null;
-  function ssMakeTrees(){
-    ssTrees=[]; var seed=1357911;
-    function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff;
-      return seed/0x7fffffff; }
-    var tries=0;
-    while(ssTrees.length<26&&tries<400){
-      tries++;
-      var a=rnd()*Math.PI*2, r=55000+rnd()*70000;
-      var x=r*Math.cos(a), y=r*Math.sin(a);
-      if(Math.abs(y-SS_ROAD_CY)<8000)continue;  /* never on the road */
-      var jit=[], j;
-      for(j=0;j<9;j++)jit.push(0.78+rnd()*0.44);
-      ssTrees.push({a:a, x:x, y:y,
-        h:5200+rnd()*3800,            /* 5.2–9.0 m of line */
-        cr:2500+rnd()*1800,           /* canopy radius */
-        lean:(rnd()-0.5)*1000, jit:jit});
-    }
-  }
-  function ssDrawTrees(ctx){
-    if(!ssTrees)ssMakeTrees();
-    ctx.lineWidth=1.1;
-    for(var i=0;i<ssTrees.length;i++){
-      var t=ssTrees[i];
-      var wgt=1-ssEnvCityW(t.a*180/Math.PI);
-      if(wgt<0.03)continue;
-      var dep=ssCam(t.x,t.y,0).dep, df=ssFade(dep)+0.25;
-      if(df>1)df=1;
-      ctx.strokeStyle="rgba(61,255,142,"+(0.52*wgt*df).toFixed(3)+")";
-      var bx=t.x, by=t.y, top=t.h*0.52, cxm=bx+t.lean, cz=t.h*0.80,
-          j, an, jr, vx, vy, vz, px, py, pz;
-      ssLine3(ctx,bx,by,0,bx+t.lean*0.35,by,top);            /* trunk */
-      ssLine3(ctx,bx+t.lean*0.35,by,top,cxm-t.cr*0.55,by,cz); /* branch */
-      ssLine3(ctx,bx+t.lean*0.35,by,top,cxm+t.cr*0.55,by,cz); /* branch */
-      for(var plane=0;plane<2;plane++){          /* crossed canopy */
-        px=null;
-        for(j=0;j<=9;j++){
-          an=j/9*Math.PI*2; jr=t.jit[j%9];
-          if(plane===0){
-            vx=cxm+Math.cos(an)*t.cr*jr; vy=by;
-          }else{
-            vx=cxm; vy=by+Math.cos(an)*t.cr*jr;
-          }
-          vz=cz+Math.sin(an)*t.cr*0.82*jr;
-          if(j>0)ssLine3(ctx,px,py,pz,vx,vy,vz);
-          px=vx; py=vy; pz=vz;
-        }
-      }
-    }
-  }
   function ssDrawRoad(ctx,w,h){
     var hor=ssHorizonY(), i, x, dep0, gy;
     ssSkyOff=ssSkyBearing();
@@ -16183,10 +16104,10 @@ bayApply();
       }
       ctx.globalAlpha=1;
     }
-    /* distant ridges on the horizon — far country, sky-class */
+    /* the horizon itself: one line, nothing crossing it
+       (the ridge waves that stood here were removed at
+       Steed's ruling, 1 Jan 2027 — a clean horizon) */
     if(hor>-40&&hor<h+40){
-      ssRidge(ctx,w,hor,9,1.7,0.30);
-      ssRidge(ctx,w,hor,17,4.2,0.50);
       ctx.strokeStyle="rgba(61,255,142,0.65)"; ctx.lineWidth=1;
       ctx.beginPath(); ctx.moveTo(0,hor+0.5); ctx.lineTo(w,hor+0.5);
       ctx.stroke();
@@ -16199,7 +16120,9 @@ bayApply();
        drawn before the near grid so the field stays in front
        of the town, never the other way round */
     if(SS_CITY)ssDrawCity(ctx);
-    if(SS_CITY)ssDrawTrees(ctx);
+    /* the countryside trees that stood here were
+       removed at Steed's ruling (1 Jan 2027): the
+       horizon outranks decoration */
     /* ground grid: longitudinal lines, fixed in y */
     ctx.lineWidth=1;
     for(i=0;i<SS_GRID_Y.length;i++){
@@ -16210,10 +16133,14 @@ bayApply();
         (0.085*ssFade(dep0)).toFixed(3)+")";
       ssLine3(ctx,-150000,gy,0,150000,gy,0);
     }
-    /* ground grid: transverse lines, streaming with the world */
+    /* ground grid: transverse lines, streaming with the world.
+       HORIZON LAW (Steed, 1 Jan 2027): a streaming line is
+       not drawn beyond 60 m — past that, perspective crowds
+       the set onto the horizon rows and they streak. */
     for(i=0;i<SS_SPAN/SS_CYCLE;i++){
       x=ssFeatureX(i);
       dep0=ssCam(x,0,0).dep;
+      if(dep0>60000)continue;
       ctx.strokeStyle="rgba(61,255,142,"+
         (0.10*ssFade(dep0)).toFixed(3)+")";
       ssLine3(ctx,x,-42000,0,x,42000,0);
@@ -16248,6 +16175,7 @@ bayApply();
     for(i=0;i<SS_SPAN/SS_CYCLE;i++){
       x=ssFeatureX(i);
       dep0=ssCam(x+1500,SS_ROAD_CY,0).dep;
+      if(dep0>60000)continue;   /* the horizon law, above */
       var a=ssFade(dep0);
       ctx.fillStyle="rgba(230,255,240,"+(0.16+0.74*a).toFixed(3)+")";
       ssPoly3(ctx,[[x,SS_ROAD_CY-110,0],[x+3000,SS_ROAD_CY-110,0],
@@ -17400,8 +17328,6 @@ bayApply();
         ctx.stroke();
       }
     }
-    ssRidge(ctx,w,hor,9,1.7,0.30);
-    ssRidge(ctx,w,hor,17,4.2,0.50);
     ctx.strokeStyle="rgba(61,255,142,0.65)"; ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(0,hor+0.5); ctx.lineTo(w,hor+0.5);
     ctx.stroke();
