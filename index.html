@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v93-20270101a">
+<meta name="newton-version" content="v94-20270101a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3836,6 +3836,18 @@ body.nav-turn-on #pipBay{z-index:30}
           #newOrdersPanel .noName{color:var(--white);letter-spacing:.06em;font-size:1.15cqw;white-space:nowrap}
           #newOrdersPanel .noDesc{color:var(--dim);font-size:.95cqw;text-align:right}
           #newOrdersPanel .noGo{color:var(--phos);font-size:1.1cqw}
+          #newOrdersPanel .noSubTag{margin-top:1cqh}
+          #newOrdersPanel .noNone{color:var(--dim);letter-spacing:.1em;font-size:1cqw;line-height:1.5;border:1px dashed var(--faint);padding:1cqh 1cqw;margin-bottom:.8cqh}
+          #newOrdersPanel .noMsn{border:1px solid var(--line);padding:1cqh 1cqw;margin-bottom:.8cqh;background:rgba(10,44,24,.25)}
+          #newOrdersPanel .noMsnTag{color:var(--dim);letter-spacing:.14em;font-size:.92cqw;margin-bottom:.5cqh}
+          #newOrdersPanel .noMsnTitle{color:var(--white);letter-spacing:.06em;font-size:1.3cqw;margin-bottom:.8cqh}
+          #newOrdersPanel .noStep{display:flex;align-items:flex-start;gap:.8cqw;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--faint);padding:.7cqh .2cqw;cursor:pointer;font:inherit}
+          #newOrdersPanel .noBox{flex:none;width:1.5cqw;height:1.5cqw;min-width:14px;min-height:14px;border:1px solid var(--phos);color:#02130a;background:var(--phos);font-size:1.1cqw;line-height:1;display:flex;align-items:center;justify-content:center;margin-top:.2cqh}
+          #newOrdersPanel .noStep:not(.done) .noBox{background:none}
+          #newOrdersPanel .noStepText{color:var(--soft);font-size:1.05cqw;line-height:1.45}
+          #newOrdersPanel .noStep.done .noStepText{color:var(--dim);text-decoration:line-through}
+          #newOrdersPanel .noMsnMeta{color:var(--dim);font-size:.95cqw;letter-spacing:.08em;margin-top:.8cqh;line-height:1.5}
+          .msnState{color:var(--phos);letter-spacing:.18em;font-size:1cqw;border:1px solid var(--line);padding:.8cqh 1cqw;margin-bottom:1cqh;background:rgba(10,44,24,.25)}
         
   /* ===== REDESIGN STAGE 2 - registry growth + profile tabs
      (settlement SS5). One timing set for everything:
@@ -3882,6 +3894,8 @@ body.nav-turn-on #pipBay{z-index:30}
 </style>
         <div id="newOrdersPanel" hidden>
           <div class="noTag">NEW ORDERS · <b>FROM THE CHAIR</b></div>
+          <div id="noMissionHost"><div class="noNone">NO MISSION ACCEPTED \u2014 NO ORDERS IN FORCE. MISSIONS WAIT IN THE MISSIONS PROGRAMME; ACCEPT ONE AND ITS ORDERS STAND HERE.</div></div>
+          <div class="noTag noSubTag">STANDING ITEMS \u2014 ALWAYS ON THE BOARD, NOT ORDERS</div>
           <a class="noGame" href="night-porter.html"><span class="noName">THE NIGHT PORTER</span><span class="noDesc">Leonard Quill is lying. Find the line that can't be true.</span><span class="noGo">▸</span></a>
           <a class="noGame" href="porters-safe.html"><span class="noName">THE PORTER'S SAFE</span><span class="noDesc">Three numbers, hidden in the porter's room. Open the safe, read the file.</span><span class="noGo">▸</span></a>
           <a class="noGame" href="living-dossier.html"><span class="noName">THE LIVING DOSSIER</span><span class="noDesc">Bertie Crane's file. One annex is sealed. The word is stitched inside a bowler hat.</span><span class="noGo">▸</span></a>
@@ -4678,6 +4692,7 @@ body.nav-turn-on #pipBay{z-index:30}
           </div>
           <div id="msnDetailView" hidden>
             <div class="msnHead"><span class="msnTitle" id="msnDTitle">—</span><span class="msnCount">FULL BRIEF</span></div>
+            <div class="msnState" id="msnDState">OFFERED</div>
             <div id="msnDBody">
               <div class="msnHook" id="msnDHook"></div>
               <div class="statuslines msnMeta">
@@ -5615,6 +5630,12 @@ body.nav-turn-on #pipBay{z-index:30}
         aliasName:m.aliasName,
         profession:m.aliasProfession||m.profession,
         backstory:m.aliasBackstory||m.backstory});
+      var dest=null;
+      if(m.dest&&typeof m.dest==="object"){
+        var dla=Number(m.dest.lat), dlo=Number(m.dest.lon);
+        if(isFinite(dla)&&isFinite(dlo)&&Math.abs(dla)<=90&&Math.abs(dlo)<=180)
+          dest={name:msnText(m.dest.name,140),lat:dla,lon:dlo};
+      }
       out.push({
         id:id,
         title:msnText(m.title,90)||"UNTITLED MISSION",
@@ -5627,7 +5648,10 @@ body.nav-turn-on #pipBay{z-index:30}
         attire:msnAttireText(m.attire),
         arsenal:msnKitFilter(msnKitNames(m.arsenal),msnCache.arsenal),
         equipment:msnKitFilter(msnKitNames(m.equipment),msnCache.equipment),
-        alias:alias
+        alias:alias,
+        taken:!!m.taken,
+        completed:!!m.completed,
+        dest:dest
       });
     });
     return out;
@@ -5651,7 +5675,8 @@ body.nav-turn-on #pipBay{z-index:30}
     return Object.keys(msnStore.accepted).map(function(id){
       var rec=msnStore.accepted[id];
       return {id:id, at:rec.at||0, status:rec.status||"ACTIVE",
-        mission:rec.mission};
+        mission:rec.mission, viaFeed:!!rec.viaFeed,
+        checks:rec.checks||{}};
     }).sort(function(a,b){ return a.at-b.at; });
   }
   function msnRenderRequest(){
@@ -5664,6 +5689,7 @@ body.nav-turn-on #pipBay{z-index:30}
   function renderMsnDetail(m){
     var set=function(id,v){ var n=$(id); if(n)n.textContent=v; };
     set("msnDTitle",m.title);
+    set("msnDState","OFFERED \u2014 SHOULD YOU CHOOSE TO ACCEPT IT");
     set("msnDHook",m.hook||"—");
     set("msnDPlace",m.place||"—");
     set("msnDPeople",m.people||"—");
@@ -5720,6 +5746,91 @@ body.nav-turn-on #pipBay{z-index:30}
       s.textContent=n; r.appendChild(s); el.appendChild(r);
     });
   }
+  /* ---------- ACCEPT MISSION \u2014 the New Orders breakdown
+     and the map arm (Steed, 1 Jan 2027) ----------
+     msnArmDest sets the accepted mission's destination into
+     the map's own memory in the act of accepting; the MAP
+     programme's one-shot hook (in the state renderer) loads
+     the route when the map next stands. renderNewOrders
+     draws the accepted mission's steps as a checklist at
+     the head of NEW ORDERS; a tick is a step done by hand,
+     never a completion \u2014 completion is filed on its
+     evidence, by the Chair, exactly as the law stands. */
+  var msnArmedDest=null;
+  function msnArmDest(m){
+    if(!m)return;
+    var name="", lat=null, lon=null;
+    if(m.dest){ name=m.dest.name||""; lat=m.dest.lat; lon=m.dest.lon; }
+    if(!name)name=m.place||"";
+    if(!name&&lat===null)return;
+    msnArmedDest={id:m.id,name:name,lat:lat,lon:lon};
+    var arec=msnStore.accepted[m.id];
+    if(arec){ arec.armedDest={name:name,lat:lat,lon:lon};
+      msnSaveStore(); }
+    try{
+      if(typeof routeDestText!=="undefined")routeDestText=name;
+      if(typeof programMemory!=="undefined"&&programMemory.map)
+        programMemory.map.destination=name;
+      var rd=$("routeDest"); if(rd)rd.textContent=name;
+      var ri=$("routeInput"); if(ri)ri.value=name;
+    }catch(e){}
+    log("DESTINATION SET \u2014 "+String(name||"BY COORDINATES")
+      .toUpperCase()+" \u00b7 WINGMAN ARMED");
+  }
+  function msnStepToggle(id,ix){
+    var rec=msnStore.accepted[id]; if(!rec)return;
+    rec.checks=rec.checks||{};
+    if(rec.checks[ix])delete rec.checks[ix]; else rec.checks[ix]=1;
+    msnSaveStore(); renderNewOrders();
+  }
+  function renderNewOrders(){
+    var host=$("noMissionHost"); if(!host)return;
+    host.innerHTML="";
+    var act=msnActiveList();
+    if(!act.length){
+      var d=document.createElement("div"); d.className="noNone";
+      d.textContent="NO MISSION ACCEPTED \u2014 NO ORDERS IN FORCE. "
+        +"MISSIONS WAIT IN THE MISSIONS PROGRAMME; ACCEPT ONE "
+        +"AND ITS ORDERS STAND HERE.";
+      host.appendChild(d); return;
+    }
+    act.forEach(function(rec){
+      var m=rec.mission||{};
+      var box=document.createElement("div"); box.className="noMsn";
+      var tag=document.createElement("div"); tag.className="noMsnTag";
+      tag.textContent="ACCEPTED MISSION \u2014 ORDERS IN FORCE"
+        +(rec.viaFeed?" \u00b7 TAKEN ON BY THE FEED":"");
+      var t=document.createElement("div"); t.className="noMsnTitle";
+      t.textContent=m.title||rec.id;
+      box.appendChild(tag); box.appendChild(t);
+      var steps=(m.steps&&m.steps.length)?m.steps
+        :["AS THE BRIEF DIRECTS"];
+      steps.forEach(function(s,ix){
+        var on=!!(rec.checks&&rec.checks[ix]);
+        var row=document.createElement("button"); row.type="button";
+        row.className="noStep"+(on?" done":"");
+        var bx=document.createElement("span"); bx.className="noBox";
+        bx.textContent=on?"\u2713":"";
+        var tx=document.createElement("span");
+        tx.className="noStepText"; tx.textContent=s;
+        row.appendChild(bx); row.appendChild(tx);
+        row.addEventListener("click",function(){
+          msnStepToggle(rec.id,ix); });
+        box.appendChild(row);
+      });
+      var meta=document.createElement("div");
+      meta.className="noMsnMeta";
+      meta.textContent="PLACE \u2014 "+(m.place||"\u2014")+" \u00b7 WINDOW \u2014 "
+        +msnWindowText(m);
+      box.appendChild(meta);
+      var law=document.createElement("div");
+      law.className="noMsnMeta";
+      law.textContent="A TICKED STEP IS WORK DONE BY HAND \u2014 THE "
+        +"MISSION COMPLETES ONLY ON ITS EVIDENCE, FILED BY THE CHAIR.";
+      box.appendChild(law);
+      host.appendChild(box);
+    });
+  }
   function renderMissions(){
     var listView=$("msnListView"), detView=$("msnDetailView");
     if(!listView||!detView)return;
@@ -5755,7 +5866,7 @@ body.nav-turn-on #pipBay{z-index:30}
         });
       }
     }
-    msnRenderRequest();
+    msnRenderRequest(); renderNewOrders();
   }
   function renderOpsMissions(){
     var host=$("opsMsnRows"); if(!host)return;
@@ -5836,6 +5947,7 @@ body.nav-turn-on #pipBay{z-index:30}
     msnFeed.forEach(function(m){ if(m.id===id)found=m; });
     if(!found||msnStore.accepted[id]||msnStore.resolved[id])return false;
     msnStore.accepted[id]={status:"ACTIVE",at:Date.now(),mission:found};
+    msnArmDest(found);
     msnSaveStore();
     if(msnSelId===id)msnSelId="";
     renderMissions(); renderOpsMissions();
@@ -5948,6 +6060,41 @@ body.nav-turn-on #pipBay{z-index:30}
     var key=JSON.stringify(next);
     var changed=(key!==msnFeedKey);
     msnFeed=next; msnFeedKey=key;
+    /* THE FEED MERGE (Steed, 1 Jan 2027): a taking the Chair
+       records in the snapshot (taken:true) is the same act
+       as the tap on this glass — the Wire law's pattern,
+       the local store rendering the merge. A filed
+       completed:true resolves the mission DONE: completion
+       is the Chair's to file, on its evidence, never the
+       board's to assume. */
+    var msnMergeDirty=false;
+    next.forEach(function(m){
+      if(m.completed){
+        if(msnStore.accepted[m.id]||!msnStore.resolved[m.id]){
+          delete msnStore.accepted[m.id];
+          msnStore.resolved[m.id]="DONE"; msnMergeDirty=true;
+          log("MISSION COMPLETED \u2014 FILED BY THE FEED \u00b7 "+
+            m.title);
+        }
+      }else if(m.taken&&!msnStore.accepted[m.id]&&
+        !msnStore.resolved[m.id]){
+        msnStore.accepted[m.id]={status:"ACTIVE",at:Date.now(),
+          mission:m,viaFeed:true};
+        msnMergeDirty=true; msnArmDest(m);
+        log("MISSION TAKEN ON \u2014 BY THE FEED \u00b7 "+m.title);
+      }
+    });
+    if(msnMergeDirty)msnSaveStore();
+    /* a reload between the accept and the map opening must
+       not lose the arm: an accepted record that still
+       carries its armedDest re-arms here, once. */
+    if(!msnArmedDest){
+      for(var msnRid in msnStore.accepted){
+        var msnRec=msnStore.accepted[msnRid];
+        if(msnRec&&msnRec.armedDest&&msnRec.mission){
+          msnArmDest(msnRec.mission); break; }
+      }
+    }
     if(msnRequestTs()&&next.some(function(m){ return !prev[m.id]; })){
       try{ localStorage.removeItem(MSN_REQ_KEY); }catch(e){}
     }
@@ -6686,7 +6833,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v93-20270101a";
+  var NEWTON_VERSION="v94-20270101a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6701,7 +6848,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="ff40c8bada79";
+  var NEWTON_BUILD_REV="8f32500042b7";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -7408,6 +7555,61 @@ body.nav-turn-on #pipBay{z-index:30}
       renderPolicyKeys();
       if(programMemory.map.destination)
         $("routeDest").textContent=programMemory.map.destination;
+      /* AN ACCEPTED MISSION'S DESTINATION, LOADED (Steed,
+         1 Jan 2027): armed at the accept, spent once, here,
+         when the map stands. Coordinates route by the
+         engine directly; a name goes by the board's own
+         startNavigation. A refusal under the standing
+         option stands on the note, as refusals do. */
+      if(typeof msnArmedDest!=="undefined"&&msnArmedDest&&
+        !nav&&!mapRouted){
+        var ad=msnArmedDest; msnArmedDest=null;
+        if(ad.id&&typeof msnStore!=="undefined"&&
+          msnStore.accepted&&msnStore.accepted[ad.id]){
+          delete msnStore.accepted[ad.id].armedDest;
+          if(typeof msnSaveStore==="function")msnSaveStore(); }
+        if(ad.lat!==null&&ad.lon!==null&&isFinite(ad.lat)&&
+          isFinite(ad.lon)){
+          var fromA=lastFix?{lat:+lastFix.lat,lng:+lastFix.lng}
+            :{lat:WOLLATON[0],lng:WOLLATON[1]};
+          var seqA=++navSeq;
+          /* the engine's pack may still be loading when the
+             map first stands: a rejection earns two more
+             attempts, spaced, before the failure is written
+             up — a refusal (a result, not a rejection) is
+             final at once. */
+          var tryArm=function(n){
+            routeEngine(fromA,{lat:ad.lat,lng:ad.lon})
+              .then(function(result){
+                if(seqA!==navSeq)return;
+                if(result&&(result.outsidePack||result.policyNoRoute)){
+                  $("mapNote").textContent="MISSION DESTINATION \u2014 "
+                    +"NO ROUTE UNDER THE STANDING OPTION; THE "
+                    +"REFUSAL STANDS";
+                  log("MISSION DESTINATION \u2014 ROUTE REFUSED UNDER "
+                    +"THE STANDING OPTION");
+                  return;
+                }
+                navSetRoute(result,ad.name||"MISSION DESTINATION",
+                  {lat:ad.lat,lng:ad.lon});
+                $("mapNote").textContent="ROUTE TO "
+                  +String(ad.name||"MISSION DESTINATION").toUpperCase()
+                  +" \u2014 NAVIGATING \u00b7 SET BY THE ACCEPTED MISSION";
+                log("NAVIGATION SET BY THE ACCEPTED MISSION \u2014 "
+                  +String(ad.name||"").toUpperCase());
+              })
+              .catch(function(){
+                if(seqA!==navSeq)return;
+                if(n<2){ setTimeout(function(){
+                  if(seqA===navSeq)tryArm(n+1); },4000); return; }
+                $("mapNote").textContent=
+                  "MISSION DESTINATION \u2014 ROUTE FAILED; SET IT "
+                  +"BY HAND, STEED";
+              });
+          };
+          tryArm(0);
+        }else if(ad.name){ startNavigation(ad.name); }
+      }
     }
     if(kind)renderOperation(kind);
   }
