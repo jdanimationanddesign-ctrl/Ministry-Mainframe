@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v95-20270101a">
+<meta name="newton-version" content="v96-20270101a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6834,7 +6834,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v95-20270101a";
+  var NEWTON_VERSION="v96-20270101a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6849,7 +6849,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="23e461038ca8";
+  var NEWTON_BUILD_REV="f1339504f4a8";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -8304,7 +8304,7 @@ ctSwipeInit();
 bayApply();
 
   function loadFrame(f){ if(f && !f.getAttribute("src")) f.setAttribute("src",f.getAttribute("data-src")); }
-  var lastFix=null, lastHeading=null, mapCentred=false, mapRouted=false, travelMode="d";
+  var lastFix=null, lastHeading=null, mapCentred=false, mapRouted=false, travelMode="d", posCircle=null;
   /* ---------- operations switchboard ---------- */
   var opsMode="drive";
   var feedMode=""; /* latest mode carried by the encrypted feed;
@@ -9067,7 +9067,7 @@ bayApply();
       navigator.geolocation.getCurrentPosition(
         function(p){ go(p.coords.latitude,p.coords.longitude,"HERE"); },
         function(){ go(52.6348,-1.1294,"LEICESTER (SET POSITION)"); },
-        {timeout:6000,maximumAge:600000});
+        {enableHighAccuracy:true,timeout:10000,maximumAge:0});
     }else{
       go(52.6348,-1.1294,"LEICESTER (SET POSITION)");
     }
@@ -9115,9 +9115,20 @@ bayApply();
   function centreMapOnFix(){
     if(!map||!lastFix) return;
     var here=[+lastFix.lat,+lastFix.lng];
-    var coarse=(lastFix.accuracy!=null&&lastFix.accuracy>30);
+    var coarse=(lastFix.accuracy!=null&&lastFix.accuracy>100);
     if(mapMarker){ mapMarker.setLatLng(here);
-      navRotateSprite(mapMarker,lastFix.heading||0); }
+      navRotateSprite(mapMarker,lastFix.heading||0);
+      var mel=(mapMarker.getElement)?mapMarker.getElement():null;
+      if(coarse){
+        if(mel)mel.style.opacity="0.55";
+        if(!posCircle)posCircle=L.circle(here,{radius:lastFix.accuracy,
+          color:"#ffb347",weight:1.5,dashArray:"4 5",fill:false}).addTo(map);
+        else{ posCircle.setLatLng(here);
+          posCircle.setRadius(lastFix.accuracy); }
+      }else{
+        if(mel)mel.style.opacity="";
+        if(posCircle){ map.removeLayer(posCircle); posCircle=null; }
+      } }
     if(!mapCentred){ mapCentred=true;
       if(coarse){ /* the marker stands; the view does not
         chase an approximate fix (position gate, 1 Jan 2027) */ }
@@ -9917,7 +9928,7 @@ bayApply();
   }
   function navOnFix(){
     if(!nav||!lastFix||nav.arrived)return;
-    if(lastFix.accuracy!=null&&lastFix.accuracy>30)return;
+    if(lastFix.accuracy!=null&&lastFix.accuracy>100)return;
     var proj=navProject(+lastFix.lat,+lastFix.lng);
     nav.travelled=proj.along;
     /* off-route: more than 50 m off the line on two consecutive
@@ -10188,7 +10199,7 @@ bayApply();
      Leaving BAD takes two consecutive GOOD fixes. A fix
      carrying no accuracy figure is judged GOOD — there is
      nothing to judge it by, as before the gate stood. */
-  var posGateState={cls:"GOOD",acc:null,frozen:false,
+  var posGateState={cls:"GOOD",acc:null,frozen:false,stale:false,
     goodStreak:0,frozenSince:0,lastKey:""};
   function posGateNote(){
     var el=document.getElementById("posState");
@@ -10200,6 +10211,7 @@ bayApply();
         ?Math.max(0,Math.round((Date.now()-lastFixAt)/1000)):null;
       txt="POSITION UNRELIABLE \u2014 "
         +(st.frozen?"THE FIX HAS NOT MOVED"
+          :st.stale?"NO NEW FIX"
                    :("\u00b1"+Math.round(st.acc||0)+" M"))
         +" \u00b7 "+(age===null?"NO GOOD FIX YET"
           :("LAST GOOD FIX "+(age<90?age+"S AGO"
@@ -10211,7 +10223,21 @@ bayApply();
       if(ss)ss.textContent="POSITION UNRELIABLE";
     }
   }
-  function posGateRefresh(){ if(posGateState.cls==="BAD")posGateNote(); }
+  function posGateRefresh(){
+    if(posGateState.cls==="BAD"){ posGateNote(); return; }
+    if(typeof watching!=="undefined"&&watching
+       &&typeof lastFixAt!=="undefined"&&lastFixAt
+       &&Date.now()-lastFixAt>15000){
+      posGateState.cls="BAD"; posGateState.stale=true;
+      posGateState.frozen=false;
+      log("POSITION UNRELIABLE \u2014 NO NEW FIX \u00b7 HOLDING THE LAST GOOD FIX");
+      posGateNote();
+    }
+  }
+  window.NEWTON_POSLOG=function(){
+    try{ return JSON.parse(localStorage.getItem("newton-poslog-v1")||"null"); }
+    catch(e){ return null; }
+  };
   function posGate(c){
     var acc=(c.accuracy===null||c.accuracy===undefined
              ||isNaN(c.accuracy))?null:+c.accuracy;
@@ -10226,9 +10252,19 @@ bayApply();
       &&NEWTON_STATE.moving);
     var cls;
     if(frozen)cls="BAD";
-    else if(acc===null||acc<=30)cls="GOOD";
-    else if(acc<=100)cls="COARSE";
+    else if(acc===null||acc<=100)cls="GOOD";
+    else if(acc<=500)cls="COARSE";
     else cls="BAD";
+    posGateState.stale=false;
+    try{
+      var pl=JSON.parse(localStorage.getItem("newton-poslog-v1")||"null")
+        ||{fixes:[],good:0,approx:0,bad:0};
+      pl.fixes.push({t:now,acc:acc,cls:cls});
+      if(pl.fixes.length>600)pl.fixes.splice(0,pl.fixes.length-600);
+      if(cls==="GOOD")pl.good++; else if(cls==="COARSE")pl.approx++;
+      else pl.bad++;
+      localStorage.setItem("newton-poslog-v1",JSON.stringify(pl));
+    }catch(e){}
     if(cls==="GOOD"&&posGateState.cls==="BAD"){
       posGateState.goodStreak++;
       if(posGateState.goodStreak<2){ posGateNote(); return false; }
@@ -10305,7 +10341,7 @@ bayApply();
         $("speedSub").textContent="SAT ELUSIVE — SEEKING";
         log("SATELLITE ELUSIVE — STILL SEEKING");
       }
-    },{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
+    },{enableHighAccuracy:true,maximumAge:0,timeout:15000});
     log("SATELLITE SPEED REQUESTED");
   }
 
@@ -13964,7 +14000,7 @@ bayApply();
         carGpsFeed(p.coords.latitude,p.coords.longitude,p.timestamp,
           (p.coords.speed==null?null:p.coords.speed),
           (p.coords.accuracy==null?null:p.coords.accuracy));
-      },function(){}, {enableHighAccuracy:true, maximumAge:1000, timeout:15000});
+      },function(){}, {enableHighAccuracy:true, maximumAge:0, timeout:15000});
     }catch(e){}
     carGpsUi();
   }
@@ -14846,7 +14882,7 @@ bayApply();
             heading:c.heading, speed:c.speed,
             accuracy:c.accuracy, source:"gnss"});
         },function(err){ geoError=err?err.code:null; },
-        {enableHighAccuracy:true, maximumAge:1000,
+        {enableHighAccuracy:true, maximumAge:0,
          timeout:27000});
       }
     }catch(e){}
@@ -17578,7 +17614,7 @@ bayApply();
       dcGeoLine();
     },function(err){
       if(err&&err.code===1){ dcGeoDenied=true; dcGeoLine(); }
-    },{enableHighAccuracy:false,maximumAge:5000,timeout:20000});
+    },{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   }
   function dcPickMime(){ return ""; }
 
