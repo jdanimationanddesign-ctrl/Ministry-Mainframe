@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v92-20270101a">
+<meta name="newton-version" content="v93-20270101a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3072,6 +3072,114 @@
     text-shadow:0 0 9px rgba(61,255,142,.85);
     animation:neededFlash 1.1s steps(2,start) infinite}
   @keyframes neededFlash{50%{opacity:.1}}
+  /* WE'RE NEEDED — THE CHANGE (step 5 of the settled
+     sequence, Steed 31 Dec 2026): inside her square, the
+     change — the catsuit drawing lies beneath the blouse
+     drawing, and a bright phosphor line rises through the
+     figure, feet to head, uncovering the second beneath
+     the first, the vintage swirl around her. At its end
+     the overlay dissolves onto the Mission Ready print the
+     dossier has already stood in the bay, and the stripped
+     board stands revealed. The drawings themselves are
+     NOT in this file: they live on the tablet (see
+     neededMorphStart). While the overlay stands it is the
+     square's only furniture: everything else in the bay
+     waits underneath it. */
+  #neededMorph{position:absolute; inset:0; z-index:6; display:none;
+    background:radial-gradient(90% 90% at 50% 38%, #06240f 0%, #010603 78%);
+    overflow:hidden}
+  #pipBay.morphing #neededMorph{display:block}
+  #pipBay.morphing #pipRadar,#pipBay.morphing .crest,
+  #pipBay.morphing #bayCarCanvas,#pipBay.morphing #instCanvas,
+  #pipBay.morphing #bayCard,#pipBay.morphing #bayTurn,
+  #pipBay.morphing #baySv,#pipBay.morphing #bayContact,
+  #pipBay.morphing #sqName{visibility:hidden}
+  /* THE MARK, WOVEN IN — the consolidation (Steed, 31 Dec
+     2026): the A emblem and AVENGER MODE ACTIVATED are not
+     a separate screen; they are woven into the change
+     itself, on the one animation screen. The A stands
+     behind her, cut in hard at the start like the flash
+     it replaces, settles to a backdrop while she changes,
+     and is gone as the catsuit stands. The A only — no S,
+     no wordmark. */
+  #neededMorph .nmMark{position:absolute; left:50%; top:42%;
+    transform:translate(-50%,-50%); height:60%; width:auto;
+    opacity:0; pointer-events:none;
+    filter:drop-shadow(0 0 10px rgba(61,255,142,.5))}
+  #neededMorph .nmMark path{fill:none; stroke:var(--phos);
+    stroke-width:11; stroke-linecap:round; stroke-linejoin:round}
+  #neededMorph .nmMode{position:absolute; left:0; right:0;
+    bottom:3%; text-align:center; opacity:0; pointer-events:none}
+  #neededMorph .nmT1{font-family:"IBM Plex Mono",ui-monospace,
+    Menlo,monospace; font-weight:700; font-size:2.1cqh;
+    letter-spacing:.34em; color:var(--phos)}
+  #neededMorph .nmT2{margin-top:.5cqh;
+    font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+    font-size:1.6cqh; letter-spacing:.58em; color:var(--soft)}
+  #neededMorph .nmCard{position:absolute; left:50%; top:6%;
+    transform:translateX(-50%) rotate(-2deg); z-index:3;
+    background:#f0ead6; text-align:center;
+    padding:1.1cqh 1.6cqw 1.3cqh; opacity:0;
+    box-shadow:0 2px 14px rgba(0,0,0,.55);
+    border:1px solid #cbc2a4}
+  #neededMorph .nmWho{font-family:"Pinyon Script","Snell Roundhand",cursive;
+    font-weight:400; font-size:3.4cqh; line-height:1.05; color:#111;
+    white-space:nowrap}
+  #neededMorph .nmWhat{font-family:"Playfair Display",Georgia,serif;
+    font-weight:900; font-size:2.5cqh; letter-spacing:.05em; color:#111;
+    white-space:nowrap; margin-top:.3cqh}
+  #neededMorph .nmStage{position:absolute; left:0; right:0; top:14%;
+    margin:0 auto; height:78%; aspect-ratio:600/920;
+    opacity:0}
+  #neededMorph .nmFigure{position:absolute; inset:0;
+    transform-origin:50% 50%}
+  #neededMorph .nmLayer{position:absolute; inset:0; overflow:hidden}
+  #neededMorph .nmOut{width:100%; height:100%; display:block}
+  /* THE SWIRL — the spin transformation (Steed's transition
+     law, 31 Dec 2026: "lines and shit going around it — think
+     Wonder Woman"): phosphor rings and helix strokes in the
+     board's own vector language sweep around her while the
+     line rises; the figure herself narrows and recovers,
+     the spin's suggestion, inside the same window. */
+  #neededMorph .nmSwirl{position:absolute; inset:0; width:100%;
+    height:100%; opacity:0; pointer-events:none; overflow:visible;
+    filter:drop-shadow(0 0 6px rgba(61,255,142,.75))}
+  #neededMorph .nmSwirl ellipse,
+  #neededMorph .nmSwirl path{fill:none; stroke:var(--phos);
+    stroke-width:3; stroke-linecap:round}
+  #neededMorph .nmSwirl .swRingG1{opacity:.38}
+  #neededMorph .nmSwirl .swRingG2{opacity:.18}
+  #neededMorph .nmSwirl .swHelixG{opacity:.30}
+  /* the rising line's own phosphor trail: two ghosts lag
+     beneath it, the tube's persistence made visible */
+  #neededMorph .nmLineGhost{position:absolute; left:-5%; right:-5%;
+    height:2px; bottom:0; opacity:0; background:var(--phos);
+    box-shadow:0 0 8px 1px rgba(61,255,142,.5)}
+  #neededMorph .nmLine{position:absolute; left:-7%; right:-7%;
+    height:3px; bottom:0; opacity:0; background:var(--phos);
+    box-shadow:0 0 12px 2px rgba(61,255,142,.85),
+      0 0 34px 8px rgba(61,255,142,.35)}
+  /* MISSION READY — THE STRIPPED BOARD: while the summons
+     state stands, the board is a mission interface and
+     nothing else. The Wire's key leaves the bar with every
+     other programme key, the department bar stands down, and
+     the signals pane cannot stand; the Wire itself is held
+     untouched beneath and returns on stand-down (see
+     mrStrip below). */
+  body.mission-ready #programBar button[data-program]:not([data-program="briefing"]),
+  body.mission-ready #programBar button[data-dept],
+  body.mission-ready #deptBar{display:none}
+  body.mission-ready #st-signals{display:none!important}
+  /* THE STRIP IS TOTAL (Steed, 31 Dec 2026): two bar
+     members carry neither data-program nor data-dept —
+     the NEW ORDERS key and the BASE CAMP link — and so
+     escaped the rules above. Under Mission Ready they
+     leave the bar too, panel and all: mission only, a
+     different setting entirely. */
+  body.mission-ready #newOrdersBtn,
+  body.mission-ready #newOrdersPanel{display:none}
+  body.mission-ready #programBar a#baseCampBtn{display:none}
+
   /* NEWTON GT (build g): the turntable, the readout grid
      and the link controls — phosphor throughout */
   #carCanvas{flex:none; width:100%; height:35cqh; display:block;
@@ -4687,6 +4795,37 @@ body.nav-turn-on #pipBay{z-index:30}
         <div id="bayContactInitials"></div>
         <div id="bayContactName"></div>
         <div id="bayContactSub"></div>
+      </div>
+      <div id="neededMorph" aria-hidden="true">
+        <div class="nmCard">
+          <div class="nmWho">Mrs. Peel</div>
+          <div class="nmWhat">WE&rsquo;RE NEEDED!</div>
+        </div>
+        <svg class="nmMark" id="nmMark" viewBox="0 0 220 190" aria-hidden="true"><path d="M40 168 L104 22 L172 168"/><path d="M64 118 L194 118"/><path d="M176 99 L197 118 L176 137"/></svg>
+        <div class="nmMode" id="nmMode"><div class="nmT1">AVENGER MODE</div><div class="nmT2">ACTIVATED</div></div>
+        <div class="nmStage">
+          <div class="nmFigure">
+            <div class="nmLayer" id="nmWrapB"><img class="nmOut" id="nmOutB" alt=""></div>
+            <div class="nmLayer" id="nmWrapA"><img class="nmOut" id="nmOutA" alt=""></div>
+          </div>
+          <svg class="nmSwirl" id="nmSwirl" viewBox="0 0 600 920" preserveAspectRatio="none" aria-hidden="true">
+            <ellipse class="swRingG swRingG2" cx="300" cy="245" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRingG swRingG1" cx="300" cy="245" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRing" cx="300" cy="245" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRingG swRingG2" cx="300" cy="470" rx="248" ry="62" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRingG swRingG1" cx="300" cy="470" rx="248" ry="62" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRing" cx="300" cy="470" rx="248" ry="62" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRingG swRingG2" cx="300" cy="695" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRingG swRingG1" cx="300" cy="695" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <ellipse class="swRing" cx="300" cy="695" rx="218" ry="54" pathLength="100" stroke-dasharray="30 70"/>
+            <path class="swHelixG" pathLength="100" stroke-dasharray="100" d="M300,55 C525,175 75,300 300,432 C525,565 75,685 300,815"/>
+            <path class="swHelix" pathLength="100" stroke-dasharray="100" d="M300,55 C525,175 75,300 300,432 C525,565 75,685 300,815"/>
+            <path class="swHelix" pathLength="100" stroke-dasharray="100" d="M300,105 C85,220 515,345 300,482 C85,620 515,735 300,862"/>
+          </svg>
+          <div class="nmLineGhost" id="nmLineG2"></div>
+          <div class="nmLineGhost" id="nmLineG1"></div>
+          <div class="nmLine" id="nmLine"></div>
+        </div>
       </div>
     </div>
 
@@ -6547,7 +6686,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v92-20270101a";
+  var NEWTON_VERSION="v93-20270101a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6562,7 +6701,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="0894bd8d9f35";
+  var NEWTON_BUILD_REV="ff40c8bada79";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -7275,6 +7414,11 @@ body.nav-turn-on #pipBay{z-index:30}
   function showProgram(kind,announce){
     kind=normalizeProgramKind(kind);
     if(!kind)return false;
+    /* MISSION READY: while the board stands stripped to
+       the mission, no other programme may stand — the
+       strip's own restorations remove the class first */
+    if(document.body.classList.contains("mission-ready")&&
+       kind!=="briefing")return false;
     /* CB-2 — NEW ORDERS is a panel, not a programme: any
        programme change closes it and stands its key down, so
        exactly one programme stands at a time (Steed's 17:53
@@ -10843,12 +10987,14 @@ bayApply();
     if(neededPrev===null){
       /* first state this board has ever seen: a baseline,
          not an entry — never replay a parked summons */
-      neededPrev=key; neededStore(key); return;
+      neededPrev=key; neededStore(key);
+      mrStripWant(key===NEEDED_TARGET);
+      return;
     }
     if(key===neededPrev)return;
     neededPrev=key; neededStore(key);
-    if(key===NEEDED_TARGET)neededEnter();
-    else{
+    if(key===NEEDED_TARGET){ neededEnter(); mrStripWant(true); }
+    else{ mrStripWant(false);
       if(needed.active)neededClear("STATE LEFT MISSION READY");
       if(needed.held){
         needed.held=false; needed.lapses++;
@@ -10973,6 +11119,7 @@ bayApply();
     log("WE'RE NEEDED \u2014 PRIORITY SUMMONS IN FORCE");
     neededArmWatch();
     neededPlay();
+    neededSeqStart();
   }
   function neededStartSrc(ctx){
     /* the theme does not sound — the page has no sound to
@@ -11043,6 +11190,20 @@ bayApply();
   function neededClear(reason){
     if(!needed.active)return;
     needed.active=false; needed.clears++;
+    /* THE SETTLED SEQUENCE OWNS THE PRESENTATION'S
+       VISUAL LIFE (Steed, 31 Dec 2026): it runs past
+       the theme, so an audio-lifecycle clear — the
+       theme ended, or never sounded — retires the
+       card only, which is v89's own act in this
+       function, and leaves the sequence and the
+       stripped board to the state. A true end (the
+       state left, the car moving) stops the sequence
+       dead. Named here because it qualifies v89's
+       audited fallback: the card is never stranded
+       either way — the sequence itself retires it
+       at 2.2 s. For the Chair's eye. */
+    if(!/^(THEME|NO THEME|SOUND LOCKED)/.test(reason||""))
+      neededMorphStop();
     needed.lastClear=reason||"";
     clearTimeout(needed.fallback);
     neededDisarmTouch();
@@ -11058,6 +11219,371 @@ bayApply();
     }
     log("SUMMONS SEQUENCE CLEAR \u2014 "+reason);
   }
+
+  /* ===== THE CHANGE — THE COSTUME-CHANGE SEQUENCE =====
+     Step 3 of the consolidated sequence (see THE SETTLED
+     SEQUENCE above): the sequence module hands over at
+     2.2 s and the one animation runs in her square, on
+     its own clock from the hand-over:
+       0.0–0.7  the stage fades in over the MISSION READY
+                print: she stands in the blouse and skirt
+       0.7–2.4  she stands; the swirl gathers from 2.0
+       2.4–4.2  THE CHANGE, centred on 3.3: a bright
+                phosphor line rises through the figure,
+                feet to head, uncovering the catsuit
+                drawing that lies beneath the first — and
+                around her, THE SWIRL (Steed's transition
+                law): phosphor rings and helix strokes in
+                the board's vector language sweep and
+                spiral while she changes, the spin
+                transformation, settling out by 5.0 as the
+                catsuit stands. All of it rendered as a
+                VINTAGE COMPUTER attempting spectacle
+                (Steed's aesthetic ruling): stepped motion
+                on a 12 fps clock, line trails, phosphor
+                afterglow — ambitious effects within
+                old-machine limits, never smooth modern
+                CGI; the strain is the charm, here and in
+                board effects generally
+       4.2–4.9  the catsuit stands, quiet
+       4.9–5.2  the overlay dissolves onto the MISSION
+                READY print already standing in the bay,
+                and the stripped board stands revealed
+     THE ARTWORK IS TABLET-LOCAL (Claude's instruction):
+     the drawings are not in this file and not in the
+     public site. The tablet carries them in its own local
+     storage — newtonSummonsBlouse / newtonSummonsCatsuit —
+     written once by the provisioning page; the sequence
+     reads them at its start. A glass that has not been
+     provisioned runs the card and the dissolve without the
+     drawings (morph.art false): the beats, the strip and
+     the stand-down are unaffected. There are no costume
+     icons: the outline changing IS the icon. The timeline
+     is the sequence's own — it does not hang on the audio
+     path — and neededClear stops it dead whatever the
+     reason (state left, car moving, theme ended). Its
+     completion is what lands the stripped board
+     (mrStripTick reads morph.seqPending). A reduced-motion
+     glass gets the change as a plain cut on the same beats.
+     The harness reads window.newtonNeeded.morph. */
+  var morph={active:false,phase:"off",t0:0,raf:0,timer:0,
+    starts:0,done:0,stops:0,reduced:false,seqPending:false,
+    art:false,artReady:false};
+  needed.morph=morph;
+  /* THE SETTLED SEQUENCE, CONSOLIDATED (Steed, 31 Dec
+     2026): 1 the words are said; 2 the FLASHCARD dominates
+     the screen (the board's own WE'RE NEEDED card, stood
+     by the presentation above); 3 ONE ANIMATION SCREEN —
+     the A emblem and AVENGER MODE ACTIVATED woven into
+     the change itself, not a stage before it: the mark
+     cuts in hard behind her as the animation opens (the
+     flash, absorbed), settles to a backdrop while the
+     line rises and the swirl turns, and is gone as the
+     catsuit stands; 4 the stripped board. RE-CUT: the
+     card 0–2.2, the one animation 2.2–7.4 (the change
+     centred 5.5), the stripped board at 7.4 — the whole
+     event back inside the theme's own span. The sequence
+     inherits the presentation's driving hold whole: while
+     the car moves, none of it stands — voice and the pale
+     bar only, as settled. */
+  var seq={phase:"off",timers:[],cards:0,screens:0};
+  needed.seq=seq;
+  function seqLater(fn,ms){ seq.timers.push(setTimeout(fn,ms)); }
+  function seqStop(){
+    seq.timers.forEach(clearTimeout); seq.timers=[];
+    seq.phase="off";
+    var cd=$("neededCard"); if(cd)cd.style.display="";
+  }
+  function neededSeqStart(){
+    seqStop(); seq.phase="card"; seq.cards++;
+    morph.seqPending=true; /* the strip waits for the whole
+      sequence now, not the change alone */
+    var R=morph.reduced;
+    seqLater(function(){
+      var cd=$("neededCard"); if(cd)cd.style.display="none";
+      seq.phase="change"; seq.screens++;
+      neededMorphStart();
+    },R?1100:2200);
+  }
+  /* the drawings arrive as phosphor-on-black; key the black
+     to transparency on a canvas so the pair stacks on the
+     bay's own ground with no plate edge (data-URI art is
+     same-origin clean, so the canvas is never tainted) */
+  function morphKeyArt(uri){
+    return new Promise(function(res,rej){
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var c=document.createElement("canvas");
+          c.width=img.naturalWidth; c.height=img.naturalHeight;
+          var x=c.getContext("2d");
+          x.drawImage(img,0,0);
+          var d=x.getImageData(0,0,c.width,c.height), px=d.data;
+          for(var i=0;i<px.length;i+=4){
+            px[i+3]=Math.max(px[i],px[i+1],px[i+2]);
+          }
+          x.putImageData(d,0,0);
+          res(c.toDataURL("image/png"));
+        }catch(e){ rej(e); }
+      };
+      img.onerror=function(){ rej(new Error("art load")); };
+      img.src=uri;
+    });
+  }
+  function morphFrame(t){
+    var ov=$("neededMorph"); if(!ov)return;
+    var card=ov.querySelector(".nmCard"),
+        stage=ov.querySelector(".nmStage"),
+        wA=$("nmWrapA"),wB=$("nmWrapB"),line=$("nmLine");
+    var clamp=function(x){ return Math.max(0,Math.min(1,x)); };
+    if(card)card.style.opacity=String(
+      0); /* the flashcard stands full-screen at step 2
+             now; the square's own card is retired */
+    ov.style.opacity=(t<4.9)?"1":String(1-(t-4.9)/0.3);
+    /* THE MARK, WOVEN IN: cuts in hard as the animation
+       opens — the flash, absorbed into the one screen —
+       settles to a backdrop while she changes, and is
+       gone as the catsuit stands. The lettering rides
+       with it and leaves with it. */
+    var mk=$("nmMark"), md=$("nmMode");
+    if(mk)mk.style.opacity=String(morph.reduced?
+      (t<4.2?0.30:0):
+      (t<0.5?0.9:(t<4.2?0.30:0.30*(1-clamp((t-4.2)/0.7)))));
+    if(md)md.style.opacity=String(morph.reduced?
+      (t<4.2?1:0):
+      (t<0.3?t/0.3:(t<4.2?1:1-clamp((t-4.2)/0.7))));
+    if(morph.art&&morph.artReady&&stage){
+      stage.style.opacity=String(
+        t<0.7?clamp(t/0.7):1);
+      var p=morph.reduced?(t<3.3?0:1):
+        (t<2.4?0:(t<4.2?(t-2.4)/1.8:1));
+      /* VINTAGE MACHINE (Steed's aesthetic ruling, 31 Dec
+         2026: "a vintage computer trying to do special
+         effects" — the strain is the charm): the wipe does
+         not glide, it climbs in coarse steps, and the bright
+         line drags two fading ghosts beneath it, the
+         phosphor's persistence. The swirl below runs on a
+         12-frames-a-second stepped clock for the same
+         reason. Nothing in this sequence is smooth modern
+         CGI, deliberately. */
+      var pq=morph.reduced?p:Math.round(p*36)/36;
+      if(wA)wA.style.clipPath="inset(0 0 "+(pq*100)+"% 0)";
+      if(wB)wB.style.clipPath="inset("+((1-pq)*100)+"% 0 0 0)";
+      var lineOn=(!morph.reduced&&p>0&&p<1);
+      if(line){
+        line.style.bottom=(pq*100)+"%";
+        line.style.opacity=lineOn?"1":"0";
+      }
+      [["nmLineG1",3,0.50],["nmLineG2",6,0.26]].forEach(function(g){
+        var el=$(g[0]); if(!el)return;
+        el.style.bottom=Math.max(0,pq*100-g[1])+"%";
+        el.style.opacity=lineOn?String(g[2]):"0";
+      });
+      /* THE SWIRL — the spin around the change: in from
+         3.6 s, full while the line rises, settling out by
+         6.6 s as the catsuit stands. The rings' bright arcs
+         travel (the spin) with two ghost arcs trailing each
+         — line trails, afterglow — the helix strokes wind
+         down the figure with a ghost of their own, and the
+         figure narrows and recovers twice inside the
+         window: the spin's own suggestion, all of it on
+         the stepped clock, an old machine working hard. */
+      var sw=$("nmSwirl"), fig=ov.querySelector(".nmFigure");
+      if(sw&&!morph.reduced){
+        var ts=Math.floor(t*12)/12;
+        var e=clamp((ts-2.0)/0.6)*(ts<4.2?1:clamp((5.0-ts)/0.8));
+        sw.style.opacity=String(Math.max(0,e));
+        var rings=sw.querySelectorAll(".swRing"),
+            g1=sw.querySelectorAll(".swRingG1"),
+            g2=sw.querySelectorAll(".swRingG2");
+        for(var ri=0;ri<rings.length;ri++){
+          var off=Math.round((-(ts*72+ri*33))/4)*4;
+          rings[ri].style.strokeDashoffset=String(off);
+          if(g1[ri])g1[ri].style.strokeDashoffset=String(off+7);
+          if(g2[ri])g2[ri].style.strokeDashoffset=String(off+14);
+        }
+        var hel=sw.querySelectorAll(".swHelix"),
+            hg=sw.querySelector(".swHelixG"),
+            hp=clamp((ts-2.2)/2.2);
+        for(var hi=0;hi<hel.length;hi++)
+          hel[hi].style.strokeDashoffset=
+            String(Math.round((100-hp*170+hi*14)/3)*3);
+        if(hg&&hel.length)
+          hg.style.strokeDashoffset=
+            String(Math.round((100-hp*170)/3)*3+9);
+        if(fig)fig.style.transform=(ts>2.2&&ts<4.6)?
+          "scaleX("+(1-0.10*Math.abs(Math.sin((ts-2.2)/2.4*Math.PI*2))*e)+")":"";
+      }
+    }
+    morph.phase=t<2.4?"blouse":(t<4.2?"change":
+      (t<4.9?"stand":"fade"));
+  }
+  function morphReset(){
+    var ov=$("neededMorph"); if(!ov)return;
+    ov.style.opacity="";
+    var card=ov.querySelector(".nmCard");
+    if(card)card.style.opacity="";
+    var stage=ov.querySelector(".nmStage");
+    if(stage)stage.style.opacity="";
+    ["nmWrapA","nmWrapB"].forEach(function(id){
+      var el=$(id); if(el)el.style.clipPath="";
+    });
+    var line=$("nmLine");
+    if(line){ line.style.opacity=""; line.style.bottom=""; }
+    var sw=$("nmSwirl");
+    if(sw)sw.style.opacity="";
+    var fig=ov.querySelector(".nmFigure");
+    if(fig)fig.style.transform="";
+    ["nmLineG1","nmLineG2"].forEach(function(id){
+      var el=$(id); if(el){ el.style.opacity=""; el.style.bottom=""; }
+    });
+    ["nmMark","nmMode"].forEach(function(id){
+      var el=$(id); if(el)el.style.opacity="";
+    });
+  }
+  function neededMorphStart(){
+    var bay=$("pipBay"),ov=$("neededMorph");
+    if(!bay||!ov)return;
+    neededMorphStop(true);
+    morph.active=true; morph.starts++;
+    morph.phase="card"; morph.t0=performance.now();
+    morph.seqPending=true;
+    morph.reduced=!!(window.matchMedia&&
+      matchMedia("(prefers-reduced-motion: reduce)").matches);
+    /* the drawings live on the tablet, not in this file */
+    morph.art=false; morph.artReady=false;
+    try{
+      var a=localStorage.getItem("newtonSummonsBlouse"),
+          b=localStorage.getItem("newtonSummonsCatsuit");
+      if(a&&b){
+        morph.art=true;
+        Promise.all([morphKeyArt(a),morphKeyArt(b)]).then(
+          function(pair){
+            var ia=$("nmOutA"),ib=$("nmOutB");
+            if(ia&&ib){ ia.src=pair[0]; ib.src=pair[1]; }
+            morph.artReady=true;
+          },function(){ morph.art=false; morph.artReady=false; });
+      }
+    }catch(e){}
+    var stage=ov.querySelector(".nmStage");
+    if(stage)stage.style.display=morph.art?"":"none";
+    bay.classList.add("morphing");
+    ov.setAttribute("aria-hidden","false");
+    morphFrame(0);
+    var step=function(now){
+      if(!morph.active)return;
+      var t=(now-morph.t0)/1000;
+      if(t>=5.2){ neededMorphFinish(); return; }
+      morphFrame(t);
+      morph.raf=requestAnimationFrame(step);
+    };
+    morph.raf=requestAnimationFrame(step);
+    clearTimeout(morph.timer);
+    morph.timer=setTimeout(function(){
+      if(morph.active)neededMorphFinish();
+    },5600);
+  }
+  function neededMorphFinish(){
+    if(!morph.active)return;
+    morphFrame(5.2);
+    morph.active=false; morph.done++;
+    morph.phase="done";
+    morph.seqPending=false;
+    seq.phase="off";
+    clearTimeout(morph.timer); cancelAnimationFrame(morph.raf);
+    var bay=$("pipBay"),ov=$("neededMorph");
+    if(bay)bay.classList.remove("morphing");
+    if(ov)ov.setAttribute("aria-hidden","true");
+    morphReset();
+    /* the new board lands with the sequence's end */
+    mrStripTick();
+  }
+  function neededMorphStop(silent){
+    /* a true end stops the sequence too; the change's own
+       reset call (silent, from neededMorphStart) must not
+       — it would undo the sequence's hand-over, card and
+       all, in the same breath that performs it */
+    if(!silent)seqStop();
+    if(morph.raf)cancelAnimationFrame(morph.raf);
+    clearTimeout(morph.timer);
+    if(morph.active&&!silent)morph.stops++;
+    morph.active=false; morph.phase="off";
+    morph.seqPending=false;
+    var bay=$("pipBay"),ov=$("neededMorph");
+    if(bay)bay.classList.remove("morphing");
+    if(ov)ov.setAttribute("aria-hidden","true");
+    morphReset();
+  }
+  /* ===== MISSION READY — THE STRIPPED BOARD =====
+     For the duration of the MRS PEEL | MISSION READY state
+     the board is a pure mission interface: MISSIONS stands,
+     the Wire and every other programme stand down, and
+     stand-down restores the programme that was standing.
+     The strip lands with the change's end — the new board
+     with the change — unless no sequence ran (a board that boots
+     onto a parked summons state stands stripped at once,
+     the card never replaying). The Wire is HELD, not lost:
+     its items stand untouched in their pane under the
+     strip and are there again on return; the navigation's
+     next turn lives in the navigation's own state, which
+     the strip never touches. The strip keeps the summons'
+     own driving discipline — read through neededDriving,
+     the one canonical state: while the car moves the strip
+     does not seize the glass; it stands when the car rests,
+     stands down if the car moves off, and a one-second
+     watch minds it for exactly as long as the state stands.
+     The harness reads window.newtonNeeded.strip. */
+  var mrStrip={wanted:false,applied:false,prev:null,timer:0,
+    applies:0,restores:0};
+  needed.strip=mrStrip;
+  function mrStripWant(on){
+    if(on){
+      mrStrip.wanted=true;
+      mrStripTick();
+      if(!mrStrip.timer)
+        mrStrip.timer=setInterval(mrStripTick,1000);
+    }else{
+      mrStrip.wanted=false;
+      if(mrStrip.timer){
+        clearInterval(mrStrip.timer); mrStrip.timer=0;
+      }
+      mrStripRestore();
+    }
+  }
+  function mrStripTick(){
+    if(!mrStrip.wanted)return;
+    if(neededDriving()){
+      /* never visual while driving — if the car moves off
+         mid-sequence (possible once an audio clear has
+         stood the summons' own watch down), the sequence
+         dies here, on the strip's own 1 s cadence */
+      if(morph.active||seq.phase==="card"||
+         seq.phase==="change")
+        neededMorphStop();
+      if(mrStrip.applied)mrStripRestore();
+      return;
+    }
+    if(morph.seqPending)return; /* the stripped board lands with the change */
+    if(!mrStrip.applied)mrStripApply();
+  }
+  function mrStripApply(){
+    if(mrStrip.applied)return;
+    mrStrip.prev=(typeof lastProgram!=="undefined"&&lastProgram)?
+      lastProgram:"map";
+    document.body.classList.add("mission-ready");
+    mrStrip.applied=true; mrStrip.applies++;
+    showProgram("briefing",false);
+    log("MISSION READY \u2014 BOARD STRIPPED TO THE MISSION");
+  }
+  function mrStripRestore(){
+    if(!mrStrip.applied)return;
+    document.body.classList.remove("mission-ready");
+    mrStrip.applied=false; mrStrip.restores++;
+    var prev=mrStrip.prev; mrStrip.prev=null;
+    if(prev&&prev!=="briefing")showProgram(prev,false);
+    log("MISSION READY STOOD DOWN \u2014 FULL BOARD RESTORED");
+  }
+
   window.addEventListener("resize",function(){
     if(needed.active)neededMeasure();
   });
