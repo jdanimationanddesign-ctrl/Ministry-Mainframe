@@ -1,5 +1,5 @@
 {
-  "version": "v101-20270101a",
-  "revision": "0e01359ab269",
-  "acceptance": "ONE TRUE SCALE (Steed, field feedback 1 Jan 2027) \u2014 over a live map floor the car is drawn at the floor's own scale (its width on the glass is its width on the road, measured off the model: 1,932 projected mm for 1.9076 m), the floor stands at street-level zoom 21, and the scene canvas clears fully each frame over a live floor so no stale outline accumulates over the map"
+  "version": "v102-20270101a",
+  "revision": "83f512753fba",
+  "acceptance": "THE HORIZON, CLEAN (Steed's ruling, 1 Jan 2027) \u2014 the countryside trees are removed entirely, the two ridge waves that crossed the horizon in both skies are removed, and the streaming ground lines stop at 60 m before they can crowd the horizon rows; what remains is one horizon line, the glow, and the city silhouette that carries real geography"
 }
