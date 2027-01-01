@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v89-20261231a">
+<meta name="newton-version" content="v90-20261231a">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -6742,7 +6742,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v89-20261231a";
+  var NEWTON_VERSION="v90-20261231a";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6757,7 +6757,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="6828844d9d80";
+  var NEWTON_BUILD_REV="08e17c0c1077";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -7517,6 +7517,26 @@ body.nav-turn-on #pipBay{z-index:30}
         showProgram(button.getAttribute("data-program"),true);
       });
     });
+  /* NEW ORDERS joins the bar's own selection mechanism (Steed's
+     glass, 31 Dec 2026, 00:44: opening it left the standing
+     programme's tab lit beside it). The key is a panel key, not a
+     programme, so syncProgramBar never saw it, and its own wire
+     only flips the panel. Its tap now syncs the bar the way a
+     programme change does, through the same function and the same
+     expressions show() passes: open, and no programme tab stands
+     lit (the call show() makes for a non-programme state); closed
+     again, and the standing programme's tab is restored — its
+     programme never stopped standing under the panel. The inline
+     toggle beside the panel is untouched and runs first (it is
+     registered in the markup, far above this script); this
+     listener reads the state it leaves. The road back already
+     stood: showProgram's CB-2 block stands the key down on any
+     programme change. */
+  var noBtnWire=$("newOrdersBtn");
+  if(noBtnWire)noBtnWire.addEventListener("click",function(){
+    if(noBtnWire.getAttribute("aria-expanded")==="true")syncProgramBar("");
+    else syncProgramBar(lastProgram&&programState[lastProgram]===current?lastProgram:"");
+  });
 
 /* ===== DEPARTMENTS · LEFT BAY · CONTACTS =====
    The left bay works for every programme: each programme's
