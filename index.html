@@ -42,7 +42,7 @@
 <!-- Build marker: the visible stamp in the header and the
      launch-time freshness check both read this. Bump it with
      every build so a cached Newton can tell it is stale. -->
-<meta name="newton-version" content="v98-20270101d">
+<meta name="newton-version" content="v99-20270101d">
 <title>Newton</title>
 <!-- CB-1 (29 Dec 2026) — LOCK REMOVAL: the v28 pre-paint
      stage-scale script is retired with the lock. The stage now
@@ -3191,6 +3191,24 @@
   body.mission-ready #newOrdersBtn,
   body.mission-ready #newOrdersPanel{display:none}
   body.mission-ready #programBar a#baseCampBtn{display:none}
+  #viewKeys{position:fixed; right:1.2cqw; bottom:9.5cqh; z-index:58;
+    display:flex; gap:.8cqw}
+  #viewKeys[hidden]{display:none}
+  #viewKeys button{font:inherit; font-size:1.3cqw; letter-spacing:.14em;
+    color:var(--phos); background:rgba(1,10,5,.92);
+    border:1px solid var(--phos); padding:1.1cqh 1.6cqw; cursor:pointer}
+  #navFallback{position:absolute; inset:0; z-index:30;
+    background:#010a05; display:flex; flex-direction:column;
+    padding:1.6cqh 1.6cqw; box-sizing:border-box}
+  #navFallback[hidden]{display:none}
+  .navFbHead{color:var(--amber,#ffb347); letter-spacing:.16em;
+    font-size:1.25cqw; margin-bottom:1cqh}
+  #navFbCanvas{flex:1; width:100%; min-height:0}
+  .navFbInstr{color:var(--phos); font-size:1.7cqw;
+    letter-spacing:.1em; margin-top:1cqh}
+  .navFbMeta{color:var(--dim); font-size:1.1cqw;
+    letter-spacing:.1em; margin-top:.4cqh}
+  #feedAgeLine{margin-left:1cqw}
 
   /* NEWTON GT (build g): the turntable, the readout grid
      and the link controls — phosphor throughout */
@@ -4277,6 +4295,12 @@ body.nav-turn-on #pipBay{z-index:30}
           </div>
           <div id="mapCanvas" role="application" aria-label="Street map inside Newton — presented by voice"></div>
           <button type="button" id="nvClose" aria-label="Exit full screen">✕ MINIMISE</button>
+          <div id="navFallback" hidden>
+            <div class="navFbHead" id="navFbWhy">MAP SCENE DOWN — ROUTE TRACE STANDING</div>
+            <canvas id="navFbCanvas" width="900" height="520"></canvas>
+            <div class="navFbInstr" id="navFbInstr">ROUTE IN FORCE</div>
+            <div class="navFbMeta" id="navFbMeta"></div>
+          </div>
           <div id="navSplit" class="chase-on" aria-hidden="true">
             <div id="navChaseFrame">
               <div id="navChaseMap"></div>
@@ -4925,7 +4949,7 @@ body.nav-turn-on #pipBay{z-index:30}
         <div id="voiceLabel">STATUS</div>
         <div id="voiceMain" role="status" aria-live="polite">MODE DRIVE · MAP</div>
       </div>
-      <div id="voiceStatus"><b id="lineStatus"></b><span class="vs2" id="buildStampVs">FEED · BUILD —</span></div>
+      <div id="voiceStatus"><b id="lineStatus"></b><span class="vs2" id="buildStampVs">FEED · BUILD —</span><span class="vs2" id="feedAgeLine"></span></div>
       <div id="ministryFoot"><span id="buildStampFoot">PROPERTY OF THE MINISTRY · BUILD —</span><span>&copy; 1965&ndash;1967 THE MINISTRY</span></div>
     </section>
   </div>
@@ -4994,6 +5018,11 @@ body.nav-turn-on #pipBay{z-index:30}
     </div>
   </div>
 
+  <div id="viewKeys" hidden>
+    <button type="button" data-view="map">MAP</button>
+    <button type="button" data-view="missions">MISSIONS</button>
+    <button type="button" data-view="board">BOARD</button>
+  </div>
   <div id="feedKeyOverlay" hidden role="dialog" aria-modal="true" aria-labelledby="feedKeyTitle">
     <div class="feedKeyPanel">
       <h2 id="feedKeyTitle">ENCRYPTED FEED</h2>
@@ -6935,7 +6964,7 @@ body.nav-turn-on #pipBay{z-index:30}
      version there differs from the one on the glass, Newton
      reloads itself once into the newer build. The nwtv query
      guard means that reload can never loop. */
-  var NEWTON_VERSION="v98-20270101d";
+  var NEWTON_VERSION="v99-20270101d";
   /* the build's number lives in NEWTON_VERSION alone; the
      header carries the clock now (build e), so nothing on
      the glass is stamped from here */
@@ -6950,7 +6979,7 @@ body.nav-turn-on #pipBay{z-index:30}
      (computed with the rev slot holding the placeholder);
      version.json carries the same pair, plus the previous
      version and the acceptance note. */
-  var NEWTON_BUILD_REV="3c224d34eb12";
+  var NEWTON_BUILD_REV="7a062e0c82bf";
   function renderBuildLine(){
     var b=NEWTON_VERSION.toUpperCase()+
       (NEWTON_BUILD_REV&&NEWTON_BUILD_REV!=="38d7531f68d4"
@@ -7723,7 +7752,7 @@ body.nav-turn-on #pipBay{z-index:30}
        the mission, no other programme may stand — the
        strip's own restorations remove the class first */
     if(document.body.classList.contains("mission-ready")&&
-       kind!=="briefing")return false;
+       kind!=="briefing"&&!viewBypass)return false;
     /* CB-2 — NEW ORDERS is a panel, not a programme: any
        programme change closes it and stands its key down, so
        exactly one programme stands at a time (Steed's 17:53
@@ -11587,6 +11616,7 @@ bayApply();
     log("WE'RE NEEDED \u2014 PRIORITY SUMMONS IN FORCE");
     neededArmWatch();
     neededPlay();
+    try{ summonsArtProvision(); }catch(e){}
     neededSeqStart();
   }
   function neededStartSrc(ctx){
@@ -12188,14 +12218,302 @@ bayApply();
       if(wl.textContent!==w)wl.textContent=w;
     }
   }
+  /* ================================================================
+     THE OBEY PACKAGE — Steed's orders from the road, 1 Jan 2027,
+     after the Bradgate return leg: a spoken order took twenty
+     minutes to reach the glass, the full-screen mission view
+     was a trap with no road back, the map scene vanished
+     mid-route leaving a field agent stranded, and the relays'
+     publish path failed on all three houses at once.
+     The laws this block builds:
+       VIEWS ARE STATE. A view named in the feed (board, map,
+       satellite, missions, wingman) is reconciled to the
+       moment the page sees it and re-asserted every second —
+       it cannot expire and cannot be missed, in any view,
+       Mission Ready included. A viewSeq number, incremented
+       by whoever MEANS the order, makes a fresh order land
+       even when the view value is unchanged; a carried-forward
+       republication of the same value never yanks the glass
+       back from a local tap.
+       NO TRAPS. A standing VIEW KEYS cluster (MAP / MISSIONS /
+       BOARD) appears whenever the board is stripped to
+       Mission Ready or any full-screen view stands, and
+       drives the same viewGo the feed drives. The deaf-and-
+       mute law stands: the page does not listen; Muse hears,
+       the board obeys state and its own keys.
+       THE MAP CANNOT VANISH. While a route is active, a
+       watchdog watches the driving scene; if it stops (or a
+       GL context is lost), a plain 2D route trace and the
+       route's own instruction stand in its place and say so,
+       and stand down when the scene recovers.
+       THE FEED'S AGE IS LETTERED. The glass always says how
+       old its standing state is; stale is named stale.
+       NO REGRESSIONS. A snapshot whose seq is not greater
+       than the last applied is refused outright — an
+       older-composed state can never again overwrite a
+       newer persona or mode under a fresh timestamp.
+       THE CHANGE PROVISIONS ITSELF. The summons drawings
+       are carried as the board's own store files and written
+       into the tablet's local store at boot, so the
+       transformation can play without a sitting.
+     ================================================================ */
+  var viewBypass=false;
+  var VIEWMAP={board:"operations",map:"map",satellite:"satellite",
+    missions:"briefing",wingman:"map"};
+  var feedViewWant="", feedViewSeqSeen=-1, lastViewApplied="";
+  try{ var pvs=parseInt(localStorage.getItem(
+    "newton-feed-viewseq")||"-1",10);
+    if(isFinite(pvs))feedViewSeqSeen=pvs; }catch(e){}
+  var lastSeqApplied=0;
+  try{ lastSeqApplied=parseInt(localStorage.getItem(
+    "newton-feed-seq")||"0",10)||0; }catch(e){}
+  var lastStateAppliedAt=0;
+  function viewGo(name,src){
+    var kind=VIEWMAP[name]; if(!kind)return false;
+    if(src==="GLASS")feedViewWant=name;
+    viewBypass=true;
+    var ok=false;
+    try{ ok=showProgram(kind,false); }catch(e){}
+    viewBypass=false;
+    if(name==="wingman"){ try{ navSetFull(true); }catch(e){} }
+    if(name==="map"){ try{ navSetFull(false); }catch(e){} }
+    if(ok||lastProgram===kind){
+      lastViewApplied=name;
+      log("VIEW — "+name.toUpperCase()+
+        " (BY "+(src||"FEED")+")");
+      return true;
+    }
+    return false;
+  }
+  function viewFeedApply(snapshot){
+    var v=(typeof snapshot.view==="string")?
+      snapshot.view.toLowerCase():"";
+    if(!v||!VIEWMAP[v])return;
+    var vs=(typeof snapshot.viewSeq==="number")?
+      snapshot.viewSeq:null;
+    if(vs!==null){
+      if(vs<=feedViewSeqSeen)return;
+      feedViewSeqSeen=vs;
+      try{ localStorage.setItem("newton-feed-viewseq",
+        String(vs)); }catch(e){}
+      feedViewWant=v; viewGo(v,"FEED");
+    }else if(v!==feedViewWant){
+      feedViewWant=v; viewGo(v,"FEED");
+    }
+  }
+  window.newtonView={
+    go:function(n){ return viewGo(
+      String(n||"").toLowerCase(),"GLASS"); },
+    state:function(){ return {want:feedViewWant,
+      seq:feedViewSeqSeen, applied:lastViewApplied}; }};
+  /* the exit cluster's keys drive the same road as the feed */
+  (function(){
+    var keys=document.querySelectorAll("#viewKeys button");
+    Array.prototype.forEach.call(keys,function(b){
+      b.addEventListener("click",function(){
+        window.newtonView.go(b.getAttribute("data-view")); });
+    });
+  })();
+  /* ---- the summons art provisions itself ---- */
+  var artProvTried=false;
+  function summonsArtPresent(){
+    try{ return !!(localStorage.getItem("newtonSummonsBlouse")&&
+      localStorage.getItem("newtonSummonsCatsuit")); }
+    catch(e){ return false; }
+  }
+  function summonsArtProvision(){
+    if(summonsArtPresent()||artProvTried)return;
+    artProvTried=true;
+    var grab=function(url){
+      return fetch(url).then(function(r){
+        if(!r.ok)throw new Error("http "+r.status);
+        return r.blob();
+      }).then(function(b){
+        return new Promise(function(res,rej){
+          var fr=new FileReader();
+          fr.onload=function(){ res(fr.result); };
+          fr.onerror=rej; fr.readAsDataURL(b); });
+      });
+    };
+    Promise.all([grab("summons-art/outline-blouse.png"),
+      grab("summons-art/outline-catsuit.png")])
+    .then(function(pair){
+      try{
+        localStorage.setItem("newtonSummonsBlouse",pair[0]);
+        localStorage.setItem("newtonSummonsCatsuit",pair[1]);
+        log("SUMMONS ART PROVISIONED — THE TABLET CARRIES "+
+          "THE CHANGE");
+      }catch(e){ log("SUMMONS ART — STORAGE REFUSED"); }
+    }).catch(function(){ artProvTried=false; });
+  }
+  setTimeout(summonsArtProvision,2500);
+  /* ---- the map can never vanish mid-route ---- */
+  var navFbActive=false, navFbHealthy=0, navGlDown=false,
+      navGlBound={};
+  function navGlBind(){
+    var pairs=[["drive",typeof navDriveMap!=="undefined"?
+        navDriveMap:null],
+      ["over",typeof navOverMap!=="undefined"?navOverMap:null],
+      ["chase",typeof chaseMap!=="undefined"?chaseMap:null]];
+    pairs.forEach(function(pair){
+      var m=pair[1]; if(!m||navGlBound[pair[0]])return;
+      try{
+        var cv=m.getCanvas(); if(!cv)return;
+        navGlBound[pair[0]]=true;
+        cv.addEventListener("webglcontextlost",
+          function(){ navGlDown=true; });
+        cv.addEventListener("webglcontextrestored",
+          function(){ navGlDown=false; });
+      }catch(e){}
+    });
+  }
+  function navSceneDown(){
+    if(navGlDown)return "GL CONTEXT LOST";
+    if(typeof wmOn!=="undefined"&&wmOn&&
+       performance.now()-wmLastDraw>3500)
+      return "THE SCENE STOPPED";
+    return "";
+  }
+  function navRouteActive(){
+    try{ return !!(typeof nav!=="undefined"&&nav&&
+      typeof navRoutePts==="function"&&navRoutePts()); }
+    catch(e){ return false; }
+  }
+  function navFbDraw(){
+    var cv=$("navFbCanvas"); if(!cv)return;
+    var pts=navRoutePts(); if(!pts||!pts.length)return;
+    var ctx=cv.getContext("2d"); if(!ctx)return;
+    var W=cv.width,H=cv.height,pad=36;
+    ctx.fillStyle="#010a05"; ctx.fillRect(0,0,W,H);
+    var la0=1e9,la1=-1e9,lo0=1e9,lo1=-1e9;
+    pts.forEach(function(p){
+      if(p.lat<la0)la0=p.lat; if(p.lat>la1)la1=p.lat;
+      if(p.lng<lo0)lo0=p.lng; if(p.lng>lo1)lo1=p.lng; });
+    if(typeof lastFix!=="undefined"&&lastFix){
+      var fla=parseFloat(lastFix.lat),flo=parseFloat(lastFix.lng);
+      if(isFinite(fla)&&isFinite(flo)){
+        la0=Math.min(la0,fla); la1=Math.max(la1,fla);
+        lo0=Math.min(lo0,flo); lo1=Math.max(lo1,flo); }
+    }
+    var sx=(W-2*pad)/Math.max(1e-9,(lo1-lo0)),
+        sy=(H-2*pad)/Math.max(1e-9,(la1-la0)),
+        sc=Math.min(sx,sy);
+    var X=function(lo){ return pad+(lo-lo0)*sc; },
+        Y=function(la){ return H-pad-(la-la0)*sc; };
+    ctx.strokeStyle="rgba(61,255,142,.16)"; ctx.lineWidth=1;
+    for(var gx=0;gx<=4;gx++){
+      ctx.beginPath(); ctx.moveTo(pad+gx*(W-2*pad)/4,pad);
+      ctx.lineTo(pad+gx*(W-2*pad)/4,H-pad); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad,pad+gx*(H-2*pad)/4);
+      ctx.lineTo(W-pad,pad+gx*(H-2*pad)/4); ctx.stroke(); }
+    ctx.strokeStyle="#3dff8e"; ctx.lineWidth=3;
+    ctx.beginPath();
+    pts.forEach(function(p,i){
+      if(i===0)ctx.moveTo(X(p.lng),Y(p.lat));
+      else ctx.lineTo(X(p.lng),Y(p.lat)); });
+    ctx.stroke();
+    ctx.fillStyle="#3dff8e";
+    [pts[0],pts[pts.length-1]].forEach(function(p){
+      ctx.beginPath(); ctx.arc(X(p.lng),Y(p.lat),6,0,7);
+      ctx.fill(); });
+    if(typeof lastFix!=="undefined"&&lastFix&&
+       isFinite(parseFloat(lastFix.lat))){
+      ctx.fillStyle="#eafff2";
+      ctx.beginPath();
+      ctx.arc(X(parseFloat(lastFix.lng)),
+        Y(parseFloat(lastFix.lat)),8,0,7); ctx.fill();
+      ctx.strokeStyle="#3dff8e"; ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.arc(X(parseFloat(lastFix.lng)),
+        Y(parseFloat(lastFix.lat)),13,0,7); ctx.stroke();
+    }
+    var ins=$("navFbInstr"), meta=$("navFbMeta");
+    var tb=$("tbInstr"), ni=$("navInstr");
+    if(ins)ins.textContent=
+      (tb&&tb.textContent)||(ni&&ni.textContent)||
+      "ROUTE IN FORCE";
+    if(meta){
+      var tc=$("tbCount"), tr=$("tbRemain");
+      meta.textContent=
+        ((tc&&tc.textContent)||"")+
+        ((tr&&tr.textContent)?" · "+tr.textContent:"");
+    }
+  }
+  function navFbEnter(why){
+    if(navFbActive)return;
+    navFbActive=true; navFbHealthy=0;
+    var p=$("navFallback"); if(p)p.hidden=false;
+    var w=$("navFbWhy");
+    if(w)w.textContent="MAP SCENE DOWN — "+why+
+      " · ROUTE TRACE STANDING";
+    log("WINGMAN — MAP SCENE DOWN ("+why+
+      ") — ROUTE TRACE STANDING");
+    navFbDraw();
+  }
+  function navFbExit(){
+    if(!navFbActive)return;
+    navFbActive=false;
+    var p=$("navFallback"); if(p)p.hidden=true;
+    log("WINGMAN — MAP SCENE RESTORED — TRACE STOOD DOWN");
+  }
+  window.__navFb={active:function(){ return navFbActive; },
+    enter:navFbEnter, exit:navFbExit, down:navSceneDown};
+  /* ---- the one-second reconciler and the watchdogs ---- */
+  setInterval(function(){
+    /* the standing view desire, re-asserted — a view the
+       page saw and could not stand in the moment is stood
+       as soon as it can be */
+    if(feedViewWant&&lastViewApplied!==feedViewWant)
+      viewGo(feedViewWant,"FEED");
+    /* the exit cluster stands exactly when a trap could:
+       Mission Ready, or any full-screen view */
+    var vk=$("viewKeys");
+    if(vk){
+      var trap=document.body.classList.contains("mission-ready")||
+        !!document.querySelector("#st-nav.nav-full,"+
+          "#st-satellite.sat-full,#st-car.gt-full,.mx-full");
+      vk.hidden=!trap;
+    }
+  },1000);
+  setInterval(function(){
+    navGlBind();
+    var down=navSceneDown();
+    if(navRouteActive()&&down)navFbEnter(down);
+    else if(navFbActive){
+      if(!down){ if(++navFbHealthy>=2)navFbExit(); }
+      else{ navFbHealthy=0; navFbDraw(); }
+    }
+  },2000);
+  setInterval(function(){
+    var el=$("feedAgeLine"); if(!el)return;
+    if(!lastStateAppliedAt){
+      el.textContent="FEED · NO STATE YET"; return; }
+    var s=Math.round((Date.now()-lastStateAppliedAt)/1000);
+    if(!feedCryptoLive)
+      el.textContent="FEED DOWN — LAST STATE "+
+        (s<90?(s+"S AGO"):(Math.floor(s/60)+"M AGO"));
+    else if(s>=90)
+      el.textContent="FEED STALE — LAST STATE "+
+        Math.floor(s/60)+"M AGO — ORDERS MAY NOT ARRIVE";
+    else el.textContent="FEED · STATE "+s+"S AGO";
+  },5000);
   function applyFeed(data,tsHint,source){
     if(!data||typeof data!=="object")return false;
     var snapshot=(data.snapshot&&typeof data.snapshot==="object")?data.snapshot:data;
     var ts=normalizeSnapshotTs(snapshot.ts!=null?snapshot.ts:
       (data.ts!=null?data.ts:tsHint));
     if(ts&&lastSnapshotTs&&ts<lastSnapshotTs)return false; /* older: ignore */
+    var sq=(typeof snapshot.seq==="number")?snapshot.seq:null;
+    if(sq!==null&&lastSeqApplied&&sq<=lastSeqApplied){
+      log("FEED — STALE SNAPSHOT REFUSED (SEQ "+sq+
+        " NOT ABOVE "+lastSeqApplied+")");
+      return false; }
     if(source==="file"&&nostrLive&&!ts)return false;
     if(ts)lastSnapshotTs=Math.max(lastSnapshotTs,ts);
+    if(sq!==null){ lastSeqApplied=sq;
+      try{ localStorage.setItem("newton-feed-seq",
+        String(sq)); }catch(e){} }
+    lastStateAppliedAt=Date.now();
     feedSeen=true;
     if("persona" in snapshot)applyFeedPersona(snapshot.persona,ts);
     if("transcript" in snapshot)applyFeedTranscript(snapshot.transcript);
@@ -12230,6 +12548,7 @@ bayApply();
               Math.round((Date.now()-minted)/1000)+
               "S OLD) - NOT PLAYED"); }
           else feedPressFresh=true; } } }
+    if("view" in snapshot)viewFeedApply(snapshot);
     applyFeedStatus("status" in snapshot?snapshot.status:null);
     if("speaking" in snapshot)applyFeedSpeaking(snapshot.speaking);
     applyFeedIncoming("incoming" in snapshot?snapshot.incoming:null);
