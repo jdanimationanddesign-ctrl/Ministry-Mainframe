@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUMMONS ARTWORK — TABLET PROVISIONING</title>
+<!--
+  SUMMONS ARTWORK — TABLET PROVISIONING (31 Dec 2026)
+
+  This page carries NO artwork. The summons' two drawings
+  (the blouse, the catsuit) live on the tablet, never in the
+  public site: open this page ON THE TABLET, from the board's
+  own address, pick the two drawing files, and they are
+  written into this browser's local storage for the board's
+  origin — newtonSummonsBlouse and newtonSummonsCatsuit —
+  where the summons sequence reads them. Nothing is uploaded
+  anywhere; the files never leave the tablet.
+
+  Until a tablet is provisioned, the summons runs its card
+  and its dissolve without the drawings. Re-provisioning with
+  a new pair replaces the old pair; CLEAR removes them.
+-->
+<style>
+  :root{ --phos:#3dff8e; --soft:#a9ffc8; --line:#1c5c36; --faint:#17522f; }
+  html,body{ margin:0; padding:0; background:#010603; color:var(--soft);
+    font-family:"IBM Plex Mono", ui-monospace, monospace; }
+  main{ max-width:640px; margin:0 auto; padding:28px 20px 40px; }
+  h1{ color:var(--phos); font-size:1.05rem; letter-spacing:.22em;
+    font-weight:600; margin:0 0 6px; }
+  p{ line-height:1.55; font-size:.92rem; }
+  .dim{ color:#5da877; }
+  fieldset{ border:1px solid var(--line); margin:18px 0; padding:14px 16px; }
+  legend{ color:var(--phos); letter-spacing:.14em; font-size:.8rem;
+    padding:0 6px; }
+  label{ display:block; margin:10px 0 4px; font-size:.85rem;
+    letter-spacing:.08em; }
+  input[type=file]{ width:100%; color:var(--soft); }
+  button{ background:#02180a; color:var(--phos); border:1px solid var(--phos);
+    font:inherit; letter-spacing:.14em; padding:12px 18px; margin:8px 8px 0 0;
+    cursor:pointer; }
+  button:active{ background:var(--phos); color:#02180a; }
+  #status{ border:1px dashed var(--faint); padding:12px 14px; margin-top:18px;
+    font-size:.88rem; line-height:1.6; white-space:pre-wrap; }
+  .ok{ color:var(--phos); }
+</style>
+</head>
+<body>
+<main>
+  <h1>SUMMONS ARTWORK — TABLET PROVISIONING</h1>
+  <p>The summons' two drawings live on this tablet, not in the public
+  site. Pick the two files below and store them: they are written into
+  this browser's local storage, for this site only, and never uploaded.</p>
+  <p class="dim">Open this page on the tablet, from the board's own
+  address, or the board will not find them.</p>
+
+  <fieldset>
+    <legend>THE DRAWINGS</legend>
+    <label for="fBlouse">THE BLOUSE — outline-blouse.png</label>
+    <input type="file" id="fBlouse" accept="image/*">
+    <label for="fCatsuit">THE CATSUIT — outline-catsuit.png</label>
+    <input type="file" id="fCatsuit" accept="image/*">
+  </fieldset>
+
+  <button id="store" type="button">STORE ON THIS TABLET</button>
+  <button id="clear" type="button">CLEAR</button>
+
+  <div id="status">Checking what this tablet already carries…</div>
+</main>
+<script>
+(function(){
+  var KEY_A="newtonSummonsBlouse", KEY_B="newtonSummonsCatsuit";
+  var status=document.getElementById("status");
+  function kb(s){ return s?Math.round(s.length/1024)+" KB":"—"; }
+  function report(prefix){
+    var a=null,b=null;
+    try{ a=localStorage.getItem(KEY_A); b=localStorage.getItem(KEY_B); }
+    catch(e){}
+    status.textContent=(prefix||"")+
+      "Blouse: "+(a?("STORED — "+kb(a)):"not stored")+"\n"+
+      "Catsuit: "+(b?("STORED — "+kb(b)):"not stored")+"\n"+
+      ((a&&b)?"The summons will run the change in full on this tablet.":
+               "Until both are stored, the summons runs its card and "+
+               "its dissolve without the drawings.");
+    status.className=(a&&b)?"ok":"";
+  }
+  function readFile(input){
+    return new Promise(function(res,rej){
+      var f=input.files&&input.files[0];
+      if(!f){ rej(new Error("a file is missing")); return; }
+      var r=new FileReader();
+      r.onload=function(){ res(String(r.result)); };
+      r.onerror=function(){ rej(new Error("a file could not be read")); };
+      r.readAsDataURL(f);
+    });
+  }
+  document.getElementById("store").addEventListener("click",function(){
+    Promise.all([
+      readFile(document.getElementById("fBlouse")),
+      readFile(document.getElementById("fCatsuit"))
+    ]).then(function(pair){
+      try{
+        localStorage.setItem(KEY_A,pair[0]);
+        localStorage.setItem(KEY_B,pair[1]);
+      }catch(e){
+        status.textContent="STORAGE REFUSED — "+e.message;
+        return;
+      }
+      report("Stored on this tablet.\n");
+    }).catch(function(e){
+      status.textContent="NOT STORED — "+e.message+
+        ". Pick both drawings first.";
+    });
+  });
+  document.getElementById("clear").addEventListener("click",function(){
+    try{
+      localStorage.removeItem(KEY_A);
+      localStorage.removeItem(KEY_B);
+    }catch(e){}
+    report("Cleared.\n");
+  });
+  report("");
+})();
+</script>
+</body>
+</html>
