@@ -1,5 +1,5 @@
 {
-  "version": "v95-20270101a",
-  "revision": "23e461038ca8",
-  "acceptance": "THE POSITION GATE \u2014 the board stops drawing bad fixes as fact: accuracy gate on the satellite watch, POSITION UNRELIABLE on the glass, lax watches tightened (Steed live test, 1 Jan 2027)"
+  "version": "v96-20270101a",
+  "revision": "f1339504f4a8",
+  "acceptance": "POSITION GATE TO THE COMMISSIONED STANDARD \u2014 every geolocation call high-accuracy with no cached fixes, APPROXIMATE band 100-500m with the amber ring, UNRELIABLE beyond 500m or 15s silent, every fix trailed (Steed, Asda Oadby, 1 Jan 2027)"
 }
